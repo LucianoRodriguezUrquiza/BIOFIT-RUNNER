@@ -90,6 +90,13 @@ El código propio `Assets/BIOFIT-RUNNER/Editor/BiofitRunnerAndroidBuild.cs` ofre
 - Validar primero en Editor. **No reclamar que Android ya está corregido antes de nueva APK real**.
 - Referencia de implementación: [TUTORIAL_UI_R04.md](TUTORIAL_UI_R04.md).
 
+## Flujo inmediato UI-R0.5: eliminar flecha redundante
+
+- UI-R0.4 fue aplicada y se recibió captura del usuario desde Unity Editor. La flecha naranja animada aún visible es decorativa. El usuario autorizó ocultarla sin tocar RUN!.
+- Nueva herramienta propia: `BIOFIT RUNNER > 6. Ocultar flecha pre-tutorial (backup previo)`. Solo deshabilita la imagen y su animator; preserva objeto/raycasts ajenos y flujo tutorial.
+- Mismo patrón DIPL: Unity cerrado; PowerShell descarga y verifica un único `.cs`, crea backup y lo reemplaza; luego Unity ejecuta menú 6 y guarda respaldo de la escena antes de editar.
+- No afirmar que R0.5 ya está instalado ni Android validado. Ver [TUTORIAL_UI_R05.md](TUTORIAL_UI_R05.md).
+
 ## 8. Progreso actual del tutorial
 
 - Diagnóstico en Editor: texto 'Click to Start tutorial', fuente 64, anclaje (0,0), posición (0,-519.50), tamaño (698.80,141.00); opacidad superior 0.63 e inferior 0.87.

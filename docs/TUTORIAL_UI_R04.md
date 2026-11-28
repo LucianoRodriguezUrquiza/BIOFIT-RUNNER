@@ -1,6 +1,6 @@
 # BIOFIT RUNNER — UI-R0.4: pre-tutorial sin franjas rectangulares
 
-**28/11/2026. Preparado en GitHub para instalar y validar localmente.** `UI-R0.4` es una etiqueta de interfaz: no equivale al futuro hito R0.4 de clasificación de movimiento/BLE.
+**28/11/2026. Publicado, instalado y aplicado por el usuario: aspecto visual confirmado en Unity Editor; Android aún pendiente.** `UI-R0.4` es una etiqueta de interfaz: no equivale al futuro hito R0.4 de clasificación de movimiento/BLE.
 
 ## Problema y evidencia real
 
@@ -38,7 +38,7 @@ En Unity, Main abierto y Play detenido: clic en `BIOFIT RUNNER > 5. Mejorar pant
 5. Tras completar el tutorial, el menú normal reaparece sin las instrucciones.
 6. Comprobar el aspecto en 9:16 y 9:20, luego opcionalmente una nueva APK Android.
 
-**Estado de pruebas:** código publicado, tests Python estructurales y CI por verificar. Compilación Unity Editor **no validado** en este commit, APK Android no validado, prueba manual del usuario pendiente.
+**Estado real:** usuario ejecutó PowerShell, aplicó opción 5 en Unity y envió captura de la pantalla normal sin franjas oscuras, texto legible y botón RUN!. La flecha naranja seguía animándose; se aborda por separado en [UI-R0.5](TUTORIAL_UI_R05.md). No se informó una prueba completa del tutorial tras estos cambios ni una APK nueva. Los tests CI son estructurales, no visuales.
 
 ## Reversión
 

@@ -106,6 +106,18 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Siguiente paso:** con Unity cerrado, ejecutar un único comando PowerShell de actualización selectiva; Unity > Main > BIOFIT RUNNER > 5; validar visual, RUN, bloqueo de otros botones, transiciones y 9:16/9:20. Compilar APK luego de validar Editor.
 - **Licencias:** no se copian assets ni escenas originales a GitHub, solo script propio del Editor.
 
+## 2026-11-28 — UI-R0.5: ocultación de flecha animada del pre-tutorial
+
+- **Solicitado:** eliminar flecha redundante de la pantalla inicial de tutorial, automatizando la modificación desde GitHub y PowerShell, sin desactivar RUN! ni modificar el juego.
+- **Evidencia:** captura del usuario tras aplicar UI-R0.4 muestra gato, botón RUN!, texto de dos líneas y botones inferiores con colores normales, sin bandas oscuras. Persistía la flecha naranja animada sobre la selección DAY/RUN!.
+- **Fuente RFD:** `Unity-Technologies/EndlessRunnerSampleGame/Assets/Scenes/Main.unity` histórico: TutorialOverlay/TutorialText/Image es un elemento `Image` con `Animator`; su hermano `Text` es la instrucción. Confirmación definitiva del objeto de edición 2.0.0 se hace al ejecutar el parche, que se niega a modificar si no coincide.
+- **Código modificado:** `Assets/BIOFIT-RUNNER/Editor/BiofitRunnerTutorialUiPatch.cs`, menú `6. Ocultar flecha pre-tutorial (backup previo)`. Se limita a `Image.enabled=false` y `Animator.enabled=false`, preservando el GameObject y las referencias; no toca texto, RUN, bloqueadores ni detectores. Sólo actúa tras reconocer UI-R0.4.
+- **Protección DIPL:** requiere Main activa y Play detenido, idempotente, crea backup físico `Backups/BIOFIT-RUNNER/Tutorial/Main_SinFlecha_*.unity` antes del cambio y guarda la escena. PowerShell actualiza solo un `.cs` con comprobación SHA-256 y copia previa; no se modifican recursos del Asset Store en GitHub.
+- **Documentación:** `docs/TUTORIAL_UI_R05.md`, `README.md`, `docs/RELEVO_PROYECTO.md`, pruebas estáticas `tests/test_tutorial_arrow.py`.
+- **ICC/BRO:** no se altera firmware, BLE, movimiento/IMU, físicas, colisiones ni los scripts de gameplay. No se redistribuyen recursos externos.
+- **Validación real:** UI-R0.4 confirmada visualmente en Editor por el usuario. UI-R0.5 aún no instalada ni ejecutada en su Unity, nueva APK no compilada. Pruebas CI estáticas no equivalen a pruebas Unity/Android.
+- **Siguiente paso:** PowerShell (Unity cerrado, verificar versión R0.4 y backup), abrir Unity, opción 6 y probar ausencia de flecha, RUN y secuencia completa de tutorial.
+
 ### Plantilla para nuevas entradas
 
 ```markdown

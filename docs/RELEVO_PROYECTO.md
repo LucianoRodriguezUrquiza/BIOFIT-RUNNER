@@ -4,7 +4,7 @@
 
 ## Estado VIGENTE al 28/11/2026 — consultar antes de notas históricas
 
-**NUEVO: UI-R0.4** — Se publicó en la rama de trabajo una segunda etapa de ajuste para el pre-tutorial: eliminación visual de las franjas oscuras manteniendo bloqueo táctil y mensaje con Outline; ver [TUTORIAL_UI_R04.md](TUTORIAL_UI_R04.md). **No instalada aún en Unity local.** Para la próxima entrega se necesita actualizar SOLO `Assets/BIOFIT-RUNNER/Editor/BiofitRunnerTutorialUiPatch.cs` por PowerShell con backup y verificaciones, ejecutar el menú 5 y probar. No sobrescribir Main ni modificar escenas por Git.
+**NUEVO UI-R0.5 (código publicado, aún no instalado):** el usuario ya aplicó UI-R0.4 (menú 5) y aportó captura en Unity Editor mostrando pantalla de tutorial sin franjas oscuras y texto nuevo legible. La flecha triangular animada que queda sobre RUN! resulta redundante. Nueva opción `BIOFIT RUNNER > 6. Ocultar flecha pre-tutorial (backup previo)` que desactiva solamente la imagen y su animador bajo `TutorialOverlay/TutorialText/Image`, con backup de Main. Actualizar solo `.cs` por PowerShell verificando hash previo y probar en Unity. Ver [TUTORIAL_UI_R05.md](TUTORIAL_UI_R05.md). UI-R0.4 validado visualmente en Editor; UI-R0.5/Android posteriores no validados.
 
 - Proyecto Unity local único: `C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY`, Unity 6000.3.28f1, Trash Dash 2.0.0. La carpeta no se ha verificado como clon del repo público; **no usar git pull en esa carpeta sin inspección**.
 - APK original jugable en Android después de reconstruir Addressables (personaje, pista y obstáculos aparecen).
