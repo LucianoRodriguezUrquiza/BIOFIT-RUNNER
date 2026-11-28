@@ -1,6 +1,6 @@
 # BIOFIT RUNNER — Relevo operativo vigente
 
-**Actualización: 27/11/2026.** Este documento es el punto de entrada en nuevas conversaciones sobre RUNNER. Leer primero [README](../README.md), [Método de trabajo](METODO_DE_TRABAJO.md) y después los archivos específicos del cambio. Las notas históricas no reemplazan el estado actual. Verificar en GitHub los HEAD y ramas reales antes de actuar.
+**Actualización: 28/11/2026.** Este documento es el punto de entrada en nuevas conversaciones sobre RUNNER. Leer primero [README](../README.md), [Método de trabajo](METODO_DE_TRABAJO.md) y después los archivos específicos del cambio. Las notas históricas no reemplazan el estado actual. Verificar en GitHub los HEAD y ramas reales antes de actuar.
 
 ## 1. Decisión del usuario y propósito
 - Juego elegido: **Trash Dash**, como base para un Endless Runner 3D Android con tres carriles, obstáculos, monedas, saltos y deslizamientos.
@@ -64,3 +64,19 @@ Registrar en [REGISTRO_AVANCES.md](REGISTRO_AVANCES.md): fecha, rama y SHA, arch
 - El repo es público: el paquete completo de Asset Store no se puede republicar aquí por defecto. Política de exclusión `Assets/` aplicada salvo código propio.
 - Próxima acción: **usar el proyecto local Trash Dash que ya esté funcionando** si existe; no reinstalar. Registrar la estructura real y comprobar la consola de Unity.
 - No hay APK, editor ni hardware validados de Runner. No hay cambios en DASH/Firmware.
+
+## Verificación R0.1 — Editor — 28/11/2026
+
+**R0.1, validación funcional básica del Editor confirmada por el usuario con capturas**:
+- Unity Hub: Editor **6000.3.28f1**, plantilla **Universal 3D (URP)**.
+- Proyecto independiente **`C:\\Users\\Capo\\Documents\\BIOFIT-RUNNER-UNITY`**.
+- `Endless Runner | Mobile Sample Project` **2.0.0** instalado desde **My Assets**; dependencias instaladas mediante **Install/Upgrade**.
+- Escena **`Main`** abierta. Se observó menú **TRASH CAT / RUN!**; al pulsar RUN!, el juego **inició y mostró escenario 3D, personaje, puntuación y HUD**.
+- La escena `Start` es promocional con enlace Unity Learn; **no debe considerarse el inicio jugable**.
+- Se observó un rectángulo translúcido inicial en el menú, que según el usuario se normalizó al iniciar la partida. No hay diagnóstico de causa.
+- Primera importación registró una advertencia amarilla sobre `Sprite rect`, sin evidencia de error bloqueante durante la partida.
+- **Pendiente**: ver Console tras jugar; comprobar carriles, salto, slide, pérdida/reinicio, ajustes y rendimiento; compilar/ejecutar APK Android. No se ha sincronizado todavía el proyecto Unity instalado con este repositorio público.
+- **Siguiente paso**: preparar **Build Profiles → Android** y revisar la **Scene List**; `Main` debe estar como inicio jugable y `Shop` puede ser necesaria para carga aditiva; no incluir `SampleScene` ni usar `Start` promocional como escena principal. Verificar lista antes de compilar.
+
+
+**No alterar el proyecto local ya importado:** no crear nuevo proyecto, no reimportar el paquete 2.0.0 ni hacer git clone encima de la carpeta existente. La configuración de Git se hará con inspección conservadora de archivos y estado antes de vincular.

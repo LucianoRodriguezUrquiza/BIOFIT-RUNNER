@@ -25,6 +25,19 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Sin cambios:** Dash, firmware, BLE, algoritmos de salto, recursos locales del usuario y `main`.
 - **Pendiente:** inspección del paquete real desde la PC del usuario; vincular proyecto local preservándolo; asignar eventos al controlador real; generar primera APK después de Editor.
 
+## 2026-11-28 — Trash Dash 2.0.0 ejecutado en Unity Editor
+
+- **Evidencia:** capturas aportadas por el usuario de Unity 6.3: menú TRASH CAT / RUN!, carrera 3D iniciada, personaje y HUD visibles.
+- **Proyecto local:** `C:\\Users\\Capo\\Documents\\BIOFIT-RUNNER-UNITY`; plantilla Universal 3D URP, Unity 6000.3.28f1.
+- **Paquete instalado:** `Endless Runner | Mobile Sample Project` 2.0.0, My Assets, dependencias instaladas con Install/Upgrade, archivos importados con ajustes del paquete.
+- **Ejecución:** `Assets` contiene escenas Main, Start, Shop y SampleScene. `Start` mostró promoción a Unity Learn (no jugable); `Main` mostró menú del juego; RUN inició carrera.
+- **Observación:** rectángulo translúcido inicial desaparece al ejecutar RUN; no diagnosticar causa sin datos. Advertencia amarilla `Input Outline goes beyond the boundary of the Sprite rect` durante importación, sin error rojo aportado.
+- **Validación:** confirmada **ejecución básica del Editor**, no pruebas exhaustivas de comandos, guardado, tienda, cambios de carril o rendimiento.
+- **APK Android:** no compilada ni ejecutada; configuración de escenas y dependencias de Android pendiente.
+- **Repositorio GitHub:** archivos del paquete Asset Store no subidos (repositorio público); main no modificada; rama de trabajo `feat/trash-dash-bootstrap`.
+- **Próximo lote:** verificar Console, configurar Build Profiles para Android, generar APK original antes de conectar BLE.
+- **Firmware / DASH:** sin cambios.
+
 ### Plantilla para nuevas entradas
 
 ```markdown
