@@ -59,6 +59,14 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Pendientes:** verificar rutas locales/catalogo Addressables, comportamiento Android, interfaz portrait/Canvas y logs si persiste.
 - **No modificado:** firmware, DASH, render, gameplay, assets Trash Dash y `main`.
 
+## Confirmación Android R0.2 y escalado UI — 28/11/2026
+- El usuario reconstruyó Addressables para Android, compiló nueva APK y confirmó gato, pista, edificios, obstáculos, botones y jugabilidad.
+- Las cuatro capturas 691x1536 (aprox. 9:20) muestran que el título GAME OVER, las etiquetas inferiores del menú y el texto del tutorial se recortan lateralmente. Settings funciona, pero el panel ocupa casi toda la anchura.
+- El fondo oscuro del tutorial desaparece tras completar el entrenamiento, comportamiento coherente con el código histórico de LoadoutState.cs que utiliza tutorialBlocker condicionado a tutorialDone. No tratarlo como error.
+- Hallazgo HISTÓRICO: el Main.unity de Unity-Technologies/EndlessRunnerSampleGame tiene cuatro CanvasScaler; tres usan resolución 720x1280 y Match=1 (Height), otro 600x800 y Match=1. Esa configuración provoca recorte lateral en 9:20. No se ha inspeccionado el paquete local 2.0.0; validar primero.
+- Siguiente paso: previsualizar Game View 9:20 y comprobar los Canvas Scaler reales, probar Match Width=0 solamente donde corresponda, ajustar anclajes/textos, y luego una única APK de validación.
+- No se modificaron assets de Unity 2.0.0, firmware, DASH, mecánicas ni la rama main.
+
 ### Plantilla para nuevas entradas
 
 ```markdown

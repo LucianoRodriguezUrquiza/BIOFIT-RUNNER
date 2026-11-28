@@ -91,3 +91,11 @@ Registrar en [REGISTRO_AVANCES.md](REGISTRO_AVANCES.md): fecha, rama y SHA, arch
 - Diagnóstico más probable, **todavía pendiente de confirmar mediante nueva APK**: Addressables del juego no construidos para Android. Unity documentación y caso oficial: reconstruir `Build > New Build > Default Build Script` desde Addressables Groups con Android activo, luego compilar APK.
 - El botón `BiofitRunnerAndroidBuild.cs` ahora construye Addressables antes de `BuildPipeline.BuildPlayer`; bloquea la APK ante fallo de contenido. Cambios en rama, no instalados en PC todavía.
 - No reactivar `Start` (promocional). No modificar firmware ni ajustes de movimiento. Si persiste, obtener registro Android y revisar rutas de contenido, luego aspecto de Canvas.
+
+## Confirmación Android R0.2 y escalado UI — 28/11/2026
+- El usuario reconstruyó Addressables para Android, compiló nueva APK y confirmó gato, pista, edificios, obstáculos, botones y jugabilidad.
+- Las cuatro capturas 691x1536 (aprox. 9:20) muestran que el título GAME OVER, las etiquetas inferiores del menú y el texto del tutorial se recortan lateralmente. Settings funciona, pero el panel ocupa casi toda la anchura.
+- El fondo oscuro del tutorial desaparece tras completar el entrenamiento, comportamiento coherente con el código histórico de LoadoutState.cs que utiliza tutorialBlocker condicionado a tutorialDone. No tratarlo como error.
+- Hallazgo HISTÓRICO: el Main.unity de Unity-Technologies/EndlessRunnerSampleGame tiene cuatro CanvasScaler; tres usan resolución 720x1280 y Match=1 (Height), otro 600x800 y Match=1. Esa configuración provoca recorte lateral en 9:20. No se ha inspeccionado el paquete local 2.0.0; validar primero.
+- Siguiente paso: previsualizar Game View 9:20 y comprobar los Canvas Scaler reales, probar Match Width=0 solamente donde corresponda, ajustar anclajes/textos, y luego una única APK de validación.
+- No se modificaron assets de Unity 2.0.0, firmware, DASH, mecánicas ni la rama main.
