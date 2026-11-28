@@ -49,6 +49,16 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Pruebas:** contratos de estructura de código/documentación en `tests/test_android_build_menu.py`. **No hubo compilación del script en Unity, APK ni Android desde GitHub**; pendiente validación con el equipo del usuario.
 - **Trabajo separado:** rama `feat/trash-dash-bootstrap`; no cambio en `main`, DASH o firmware.
 
+## 2026-11-28 — Incidente APK Android: faltan personaje y entorno
+
+- **Evidencia:** dos capturas Android con menú `RUN!`, HUD y fondo, sin gato, pista ni obstáculos. En Editor el juego era visible y jugable.
+- **Causa candidata prioritaria:** Addressables no reconstruidos para Android antes de compilar el Player; basado en las instrucciones oficiales Trash Dash, documentación Unity Addressables 2.7 y caso de Unity Discussions resuelto con `Default Build Script`.
+- **Estado:** hipótesis sólida, NO confirmada por logs ni nueva APK.
+- **Solución manual prevista:** Android activo → Addressables Groups → Build > New Build > Default Build Script → revisar Console → Build APK → instalar/probar.
+- **Cambio de código preparado:** `BiofitRunnerAndroidBuild.cs` hace `AddressableAssetSettings.BuildPlayerContent` antes de `BuildPipeline.BuildPlayer`, aborta si hay error. Contratos CI actualizados.
+- **Pendientes:** verificar rutas locales/catalogo Addressables, comportamiento Android, interfaz portrait/Canvas y logs si persiste.
+- **No modificado:** firmware, DASH, render, gameplay, assets Trash Dash y `main`.
+
 ### Plantilla para nuevas entradas
 
 ```markdown

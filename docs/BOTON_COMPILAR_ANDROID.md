@@ -8,7 +8,7 @@ Aparece un menú superior nuevo:
 - `BIOFIT RUNNER > 1. Verificar base Android`
 - `BIOFIT RUNNER > 2. Compilar APK Android (fecha y hora)`
 
-La segunda opción construye la APK desde el Editor sin volver a Build Profiles, siempre que Android permanezca como plataforma activa. El resultado se guarda automáticamente en:
+La segunda opción construye **primero los Addressables para Android y luego la APK**, desde el Editor sin volver a Build Profiles, siempre que Android permanezca como plataforma activa. El resultado se guarda automáticamente en:
 
 ```text
 C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY\Builds\BIOFIT_RUNNER_yyyyMMdd_HHmmss.apk
@@ -25,7 +25,8 @@ Usa la fecha y hora del reloj local de Windows en el instante del clic.
 - Excluye la escena promocional `Start` y `SampleScene`.
 - Genera **APK**, no AAB/Gradle; cambia temporalmente identificador Android a `com.biofitgame.runner` y nombre a `BIOFIT RUNNER`, restaurándolos luego.
 - No cambia los ajustes de URP; si la primera compilación pregunta, para una base antigua que ya funciona elegir `Keep Compatibility Mode`, registrando que está obsoleto y se migrará después.
-- **No** confirma que los bundles de personajes, Addressables u otros recursos se empaqueten bien; los errores se verifican con una APK real.
+- El menú **construye los Addressables** de la configuración activa usando `AddressableAssetSettings.BuildPlayerContent` y aborta ante errores de contenido. Sigue siendo obligatorio validar que el paquete incluya y cargue los personajes/escenarios correctos en una APK real.
+- Se deben conservar las rutas locales estándar (`LocalBuildPath`, `LocalLoadPath`). Si un grupo usa una ruta remota sin contenido publicado, la APK no tendrá sus assets aunque el paso de compilación finalice. Verificar en Addressables Groups.
 - No sobrescribe las APK de compilaciones anteriores.
 
 ## Instalación manual simplificada — PowerShell (una sola vez)
@@ -51,6 +52,14 @@ Write-Host "Listo. Abrir Unity y verificar menu BIOFIT RUNNER."
 ```
 
 **Alternativa:** descargar `BiofitRunnerAndroidBuild.cs` y `.meta` desde GitHub y copiarlos manualmente a `Assets/BIOFIT-RUNNER/Editor/`. Si Unity crea un `.meta` solo, no sobrescribir sin revisar.
+
+## Diagnóstico de la primera APK sin personajes ni escenario
+
+Las capturas del 28/11/2026 muestran que el Editor ejecuta la pista y el personaje, pero Android inicia menú y HUD con escenario vacío. El candidato principal es **contenido Addressables no construido para Android**. Ver [instrucciones oficiales](https://github.com/Unity-Technologies/EndlessRunnerSampleGame/blob/master/Assets/INSTRUCTIONS.txt) y [caso idéntico resuelto](https://discussions.unity.com/t/trash-dash-endless-runner-not-working-the-game-is-stuck-while-loading-how-can-i-check-why/360989).
+
+**Comprobación manual antes de instalar el script:** Unity en Android Active, Play desactivado → `Window > Asset Management > Addressables > Groups` → revisar grupos/profiles y seleccionar `Build > New Build > Default Build Script` → confirmar Console sin error → generar una nueva APK → instalar/probar. No copiar a mano bundles del proyecto histórico Unity 2019.
+
+Si continúa vacío: revisar Addressables Profiles y que los grupos requeridos sean locales, inspeccionar logcat en dispositivo (errores como `InvalidKeyException`, `RemoteProviderException`, `Unable to load AssetBundle` o fallos de catálogo), luego compatibilidad URP/shaders y composición del Canvas.
 
 ## Uso después de instalar
 1. Abrir Unity y comprobar que Console no tenga errores rojos.

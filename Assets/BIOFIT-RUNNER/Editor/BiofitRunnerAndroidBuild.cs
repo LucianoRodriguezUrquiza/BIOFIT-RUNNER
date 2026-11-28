@@ -2,6 +2,8 @@
 using System;
 using System.IO;
 using UnityEditor;
+using UnityEditor.AddressableAssets.Build;
+using UnityEditor.AddressableAssets.Settings;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
@@ -91,6 +93,24 @@ namespace Biofit.Runner.Editor
                     options = BuildOptions.None
                 };
                 Debug.Log("[BIOFIT RUNNER] Iniciando APK con Main, Shop -> " + output);
+                // Importante: en Editor los Addressables pueden cargarse desde el
+                // Asset Database. En Android se necesitan los bundles y catalogos
+                // construidos para el target Android ANTES de BuildPlayer.
+                var addressableSettings = AddressableAssetSettingsDefaultObject.Settings;
+                if (addressableSettings == null)
+                    throw new InvalidOperationException(
+                        "No se encontraron ajustes Addressables. " +
+                        "Abrí Window > Asset Management > Addressables > Groups y verificá el paquete Trash Dash.");
+
+                Debug.Log("[BIOFIT RUNNER] Construyendo Addressables para Android antes de la APK...");
+                AddressableAssetSettings.BuildPlayerContent(out AddressablesPlayerBuildResult contentResult);
+                if (contentResult == null || !string.IsNullOrEmpty(contentResult.Error))
+                    throw new InvalidOperationException(
+                        "Falló la compilación de Addressables: " +
+                        (contentResult == null ? "sin reporte" : contentResult.Error) +
+                        ". Revisá la Console y las rutas LocalBuildPath/LocalLoadPath. No se generó una APK nueva.");
+                Debug.Log("[BIOFIT RUNNER] Addressables construidos para Android.");
+
                 BuildReport report = BuildPipeline.BuildPlayer(options);
                 if (report == null || report.summary.result != BuildResult.Succeeded ||
                     !File.Exists(output))

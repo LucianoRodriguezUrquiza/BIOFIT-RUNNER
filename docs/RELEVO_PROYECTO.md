@@ -85,3 +85,9 @@ Registrar en [REGISTRO_AVANCES.md](REGISTRO_AVANCES.md): fecha, rama y SHA, arch
 - `Assets/BIOFIT-RUNNER/Editor/BiofitRunnerAndroidBuild.cs` agrega `BIOFIT RUNNER > 1. Verificar base Android` y `2. Compilar APK Android (fecha y hora)`.
 - Para instalarlo en el proyecto local ya existente y funcional, ver `docs/BOTON_COMPILAR_ANDROID.md`; es una copia puntual del código propio, **no una reinstalación**.
 - Compila Main/Shop explícitamente y guarda `Builds/BIOFIT_RUNNER_yyyyMMdd_HHmmss.apk`. No asume que el APK ya esté validado ni contiene BLE.
+
+## Incidente Android 28/11/2026 — assets ausentes
+- La APK compiló y abre en Android con menú y HUD, pero **sin personaje ni pista**; además la interfaz muestra elementos sobredimensionados. La compilación es exitosa, no así la validación funcional.
+- Diagnóstico más probable, **todavía pendiente de confirmar mediante nueva APK**: Addressables del juego no construidos para Android. Unity documentación y caso oficial: reconstruir `Build > New Build > Default Build Script` desde Addressables Groups con Android activo, luego compilar APK.
+- El botón `BiofitRunnerAndroidBuild.cs` ahora construye Addressables antes de `BuildPipeline.BuildPlayer`; bloquea la APK ante fallo de contenido. Cambios en rama, no instalados en PC todavía.
+- No reactivar `Start` (promocional). No modificar firmware ni ajustes de movimiento. Si persiste, obtener registro Android y revisar rutas de contenido, luego aspecto de Canvas.
