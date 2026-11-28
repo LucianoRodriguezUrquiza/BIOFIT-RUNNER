@@ -80,3 +80,8 @@ Registrar en [REGISTRO_AVANCES.md](REGISTRO_AVANCES.md): fecha, rama y SHA, arch
 
 
 **No alterar el proyecto local ya importado:** no crear nuevo proyecto, no reimportar el paquete 2.0.0 ni hacer git clone encima de la carpeta existente. La configuración de Git se hará con inspección conservadora de archivos y estado antes de vincular.
+
+## Menú de compilación Android — 28/11/2026
+- `Assets/BIOFIT-RUNNER/Editor/BiofitRunnerAndroidBuild.cs` agrega `BIOFIT RUNNER > 1. Verificar base Android` y `2. Compilar APK Android (fecha y hora)`.
+- Para instalarlo en el proyecto local ya existente y funcional, ver `docs/BOTON_COMPILAR_ANDROID.md`; es una copia puntual del código propio, **no una reinstalación**.
+- Compila Main/Shop explícitamente y guarda `Builds/BIOFIT_RUNNER_yyyyMMdd_HHmmss.apk`. No asume que el APK ya esté validado ni contiene BLE.

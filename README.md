@@ -13,6 +13,7 @@
 
 ## Guías de entrada
 - [Instalar Trash Dash y preparar un único proyecto local](docs/BASE_TRASH_DASH.md).
+- [Compilar APK con botón BIOFIT RUNNER en Unity](docs/BOTON_COMPILAR_ANDROID.md): instalación del menú y build automático con fecha/hora.
 - [Relevo operativo vigente](docs/RELEVO_PROYECTO.md).
 - [Método de trabajo ICC/DIPL/RFD/BRO/FLM/RCA](docs/METODO_DE_TRABAJO.md).
 - [Fuentes, licencias y límites del repositorio público](docs/RECURSOS_Y_LICENCIAS.md).

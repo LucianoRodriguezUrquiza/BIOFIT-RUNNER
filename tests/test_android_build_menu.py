@@ -1,0 +1,49 @@
+import pathlib
+import unittest
+
+ROOT=pathlib.Path(__file__).resolve().parents[1]
+SOURCE=ROOT/"Assets/BIOFIT-RUNNER/Editor/BiofitRunnerAndroidBuild.cs"
+
+class AndroidBuildMenuContracts(unittest.TestCase):
+    """Contratos estáticos; no aseguran compilación semántica Unity."""
+    def test_custom_menu_and_dynamic_apk_file(self):
+        src=SOURCE.read_text(encoding="utf-8")
+        for part in [
+            '[MenuItem("BIOFIT RUNNER/1. Verificar base Android")]',
+            '[MenuItem("BIOFIT RUNNER/2. Compilar APK Android (fecha y hora)")]',
+            'DateTime.Now.ToString("yyyyMMdd_HHmmss")',
+            'BuildPipeline.BuildPlayer(options)',
+            'BuildTarget.Android',
+            'EditorUserBuildSettings.buildAppBundle = false;',
+            'EditorUserBuildSettings.exportAsGoogleAndroidProject = false;',
+            'com.biofitgame.runner',
+            'report.summary.result != BuildResult.Succeeded',
+            'EditorUtility.RevealInFinder(output)',
+        ]:
+            self.assertIn(part,src)
+
+    def test_explicit_main_and_shop_not_promotional_start(self):
+        src=SOURCE.read_text(encoding="utf-8")
+        self.assertIn('SceneFolder + "Main.unity"',src)
+        self.assertIn('SceneFolder + "Shop.unity"',src)
+        self.assertNotIn('SceneFolder + "Start.unity"',src)
+        self.assertIn('AssetDatabase.LoadAssetAtPath<SceneAsset>(path)',src)
+
+    def test_restoration_and_no_original_asset_mutations(self):
+        src=SOURCE.read_text(encoding="utf-8")
+        self.assertIn('finally',src)
+        for part in ['buildAppBundle = oldBundle','exportAsGoogleAndroidProject = oldExport',
+            'PlayerSettings.productName = oldProduct','oldIdentifier']:
+            self.assertIn(part,src)
+        self.assertNotIn('EditorBuildSettings.scenes =',src)
+        self.assertNotIn('EditorUserBuildSettings.SwitchActiveBuildTarget',src)
+        self.assertNotIn('AssetDatabase.DeleteAsset',src)
+
+    def test_documented_once_only_install(self):
+        guide=(ROOT/"docs/BOTON_COMPILAR_ANDROID.md").read_text(encoding="utf-8")
+        self.assertIn("C:\\Users\\Capo\\Documents\\BIOFIT-RUNNER-UNITY",guide)
+        self.assertIn("Invoke-WebRequest",guide)
+        self.assertIn("No sobreescribir.",guide)
+
+if __name__=="__main__":
+    unittest.main()

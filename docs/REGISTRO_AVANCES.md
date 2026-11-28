@@ -38,6 +38,17 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Próximo lote:** verificar Console, configurar Build Profiles para Android, generar APK original antes de conectar BLE.
 - **Firmware / DASH:** sin cambios.
 
+## 2026-11-28 — Botón de compilación Android reutilizable
+
+- **Solicitud:** replicar la compilación automática de BIOFIT DASH, con menú superior y archivo APK con fecha/hora.
+- **Referencia inspeccionada:** `BIOFIT-DASH/Assets/BIOFIT/GeomeTry/Editor/BiofitThreeModesBuild.cs`, que usa `MenuItem`, `BuildPipeline.BuildPlayer`, directorio `Builds` y marca temporal.
+- **Implementación en RUNNER:** `Assets/BIOFIT-RUNNER/Editor/BiofitRunnerAndroidBuild.cs`, menú `BIOFIT RUNNER`, verificación de Android/escenas y build de Main + Shop en APK `BIOFIT_RUNNER_yyyyMMdd_HHmmss.apk`.
+- **Protecciones:** no modifica lista de escenas ni assets externos, no toca firmware/BLE; configura de forma temporal `com.biofitgame.runner` para evitar reemplazar DASH y restaura ajustes tras build.
+- **Instalación local:** script y su archivo .meta se descargan una sola vez al proyecto local, ver `docs/BOTON_COMPILAR_ANDROID.md`. No reinstalar Trash Dash.
+- **Render:** el popup de Unity 6.3 propone `Use Render Graph` o `Keep Compatibility Mode`. Para la primera APK, se aconsejó conservar `Keep Compatibility Mode` sin migrar visuales, documentando la obsolescencia del modo.
+- **Pruebas:** contratos de estructura de código/documentación en `tests/test_android_build_menu.py`. **No hubo compilación del script en Unity, APK ni Android desde GitHub**; pendiente validación con el equipo del usuario.
+- **Trabajo separado:** rama `feat/trash-dash-bootstrap`; no cambio en `main`, DASH o firmware.
+
 ### Plantilla para nuevas entradas
 
 ```markdown
