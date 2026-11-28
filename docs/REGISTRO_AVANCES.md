@@ -92,6 +92,18 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Política operativa:** el asistente prepara y entrega los cambios y comandos; **no puede ejecutar directamente PowerShell en la PC**. El usuario solo cierra/abre Unity, ejecuta un comando de actualización y verifica una prueba dirigida.
 - **Git:** cambios en rama `feat/trash-dash-bootstrap`, no fusionados a main; CI estructural, no una prueba Unity/APK.
 
+## 2026-11-28 — UI-R0.4 propuesta: pantalla de primer tutorial sin oscurecimiento rectangular
+
+- **Solicitud:** automatizar mejora estética residual observada en captura de usuario: banda superior oscura sobre gato y banda inferior oscura sobre botones, mensaje pequeño. Usuario pregunta si debe descargar algo.
+- **Diagnóstico:** UI-R0.3 solucionó solapamiento pero dejó activos `BlockerTop` y `BlockerBottom` con alfa 0.50/0.65. Su función original es bloquear la navegación lateral durante primer tutorial; la geometría del render permanece en 9:20.
+- **Cambio propio:** se amplió `Assets/BIOFIT-RUNNER/Editor/BiofitRunnerTutorialUiPatch.cs` con `BIOFIT RUNNER > 5. Mejorar pantalla pre-tutorial (backup previo)`; usa validación de escena/estados, exige primer parche aplicado, idempotencia y backup Main.unity.
+- **Parámetros previstos:** `Text = TAP RUN! TO START\nTUTORIAL`, Font Size 38, rect 560×104, pos (0,-145), Outline para contraste. `BlockerTop/BlockerBottom` alfa 0, sin desactivar GameObjects ni modificar raycastTarget. RUN, flecha, progreso, juego y firmware intactos.
+- **Razón de preservar raycasts:** en Unity uGUI `Image` alfa=0 visual no implica que deje de recibir eventos; la interacción protegida se comprobará realmente en Editor (documentación Unity Image alphaHitTestMinimumThreshold).
+- **Distribución:** para instalar solo se actualizará el mismo archivo `.cs` propio en el proyecto Unity existente, comprobando previamente coincidencia con la versión instalada y haciendo backup de código. No cambia `.meta`, Trash Dash, Addressables ni `main`.
+- **Pruebas estructurales:** `tests/test_tutorial_ui_polish.py` junto al resto de tests CI; registrar resultado final del commit. **Unity Editor no probado; APK Android no probada.**
+- **Siguiente paso:** con Unity cerrado, ejecutar un único comando PowerShell de actualización selectiva; Unity > Main > BIOFIT RUNNER > 5; validar visual, RUN, bloqueo de otros botones, transiciones y 9:16/9:20. Compilar APK luego de validar Editor.
+- **Licencias:** no se copian assets ni escenas originales a GitHub, solo script propio del Editor.
+
 ### Plantilla para nuevas entradas
 
 ```markdown

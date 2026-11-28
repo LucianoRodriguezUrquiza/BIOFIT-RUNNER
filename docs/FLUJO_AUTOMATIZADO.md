@@ -82,6 +82,14 @@ El código propio `Assets/BIOFIT-RUNNER/Editor/BiofitRunnerAndroidBuild.cs` ofre
 - No inventar pruebas, no suponer que PowerShell ya corrió y no anunciar una nueva APK si no se recibió confirmación.
 - Un solo proyecto Unity y respaldo antes de modificar escenas locales de Asset Store.
 
+## Flujo inmediato UI-R0.4: segunda mejora del tutorial
+
+- El asistente prepara cambios y CI en GitHub; el usuario **solo actualiza un `.cs` mediante un comando PowerShell** preparado por el asistente, sin reinstalar proyecto ni copiar carpetas.
+- Instalación mediante copia conservadora: comparar hash del script instalado con el commit anterior; hacer copia en `Backups`; luego copiar archivo nuevo fijado al SHA del commit publicado. Abortar ante modificaciones locales divergentes.
+- Abrir Main en Unity y pulsar `BIOFIT RUNNER > 5. Mejorar pantalla pre-tutorial (backup previo)`. La herramienta crea otro backup Main antes de modificar escena local.
+- Validar primero en Editor. **No reclamar que Android ya está corregido antes de nueva APK real**.
+- Referencia de implementación: [TUTORIAL_UI_R04.md](TUTORIAL_UI_R04.md).
+
 ## 8. Progreso actual del tutorial
 
 - Diagnóstico en Editor: texto 'Click to Start tutorial', fuente 64, anclaje (0,0), posición (0,-519.50), tamaño (698.80,141.00); opacidad superior 0.63 e inferior 0.87.

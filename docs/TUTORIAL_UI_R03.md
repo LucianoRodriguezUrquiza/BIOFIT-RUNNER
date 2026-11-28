@@ -51,6 +51,10 @@ Este parche **no redistribuye** escenas, personajes ni assets originales en GitH
 7. Si el tutorial ya estaba completado, usar Trash Dash Debug > Clear Save para repetirlo, **solo si se acepta perder el progreso local de prueba en el Editor**.
 8. Después de probar el botón RUN!, la transición y la finalización del tutorial, compilar una APK de prueba. No confundir el resultado del Editor con una APK validada.
 
+## Segunda etapa disponible
+
+El primer parche R0.3 permanece como etapa base. La nueva etapa [UI-R0.4](TUTORIAL_UI_R04.md) elimina VISUALMENTE las franjas oscuras, preserva raycasts y mejora la instrucción; requiere una actualización selectiva del script y una validación en Editor. No confundir el estado probado de R0.3 con el nuevo parche todavía no ejecutado localmente.
+
 ## Reversión y precauciones
 
 Con Unity cerrado, respaldar también la escena ya corregida y restaurar Main.unity a partir de la copia guardada bajo Backups, únicamente tras revisar rutas y con aprobación del usuario. No usar git reset, clean o checkout destructivo.

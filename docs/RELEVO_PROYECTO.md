@@ -4,6 +4,8 @@
 
 ## Estado VIGENTE al 28/11/2026 — consultar antes de notas históricas
 
+**NUEVO: UI-R0.4** — Se publicó en la rama de trabajo una segunda etapa de ajuste para el pre-tutorial: eliminación visual de las franjas oscuras manteniendo bloqueo táctil y mensaje con Outline; ver [TUTORIAL_UI_R04.md](TUTORIAL_UI_R04.md). **No instalada aún en Unity local.** Para la próxima entrega se necesita actualizar SOLO `Assets/BIOFIT-RUNNER/Editor/BiofitRunnerTutorialUiPatch.cs` por PowerShell con backup y verificaciones, ejecutar el menú 5 y probar. No sobrescribir Main ni modificar escenas por Git.
+
 - Proyecto Unity local único: `C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY`, Unity 6000.3.28f1, Trash Dash 2.0.0. La carpeta no se ha verificado como clon del repo público; **no usar git pull en esa carpeta sin inspección**.
 - APK original jugable en Android después de reconstruir Addressables (personaje, pista y obstáculos aparecen).
 - UI previamente ajustada en Editor por el usuario: Loadout Match=0; LEADERBOARD Width=200, font26; GAME OVER Width=600, font80.

@@ -54,10 +54,12 @@ tests/                                                    <-- controles de repos
 - Unity 6000.3.28f1 LTS con Trash Dash 2.0.0 importado y jugable en el proyecto local `C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY`.
 - APK Android jugable tras reconstruir Addressables; **todavía no se generó una nueva APK con las correcciones visuales del tutorial**.
 - Confirmados en Editor por el usuario: Canvas Scaler de Loadout en Match=0 (Width), texto LEADERBOARD Width=200 y Font Size=26, título GAME OVER Width=600 y Font Size=80.
-- Parche de tutorial instalado por PowerShell y aplicado en Editor desde `BIOFIT RUNNER > 4. Corregir tutorial`: texto de instrucción separado del botón RUN! y oscurecimiento más suave. **No se ha validado la finalización completa del tutorial corregido ni Android con este parche.**
+- Parche UI-R0.3 aplicado y validado visualmente en Editor (texto de instrucción separado de RUN!). **UI-R0.4** preparado en GitHub para eliminar completamente las franjas oscuras y mejorar el mensaje; **aún no instalado ni probado en Unity**. No está validada la finalización completa del tutorial modificado ni Android con estos parches.
 - Los originales Asset Store y la escena Main modificada viven **solo en la PC del usuario**; el repositorio público contiene código propio y documentación, no el paquete original.
 - **Modo de trabajo obligatorio:** asistente publica cambios/testea/documenta; usuario solo cierra Unity, ejecuta la actualización automatizada de PowerShell y hace la validación funcional que no puede automatizarse. Ver [Flujo automatizado](docs/FLUJO_AUTOMATIZADO.md).
 - El sincronizador `tools/Actualizar-BiofitRunner.ps1` está publicado, pero **todavía no está instalado ni ejecutado** en la PC; su prueba real en PowerShell permanece pendiente.
+
+- **[UI-R0.4: pre-tutorial sin bandas oscuras](docs/TUTORIAL_UI_R04.md):** código preparado para actualizar un solo `.cs` local mediante PowerShell; Editor/Android todavía pendientes de validar.
 
 ## Reglas esenciales
 - `main` se modifica solamente tras validación y autorización; no hacer merge automático.
