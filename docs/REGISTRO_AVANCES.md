@@ -68,6 +68,7 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - No se modificaron assets de Unity 2.0.0, firmware, DASH, mecánicas ni la rama main.
 
 ## 2026-11-28 — R0.3: corrección visual automatizada de tutorial
+- **Commits de la entrega:** script inicial `e42b53c3e399a1d5ffec894c8d5eb18c3ccac8b5`; pruebas, guia y relevo `dc0a235aa226b1268b7f13623b246977250d3954`.
 - **Solicitud:** solucionar superposición de CLICK TO START TUTORIAL con RUN! y suavizar bandas oscuras, mediante GitHub + PowerShell, respetando metodología ICC/DIPL/RFD/BRO/FLM/RCA.
 - **Fuente histórica inspeccionada:** Unity-Technologies/EndlessRunnerSampleGame, escena Main y LoadoutState; tutorial visual controlado por tutorialDone. La versión 2.0.0 instalada localmente no está accesible desde GitHub.
 - **Cambio realizado en GitHub:** Assets/BIOFIT-RUNNER/Editor/BiofitRunnerTutorialUiPatch.cs, .meta, tests/test_tutorial_ui_patch.py, docs/TUTORIAL_UI_R03.md; README y relevo.
