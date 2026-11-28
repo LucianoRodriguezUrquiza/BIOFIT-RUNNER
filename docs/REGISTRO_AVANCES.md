@@ -94,6 +94,8 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 
 ## 2026-11-28 — UI-R0.4 propuesta: pantalla de primer tutorial sin oscurecimiento rectangular
 
+- **Commits publicados:** código `7149d2f10081806fdc7c201633135516709a2eb6`; pruebas `211764966d293b4b25ebe0136a1edb0d3c4c9ed7`; guía `b68a357c392ec2c24b1e21e23153776cc31e2da9`; relevo y README `fdfbec0f80002023a8ffa86534d76d928dc85eaa`.
+
 - **Solicitud:** automatizar mejora estética residual observada en captura de usuario: banda superior oscura sobre gato y banda inferior oscura sobre botones, mensaje pequeño. Usuario pregunta si debe descargar algo.
 - **Diagnóstico:** UI-R0.3 solucionó solapamiento pero dejó activos `BlockerTop` y `BlockerBottom` con alfa 0.50/0.65. Su función original es bloquear la navegación lateral durante primer tutorial; la geometría del render permanece en 9:20.
 - **Cambio propio:** se amplió `Assets/BIOFIT-RUNNER/Editor/BiofitRunnerTutorialUiPatch.cs` con `BIOFIT RUNNER > 5. Mejorar pantalla pre-tutorial (backup previo)`; usa validación de escena/estados, exige primer parche aplicado, idempotencia y backup Main.unity.
