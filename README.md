@@ -31,6 +31,8 @@ tests/                                                    <-- controles de repos
 
 - [Análisis UI Android 9:20](docs/UI_ANDROID_R02.md).
 
+- [Parche visual del tutorial R0.3 (instalación incremental)](docs/TUTORIAL_UI_R03.md).
+
 ## Hoja de ruta
 
 | Versión | Resultado exigido | Estado |

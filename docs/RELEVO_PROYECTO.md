@@ -99,3 +99,14 @@ Registrar en [REGISTRO_AVANCES.md](REGISTRO_AVANCES.md): fecha, rama y SHA, arch
 - Hallazgo HISTÓRICO: el Main.unity de Unity-Technologies/EndlessRunnerSampleGame tiene cuatro CanvasScaler; tres usan resolución 720x1280 y Match=1 (Height), otro 600x800 y Match=1. Esa configuración provoca recorte lateral en 9:20. No se ha inspeccionado el paquete local 2.0.0; validar primero.
 - Siguiente paso: previsualizar Game View 9:20 y comprobar los Canvas Scaler reales, probar Match Width=0 solamente donde corresponda, ajustar anclajes/textos, y luego una única APK de validación.
 - No se modificaron assets de Unity 2.0.0, firmware, DASH, mecánicas ni la rama main.
+
+## Relevo R0.3 — parche de tutorial para Unity
+- **Solicitud:** solucionar superposición de CLICK TO START TUTORIAL con RUN! y suavizar bandas oscuras, mediante GitHub + PowerShell, respetando metodología ICC/DIPL/RFD/BRO/FLM/RCA.
+- **Fuente histórica inspeccionada:** Unity-Technologies/EndlessRunnerSampleGame, escena Main y LoadoutState; tutorial visual controlado por tutorialDone. La versión 2.0.0 instalada localmente no está accesible desde GitHub.
+- **Cambio realizado en GitHub:** Assets/BIOFIT-RUNNER/Editor/BiofitRunnerTutorialUiPatch.cs, .meta, tests/test_tutorial_ui_patch.py, docs/TUTORIAL_UI_R03.md; README y relevo.
+- **Solución:** menú de diagnóstico sin cambios y menú de aplicación que guarda copia local de Main.unity antes de mover/reducir texto y bajar opacidad de los bloqueadores. Aborta si estructura distinta, no modifica datos del tutorial.
+- **Invariantes ICC:** sin cambios en BLE, ESP32/QMI8658, física, posicionamiento de carriles, botones de gameplay, PlayerData ni otros ajustes manuales de UI.
+- **Pruebas:** solo tests estáticos y revisión de fuente; Unity Editor, APK y Android pendientes de pruebas del usuario. No declarar validación física todavía.
+- **DIPL:** actualizar solo un script nuevo sin importar ni sobrescribir el proyecto completo. **BRO:** assets de terceros se mantienen locales; **FLM:** no aplica al texto de tutorial.
+- **Siguiente:** instalar script con Unity cerrado, diagnóstico, parche con copia, validar en 9:16 y 9:20 y después APK.
+- **Guía de instalación y rollback:** docs/TUTORIAL_UI_R03.md.
