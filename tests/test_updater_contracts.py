@@ -27,7 +27,6 @@ class PowerShellUpdaterContracts(unittest.TestCase):
                         self.s.index("Copy-Item -LiteralPath $change.Staged"))
         self.assertIn("sync-state.json", self.s)
         self.assertIn("Get-FileHash -Algorithm SHA256", self.s)
-        self.assertIn("File.Exists", "") if False else None
         self.assertIn("if ($Preview)", self.s)
 
     def test_no_git_destructive_commands(self):

@@ -2,6 +2,19 @@
 
 **Actualización: 28/11/2026.** Este documento es el punto de entrada en nuevas conversaciones sobre RUNNER. Leer primero [README](../README.md), [Método de trabajo](METODO_DE_TRABAJO.md) y después los archivos específicos del cambio. Las notas históricas no reemplazan el estado actual. Verificar en GitHub los HEAD y ramas reales antes de actuar.
 
+## Estado VIGENTE al 28/11/2026 — consultar antes de notas históricas
+
+- Proyecto Unity local único: `C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY`, Unity 6000.3.28f1, Trash Dash 2.0.0. La carpeta no se ha verificado como clon del repo público; **no usar git pull en esa carpeta sin inspección**.
+- APK original jugable en Android después de reconstruir Addressables (personaje, pista y obstáculos aparecen).
+- UI previamente ajustada en Editor por el usuario: Loadout Match=0; LEADERBOARD Width=200, font26; GAME OVER Width=600, font80.
+- Tutorial original: banda oscura intencional y mensaje superpuesto. Con parche `BiofitRunnerTutorialUiPatch.cs`, el usuario ejecutó PowerShell (salida 'parche instalado correctamente'), el diagnóstico de Unity confirmó fuente64, posición (0,-519.50), tamaño (698.80,141), alpha 0.63/0.87; tras aplicar menú 4, captura muestra mensaje completo, centrado y separado de RUN! y banda suavizada. **Validado visualmente en Editor; no se confirmó corrida completa posterior ni APK con nuevo parche**.
+- Script de sincronización selectiva `tools/Actualizar-BiofitRunner.ps1` publicado para minimizar tareas futuras, pero no instalado ni ejecutado todavía en Windows; falta validación real.
+- **Prioridad operativa autorizada:** ChatGPT investiga, implementa en GitHub, corre pruebas y documenta; ofrece un único comando PowerShell con hashes/backup, y el usuario únicamente ejecuta/localmente y comprueba Unity/Android. El asistente no tiene acceso directo a ejecutar PowerShell en la computadora.
+- Método y comando de rutina: [FLUJO_AUTOMATIZADO.md](FLUJO_AUTOMATIZADO.md); parche de tutorial: [TUTORIAL_UI_R03.md](TUTORIAL_UI_R03.md).
+- Rama de trabajo activa `feat/trash-dash-bootstrap`; main permanece estable sin merge por defecto. No publicar assets originales de Unity Asset Store ni tocar DASH/firmware.
+
+Las secciones que siguen incluyen planificación y fotografías de estado históricas de etapas anteriores. **Cuando contradigan este bloque, prevalece este estado vigente.**
+
 ## 1. Decisión del usuario y propósito
 - Juego elegido: **Trash Dash**, como base para un Endless Runner 3D Android con tres carriles, obstáculos, monedas, saltos y deslizamientos.
 - Repositorio propio: https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER.

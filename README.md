@@ -9,7 +9,7 @@
 1. **Juego recomendado para el desarrollo actual:** [Trash Dash / Endless Runner | Mobile Sample Project en Unity Asset Store](https://assetstore.unity.com/packages/templates/packs/endless-runner-mobile-sample-project-87901), edición 2.0.0 (septiembre 2026), declarada compatible con Unity 6.3 URP. Debe obtenerse desde la cuenta del usuario e importarse **localmente** en Unity. Sus archivos originales no se republican en este repositorio público.
 2. **Fuente histórica oficial enlazada:** [Unity-Technologies/EndlessRunnerSampleGame](https://github.com/Unity-Technologies/EndlessRunnerSampleGame), fijada en el submódulo `ThirdParty/TrashDash-Upstream`. Es **Unity 2019.3**, no la edición 2.0.0. El submódulo es una referencia Git al origen oficial y **no una copia** del contenido.
 
-**Este repositorio contiene hoy:** metodología, guías de instalación, un adaptador propio de acciones de control, un enlace a la versión histórica oficial y pruebas estáticas del repositorio. **El usuario instaló la edición 2.0.0 en su proyecto local y la ejecutó en Unity**; el repositorio Git público aún no contiene los recursos originales licenciados ni una APK probada.
+**Este repositorio contiene hoy:** documentación, scripts propios de Unity Editor (tutorial y compilación), puente propio de acciones, sincronizador PowerShell, referencia histórica oficial y pruebas estáticas. **La APK original de Trash Dash 2.0.0 fue probada y es jugable en Android**, pero no se redistribuye en GitHub ni se ha probado aún una APK con el parche más reciente.
 
 ## Guías de entrada
 - [Instalar Trash Dash y preparar un único proyecto local](docs/BASE_TRASH_DASH.md).
@@ -18,11 +18,14 @@
 - [Método de trabajo ICC/DIPL/RFD/BRO/FLM/RCA](docs/METODO_DE_TRABAJO.md).
 - [Fuentes, licencias y límites del repositorio público](docs/RECURSOS_Y_LICENCIAS.md).
 - [Registro RCA](docs/REGISTRO_AVANCES.md).
+- **[Flujo de trabajo automatizado y mínimo esfuerzo manual](docs/FLUJO_AUTOMATIZADO.md).**
 
 ## Estructura
 
 ```text
-Assets/BIOFIT-RUNNER/Scripts/BiofitRunnerInputBridge.cs   <-- código propio
+Assets/BIOFIT-RUNNER/Scripts/BiofitRunnerInputBridge.cs   <-- puente de acciones propio
+Assets/BIOFIT-RUNNER/Editor/                           <-- herramientas de Editor
+ tools/Actualizar-BiofitRunner.ps1                      <-- sincronizador seguro
 ThirdParty/TrashDash-Upstream/                           <-- gitlink a GitHub oficial, versión histórica
 docs/                                                     <-- documentación y licencias
 tests/                                                    <-- controles de repositorio (no compilan Unity)
@@ -31,7 +34,9 @@ tests/                                                    <-- controles de repos
 
 - [Análisis UI Android 9:20](docs/UI_ANDROID_R02.md).
 
-- [Parche visual del tutorial R0.3 (instalación incremental)](docs/TUTORIAL_UI_R03.md).
+- [Parche visual del tutorial UI-R0.3 (instalación incremental)](docs/TUTORIAL_UI_R03.md).
+
+**Aclaración de versión:** `UI-R0.3` identifica una corrección visual. No equivale al hito `R0.3` de BLE del plan general.
 
 ## Hoja de ruta
 
@@ -44,18 +49,15 @@ tests/                                                    <-- controles de repos
 | R0.4 | STEP/WALK/RUN basados en dos tobillos, validación con señales físicas | Pendiente |
 | R0.5 | Exergaming con velocidad controlada por movimiento y obstáculos calibrados | Pendiente |
 
-## Estado de instalación local — 28/11/2026
+## Estado operativo actual — 28/11/2026
 
-**R0.1, validación funcional básica del Editor confirmada por el usuario con capturas**:
-- Unity Hub: Editor **6000.3.28f1**, plantilla **Universal 3D (URP)**.
-- Proyecto independiente **`C:\\Users\\Capo\\Documents\\BIOFIT-RUNNER-UNITY`**.
-- `Endless Runner | Mobile Sample Project` **2.0.0** instalado desde **My Assets**; dependencias instaladas mediante **Install/Upgrade**.
-- Escena **`Main`** abierta. Se observó menú **TRASH CAT / RUN!**; al pulsar RUN!, el juego **inició y mostró escenario 3D, personaje, puntuación y HUD**.
-- La escena `Start` es promocional con enlace Unity Learn; **no debe considerarse el inicio jugable**.
-- Se observó un rectángulo translúcido inicial en el menú, que según el usuario se normalizó al iniciar la partida. No hay diagnóstico de causa.
-- Primera importación registró una advertencia amarilla sobre `Sprite rect`, sin evidencia de error bloqueante durante la partida.
-- **Pendiente**: ver Console tras jugar; comprobar carriles, salto, slide, pérdida/reinicio, ajustes y rendimiento; compilar/ejecutar APK Android. No se ha sincronizado todavía el proyecto Unity instalado con este repositorio público.
-- **Siguiente paso**: preparar **Build Profiles → Android** y revisar la **Scene List**; `Main` debe estar como inicio jugable y `Shop` puede ser necesaria para carga aditiva; no incluir `SampleScene` ni usar `Start` promocional como escena principal. Verificar lista antes de compilar.
+- Unity 6000.3.28f1 LTS con Trash Dash 2.0.0 importado y jugable en el proyecto local `C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY`.
+- APK Android jugable tras reconstruir Addressables; **todavía no se generó una nueva APK con las correcciones visuales del tutorial**.
+- Confirmados en Editor por el usuario: Canvas Scaler de Loadout en Match=0 (Width), texto LEADERBOARD Width=200 y Font Size=26, título GAME OVER Width=600 y Font Size=80.
+- Parche de tutorial instalado por PowerShell y aplicado en Editor desde `BIOFIT RUNNER > 4. Corregir tutorial`: texto de instrucción separado del botón RUN! y oscurecimiento más suave. **No se ha validado la finalización completa del tutorial corregido ni Android con este parche.**
+- Los originales Asset Store y la escena Main modificada viven **solo en la PC del usuario**; el repositorio público contiene código propio y documentación, no el paquete original.
+- **Modo de trabajo obligatorio:** asistente publica cambios/testea/documenta; usuario solo cierra Unity, ejecuta la actualización automatizada de PowerShell y hace la validación funcional que no puede automatizarse. Ver [Flujo automatizado](docs/FLUJO_AUTOMATIZADO.md).
+- El sincronizador `tools/Actualizar-BiofitRunner.ps1` está publicado, pero **todavía no está instalado ni ejecutado** en la PC; su prueba real en PowerShell permanece pendiente.
 
 ## Reglas esenciales
 - `main` se modifica solamente tras validación y autorización; no hacer merge automático.

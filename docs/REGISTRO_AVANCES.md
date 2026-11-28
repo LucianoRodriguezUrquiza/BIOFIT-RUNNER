@@ -78,6 +78,20 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **DIPL:** actualizar solo un script nuevo sin importar ni sobrescribir el proyecto completo. **BRO:** assets de terceros se mantienen locales; **FLM:** no aplica al texto de tutorial.
 - **Siguiente:** instalar script con Unity cerrado, diagnóstico, parche con copia, validar en 9:16 y 9:20 y después APK.
 
+## 2026-11-28 — Validación visual real del tutorial y protocolo de automatización máxima
+
+- **Solicitud:** documentar todos los ajustes y adoptar el flujo de BIOFIT DASH: implementación/publicación/pruebas/documentación por asistente, intervención humana mínima y específica mediante PowerShell + Unity.
+- **Evidencia de instalación:** el usuario ejecutó el bloque PowerShell y mostró `BIOFIT RUNNER: parche instalado correctamente.`; esto confirma copia de archivos, no compilación Android.
+- **Diagnóstico real Unity Editor:** menú `BIOFIT RUNNER > 3. Diagnosticar tutorial` informó texto `Click to Start tutorial`, fuente 64, anclaje `(0,0)`, posición `(0,-519.50)`, tamaño `(698.80,141.00)`, opacidades superior `0.63` e inferior `0.87` y `No se modifico ningun archivo`.
+- **Aplicación del parche:** el usuario confirmó ejecutar `BIOFIT RUNNER > 4. Corregir tutorial (backup previo)` y presentó captura tras Play. Texto `CLICK TO START TUTORIAL` se ve completo, centrado en zona libre superior al botón RUN!, sin solapamiento; oscurecimiento guía más suave. Persisten franjas visuales por diseño intencional.
+- **Valores configurados por el script** (esperados, no medidos nuevamente en diálogo): fuente 32, rectángulo 540×100, posición relativa `(0,-100)`, opacidades máximas 0.50/0.65. La ruta de backup se genera automáticamente, pero aún no se inspeccionó físicamente el archivo.
+- **Ajustes manuales previos ya aceptados en Editor:** Loadout Canvas Scaler `Match=0` (Width); LEADERBOARD Text `Width=200`, `Font Size=26`; GAME OVER Text `Width=600`, `Font Size=80`. El usuario informó que ambos textos quedaron corregidos.
+- **Validación:** UI del menú/título/tutorial visualizada por el usuario en Editor. **Pendientes:** comprobar flujo tutorial completo hasta menú normal y funcionamiento Android de una APK compilada con las correcciones.
+- **Implementación DIPL futura:** publicado `tools/Actualizar-BiofitRunner.ps1` como sincronizador selectivo de `.cs`/`.meta`, commit inmutable, SHA-256, preflight de conflictos y backups; nueva guía `docs/FLUJO_AUTOMATIZADO.md`. **No probado aún en PowerShell Windows del usuario.**
+- **ICC/BRO/FLM:** no modificar ni distribuir recursos de Trash Dash, firmware, BLE, algoritmos de movimientos o geometría/colisiones con cambios de UI.
+- **Política operativa:** el asistente prepara y entrega los cambios y comandos; **no puede ejecutar directamente PowerShell en la PC**. El usuario solo cierra/abre Unity, ejecuta un comando de actualización y verifica una prueba dirigida.
+- **Git:** cambios en rama `feat/trash-dash-bootstrap`, no fusionados a main; CI estructural, no una prueba Unity/APK.
+
 ### Plantilla para nuevas entradas
 
 ```markdown

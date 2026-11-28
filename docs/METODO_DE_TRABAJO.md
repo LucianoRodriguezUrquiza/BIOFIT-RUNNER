@@ -11,12 +11,12 @@
 - Distinguir comandos del juego, candidatos del clasificador y gestos físicos realmente comprobados. Cambiar parámetros de detección solo por evidencia y autorización expresa.
 
 ### DIPL — Desarrollo incremental en proyecto local único
-- Runner tendrá su **propia carpeta local y su propio repositorio**, diferentes de DASH; fijar la ruta real cuando el usuario lo instale. No adivinar rutas Windows.
+- Runner tiene **su propia carpeta local** `C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY`, independiente de DASH; su repositorio público es BIOFIT-RUNNER pero la carpeta local **no fue verificada como clon de ese repo**. No asumir que `git pull` es seguro allí.
 - No reinstalar paquetes ni sobrescribir archivos locales para cada avance. No multiplicar ZIP ni reimportar recursos sin necesidad.
 - Cerrar Unity antes de actualizar archivos mediante Git. Antes de tocar código: verificar `git status`, rama, HEAD y diferencias.
-- Preferir `git fetch` y `git pull --ff-only`. Evitar `git add .` indiscriminado, `reset --hard`, `clean -fd`, sobrescrituras o `push --force`.
+- Preferir el sincronizador selectivo documentado en [FLUJO_AUTOMATIZADO.md](FLUJO_AUTOMATIZADO.md) cuando la carpeta local no sea un clon verificado; usar `git fetch` y `git pull --ff-only` SOLO tras comprobar remote/branch/status de un clon auténtico. Evitar `git add .` indiscriminado, `reset --hard`, `clean -fd`, sobrescrituras o `push --force`.
 - Una rama por lote funcional y commits acotados. Conservar `main` estable; fusionar solo tras validación y autorización. Ante conflicto o archivos locales no versionados, detenerse y preservar.
-- El usuario hace solo los pasos necesarios en Unity/Android; cambios de texto y código publicables pueden hacerse desde GitHub cuando corresponda.
+- **Automatización máxima por defecto:** el asistente realiza investigación, código, tests, commits y RCA; prepara un solo comando PowerShell reproducible por lote con respaldo y comprobación de hashes. El usuario no edita archivos Unity manualmente salvo necesidad técnica o prueba específica. El asistente **no puede ejecutar PowerShell directamente en la PC**; el usuario ejecuta el comando que se le da y verifica el resultado en Unity/Android.
 
 ### RFD — Recursos y fuentes documentadas
 - Registrar URL, proveedor, edición, versión y licencia de Trash Dash, paquetes Unity, plugins BLE, modelos 3D, animaciones, música y demás dependencias.
@@ -55,6 +55,8 @@
 
 DASH usa `.github/workflows/` y `tests/` con varias comprobaciones. Runner adoptará una CI propia **cuando exista código**: validación de archivos Unity (`Assets`, `Packages`, `ProjectSettings`), pruebas del adaptador de entrada, regresión de acciones, lint/estructura según dependencias efectivas. Un CI de scripts NO acredita una APK ni funcionamiento BLE.
 
-## Límites iniciales
+## Estado real y límites actuales — 28/11/2026
 
-No está importado Trash Dash. No existe código propio Runner ni se ha validado el receptor BLE aquí. No se ha compilado Android. Las reglas son vinculantes para el desarrollo, pero los hitos son propuestas que se validarán progresivamente.
+Trash Dash 2.0.0 está importado y probado en Unity Editor y **una APK original jugable en Android**. Se aplicó y observó visualmente el parche de tutorial en Editor; falta repetir la secuencia completa y generar/probar la APK con esa nueva UI. El receptor BLE y STEP/WALK/RUN no están integrados ni validados en RUNNER. El código propio se publica en GitHub; los recursos Asset Store permanecen locales.
+
+**Procedimiento obligatorio detallado:** [Flujo de trabajo automatizado](FLUJO_AUTOMATIZADO.md). El sincronizador de PowerShell está publicado pero aún no se probó en el equipo del usuario. No confundir tests CI con Unity ni GitHub con los archivos instalados.

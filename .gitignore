@@ -144,3 +144,6 @@ crashlytics-build.properties
 /Assets/*
 !/Assets/BIOFIT-RUNNER/
 !/Assets/BIOFIT-RUNNER.meta
+
+# Backups locales del sincronizador y de escenas (no publicar).
+/Backups/

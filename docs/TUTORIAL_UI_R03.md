@@ -1,6 +1,15 @@
 # BIOFIT RUNNER R0.3 — Parche visual del primer tutorial
 
-**Fecha:** 2026-11-28. **Estado:** script publicado para instalación local; sin prueba Unity ni Android todavía.
+**Fecha:** 2026-11-28. **Estado:** script **instalado y aplicado por el usuario** en Unity Editor, resultado visual preliminar satisfactorio (texto ya no solapa RUN!). No se ha probado una APK nueva ni se confirmó el ciclo completo de tutorial tras el parche.
+
+## Validación posterior de usuario (28/11/2026)
+
+- PowerShell: `BIOFIT RUNNER: parche instalado correctamente.`
+- Menú `3. Diagnosticar tutorial`: texto original, Font Size 64, Anclaje (0,0), Posición (0,-519.50), Tamaño (698.80,141.00), opacidad superior 0.63 e inferior 0.87; diagnóstico no cambió archivos.
+- Menú `4. Corregir tutorial (backup previo)`: el usuario confirmó aplicación. Captura en Play muestra el texto centrado y separado de RUN!, con oscurecimiento más suave.
+- Validado **solo aspecto visual en Unity Editor**; falta completar el entrenamiento tras corrección y compilar/probar APK nueva.
+- El script crea backup en disco; aún no recibimos verificación independiente de que la copia efectivamente existe.
+- El método de instalación/actualización futuro está centralizado en [FLUJO_AUTOMATIZADO.md](FLUJO_AUTOMATIZADO.md).
 
 ## Diagnóstico comprobado
 
