@@ -168,6 +168,119 @@ namespace Biofit.Runner.Editor
             image.color = c;
         }
 
+        // UI-R0.5. Oculta solamente la flecha animada del pre-tutorial.
+        // No se desactiva TutorialText ni se toca el boton RUN!.
+        [MenuItem("BIOFIT RUNNER/6. Ocultar flecha pre-tutorial (backup previo)")]
+        public static void HideInitialTutorialArrow()
+        {
+            string why;
+            Found x = FindTargets(out why);
+            if (x == null)
+            {
+                EditorUtility.DisplayDialog("BIOFIT RUNNER - sin cambios", why, "Aceptar");
+                return;
+            }
+            // Evitar cambios sobre el tutorial original o un estado inesperado.
+            if (!IsPolished(x))
+            {
+                EditorUtility.DisplayDialog("BIOFIT RUNNER - sin cambios",
+                    "Se requiere la pantalla pre-tutorial R0.4 (opcion 5) ya aplicada. " +
+                    "No se modifico nada; ejecuta el diagnostico si fuera necesario.",
+                    "Aceptar");
+                return;
+            }
+
+            // Fuente historica oficial: TutorialOverlay/TutorialText/Image es la
+            // flecha animada; su hermano Text contiene la instruccion.
+            Transform textGroup = x.rect.parent;
+            Transform arrow = textGroup == null ? null : textGroup.Find("Image");
+            Image arrowImage = arrow == null ? null : arrow.GetComponent<Image>();
+            Animator arrowAnimator = arrow == null ? null : arrow.GetComponent<Animator>();
+            if (arrowImage == null || arrow.GetComponent<Button>() != null)
+            {
+                EditorUtility.DisplayDialog("BIOFIT RUNNER - sin cambios",
+                    "No se identifico con seguridad la flecha decorativa " +
+                    "TutorialOverlay/TutorialText/Image. No se modifico nada. " +
+                    "Envia captura de la jerarquia TutorialText.",
+                    "Aceptar");
+                return;
+            }
+            if (!arrowImage.enabled && (arrowAnimator == null || !arrowAnimator.enabled))
+            {
+                EditorUtility.DisplayDialog("BIOFIT RUNNER",
+                    "La flecha ya esta oculta y su animacion detenida. Sin cambios.",
+                    "Aceptar");
+                return;
+            }
+
+            if (!EditorUtility.DisplayDialog("BIOFIT RUNNER - UI-R0.5",
+                "Se ocultara SOLO la flecha decorativa animada del pre-tutorial. " +
+                "Texto, boton RUN!, bloqueadores y progreso se conservan. " +
+                "Se creara una copia de Main.unity antes del cambio.",
+                "Aplicar", "Cancelar"))
+                return;
+
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                return;
+            Scene scene = SceneManager.GetActiveScene();
+            if (scene.isDirty)
+            {
+                EditorUtility.DisplayDialog("BIOFIT RUNNER - sin cambios",
+                    "La escena sigue con cambios sin guardar. Guardala primero.",
+                    "Aceptar");
+                return;
+            }
+
+            string project = Directory.GetParent(Application.dataPath).FullName;
+            string original = Path.Combine(project, MainPath.Replace('/',
+                Path.DirectorySeparatorChar));
+            if (!File.Exists(original))
+            {
+                EditorUtility.DisplayDialog("BIOFIT RUNNER - sin cambios",
+                    "No se encontro el archivo Main.unity del proyecto local.",
+                    "Aceptar");
+                return;
+            }
+
+            string backupDir = Path.Combine(project,
+                "Backups", "BIOFIT-RUNNER", "Tutorial");
+            Directory.CreateDirectory(backupDir);
+            string backup = Path.Combine(backupDir, "Main_SinFlecha_"
+                + DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + ".unity");
+            if (File.Exists(backup))
+                throw new IOException("El backup ya existe: " + backup);
+            File.Copy(original, backup, false);
+
+            Undo.RecordObject(arrowImage,
+                "BIOFIT RUNNER - ocultar imagen de flecha pre-tutorial");
+            if (arrowAnimator != null)
+                Undo.RecordObject(arrowAnimator,
+                    "BIOFIT RUNNER - detener animacion de flecha");
+            // Se mantienen GameObject, padre TutorialText y referencias serializadas.
+            arrowImage.enabled = false;
+            if (arrowAnimator != null)
+                arrowAnimator.enabled = false;
+
+            EditorUtility.SetDirty(arrowImage);
+            if (arrowAnimator != null)
+                EditorUtility.SetDirty(arrowAnimator);
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene))
+            {
+                EditorUtility.DisplayDialog("BIOFIT RUNNER - no guardado",
+                    "No se pudo guardar Main.unity. Respaldo:\n" + backup,
+                    "Aceptar");
+                return;
+            }
+
+            string done = "Flecha del pre-tutorial oculta. Sin cambios " +
+                "en el boton RUN! ni en el entrenamiento.\n\nBackup:\n" +
+                backup + "\n\nProbar Play en 9:16 y 9:20. APK no validada.";
+            Debug.Log("[BIOFIT RUNNER] " + done);
+            EditorUtility.DisplayDialog("BIOFIT RUNNER - correccion aplicada",
+                done, "Aceptar");
+        }
+
         [MenuItem("BIOFIT RUNNER/3. Diagnosticar tutorial (sin cambios)")]
         public static void Diagnose()
         {
