@@ -28,6 +28,146 @@ namespace Biofit.Runner.Editor
             public Image bottom;
         }
 
+        // Segunda etapa visual: elimina las franjas rectangulares sin desactivar
+        // los bloqueadores. Permanecen sus raycasts y el flujo tutorial original.
+        [MenuItem("BIOFIT RUNNER/5. Mejorar pantalla pre-tutorial (backup previo)")]
+        public static void PolishTutorial()
+        {
+            string why;
+            Found x = FindTargets(out why);
+            if (x == null)
+            {
+                EditorUtility.DisplayDialog("BIOFIT RUNNER - sin cambios", why, "Aceptar");
+                return;
+            }
+            if (IsPolished(x))
+            {
+                EditorUtility.DisplayDialog("BIOFIT RUNNER",
+                    "El pre-tutorial ya tiene el nuevo diseño. No se modifico nada.",
+                    "Aceptar");
+                return;
+            }
+            if (!IsPatched(x))
+            {
+                EditorUtility.DisplayDialog("BIOFIT RUNNER - estado inesperado",
+                    "Este ajuste requiere el parche visual anterior (opcion 4) " +
+                    "y los valores que ya se probaron. No se modifico nada. " +
+                    "Ejecuta primero Diagnosticar tutorial e informa los valores.",
+                    "Aceptar");
+                return;
+            }
+            if (!EditorUtility.DisplayDialog("BIOFIT RUNNER - pre-tutorial",
+                "Se eliminaran VISUALMENTE las dos franjas oscuras, se ampliara " +
+                "la instruccion y se agregara un borde de texto legible. " +
+                "Los bloqueadores y sus raycasts seguiran activos. Se guardara " +
+                "una copia de Main.unity antes de modificarla.",
+                "Aplicar", "Cancelar"))
+                return;
+
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                return;
+
+            Scene scene = SceneManager.GetActiveScene();
+            if (scene.isDirty)
+            {
+                EditorUtility.DisplayDialog("BIOFIT RUNNER - sin cambios",
+                    "La escena tiene modificaciones sin guardar. Guardala primero.",
+                    "Aceptar");
+                return;
+            }
+            string project = Directory.GetParent(Application.dataPath).FullName;
+            string original = Path.Combine(project, MainPath.Replace('/',
+                Path.DirectorySeparatorChar));
+            if (!File.Exists(original))
+            {
+                EditorUtility.DisplayDialog("BIOFIT RUNNER - sin cambios",
+                    "No se encontro Main.unity en la ubicacion esperada.", "Aceptar");
+                return;
+            }
+
+            string backupDir = Path.Combine(project,
+                "Backups", "BIOFIT-RUNNER", "Tutorial");
+            Directory.CreateDirectory(backupDir);
+            string backup = Path.Combine(backupDir, "Main_PreTutorial_"
+                + DateTime.Now.ToString("yyyyMMdd_HHmmss_fff") + ".unity");
+            if (File.Exists(backup))
+                throw new IOException("El backup ya existe: " + backup);
+            File.Copy(original, backup, false);
+
+            Undo.RecordObjects(
+                new UnityEngine.Object[] { x.rect, x.text, x.top, x.bottom },
+                "BIOFIT RUNNER - pulir pre-tutorial");
+
+            // Mantener la guia sobre RUN sin invadir el boton ni la vista Day.
+            x.rect.anchorMin = new Vector2(0.5f, 0.5f);
+            x.rect.anchorMax = new Vector2(0.5f, 0.5f);
+            x.rect.pivot = new Vector2(0.5f, 0.5f);
+            x.rect.anchoredPosition = new Vector2(0f, -145f);
+            x.rect.sizeDelta = new Vector2(560f, 104f);
+            x.text.text = "TAP RUN! TO START\nTUTORIAL";
+            x.text.fontSize = 38;
+            x.text.alignment = TextAnchor.MiddleCenter;
+            x.text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            x.text.verticalOverflow = VerticalWrapMode.Truncate;
+            x.text.resizeTextForBestFit = false;
+            x.text.raycastTarget = false;
+
+            // Outline aporta contraste sobre el cielo y el suelo del menu.
+            // No se añade ninguna textura, sprite ni recurso de terceros.
+            Outline outline = x.text.GetComponent<Outline>();
+            if (outline == null)
+                outline = Undo.AddComponent<Outline>(x.text.gameObject);
+            else
+                Undo.RecordObject(outline, "BIOFIT RUNNER - borde de instruccion");
+            outline.effectColor = new Color(0.02f, 0.09f, 0.18f, 0.92f);
+            outline.effectDistance = new Vector2(2f, -2f);
+            outline.useGraphicAlpha = true;
+
+            // Invisibles VISUALMENTE, activos para impedir clicks ajenos al RUN.
+            // No se toca raycastTarget ni se cambian GameObjects.SetActive.
+            SetAlpha(x.top, 0f);
+            SetAlpha(x.bottom, 0f);
+
+            EditorUtility.SetDirty(x.rect);
+            EditorUtility.SetDirty(x.text);
+            EditorUtility.SetDirty(x.top);
+            EditorUtility.SetDirty(x.bottom);
+            EditorUtility.SetDirty(outline);
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene))
+            {
+                EditorUtility.DisplayDialog("BIOFIT RUNNER - no guardado",
+                    "No se pudo guardar la escena. Conserva el backup:\n" +
+                    backup, "Aceptar");
+                return;
+            }
+
+            string done = "Pre-tutorial actualizado con fondo normal y texto legible."
+                + "\n\nBackup:\n" + backup + "\n\n"
+                + "Probar en Play (9:16 y 9:20), iniciar tutorial y verificar "
+                + "que el resto del menu no se pueda pulsar. APK aun no validada.";
+            Debug.Log("[BIOFIT RUNNER] " + done);
+            EditorUtility.DisplayDialog("BIOFIT RUNNER - cambio guardado",
+                done, "Aceptar");
+        }
+
+        private static bool IsPolished(Found x)
+        {
+            return x.text.text == "TAP RUN! TO START\nTUTORIAL" &&
+                   x.text.fontSize == 38 &&
+                   (x.rect.anchoredPosition - new Vector2(0f, -145f)).sqrMagnitude < 0.01f &&
+                   (x.rect.sizeDelta - new Vector2(560f, 104f)).sqrMagnitude < 0.01f &&
+                   x.top.color.a < 0.001f && x.bottom.color.a < 0.001f &&
+                   x.text.GetComponent<Outline>() != null;
+        }
+
+        private static void SetAlpha(Image image, float alpha)
+        {
+            Color c = image.color;
+            c.a = alpha;
+            image.color = c;
+        }
+
         [MenuItem("BIOFIT RUNNER/3. Diagnosticar tutorial (sin cambios)")]
         public static void Diagnose()
         {
@@ -59,6 +199,14 @@ namespace Biofit.Runner.Editor
             if (x == null)
             {
                 EditorUtility.DisplayDialog("BIOFIT RUNNER - cancelado", why, "Aceptar");
+                return;
+            }
+            if (IsPolished(x))
+            {
+                EditorUtility.DisplayDialog("BIOFIT RUNNER",
+                    "El pre-tutorial ya fue mejorado con la opcion 5. " +
+                    "No se aplicara el parche anterior sobre esa version.",
+                    "Aceptar");
                 return;
             }
             if (IsPatched(x))
