@@ -38,7 +38,7 @@ En Unity, Main abierto y Play detenido: clic en `BIOFIT RUNNER > 5. Mejorar pant
 5. Tras completar el tutorial, el menú normal reaparece sin las instrucciones.
 6. Comprobar el aspecto en 9:16 y 9:20, luego opcionalmente una nueva APK Android.
 
-**Estado real:** usuario ejecutó PowerShell, aplicó opción 5 en Unity y envió captura de la pantalla normal sin franjas oscuras, texto legible y botón RUN!. La flecha naranja seguía animándose; se aborda por separado en [UI-R0.5](TUTORIAL_UI_R05.md). No se informó una prueba completa del tutorial tras estos cambios ni una APK nueva. Los tests CI son estructurales, no visuales.
+**Estado real:** usuario ejecutó PowerShell, aplicó opción 5 en Unity y envió captura de la pantalla normal sin franjas oscuras, texto legible y botón RUN!. La flecha naranja seguía animándose; se aborda por separado en [UI-R0.5](TUTORIAL_UI_R05.md). No se informó una prueba completa del tutorial tras estos cambios. El parche en APK Android sigue **no validado**. Los tests CI son estructurales, no visuales.
 
 ## Reversión
 
