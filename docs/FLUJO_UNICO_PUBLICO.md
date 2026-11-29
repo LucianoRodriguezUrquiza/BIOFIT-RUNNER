@@ -16,7 +16,7 @@ Revisadas las fuentes directas de [BIOFIT DASH](https://github.com/LucianoRodrig
 
 ## 3. Paso único de conexión inicial (después, Git pull)
 
-**Script nuevo:** `tools/Vincular-Runner-Existente.ps1` — publicado en GitHub y descargable desde un commit completo verificado.
+**Script nuevo:** `tools/Vincular-Runner-Existente.ps1` — publicado en GitHub y descargable desde un commit completo verificado. Se ejecuta con **PowerShell** en la computadora del usuario y no necesita instalar un proyecto nuevo.
 
 Con Unity cerrado, el usuario ejecuta **una sola vez** el bloque de descarga/ejecución proporcionado por ChatGPT. El script:
 
