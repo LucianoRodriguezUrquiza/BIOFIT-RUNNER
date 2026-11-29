@@ -4,6 +4,8 @@
 
 ## Estado VIGENTE al 28/11/2026 — consultar antes de notas históricas
 
+**Cambio metodológico en preparación:** el usuario quiere reproducir el flujo Git directo de BIOFIT DASH: editar `Main.unity` y otros archivos desde GitHub y después ejecutar `git pull --ff-only`, eliminando los menús de parche acumulados. El repo RUNNER actual es público y excluye estos Assets; se propone repo privado nuevo `BIOFIT-RUNNER-UNITY`. **Aún no creado ni vinculado**, y estado `.git` del proyecto local desconocido. **Primer paso**: ejecutar el diagnóstico no destructivo `tools/Diagnosticar-GitUnity.ps1` y seguir [GIT_UNITY_PRIVADO.md](GIT_UNITY_PRIVADO.md). No inicializar Git sin inspección ni subir recursos a repo público.
+
 **NUEVO UI-R0.5 (código publicado, aún no instalado):** el usuario ya aplicó UI-R0.4 (menú 5) y aportó captura en Unity Editor mostrando pantalla de tutorial sin franjas oscuras y texto nuevo legible. La flecha triangular animada que queda sobre RUN! resulta redundante. Nueva opción `BIOFIT RUNNER > 6. Ocultar flecha pre-tutorial (backup previo)` que desactiva solamente la imagen y su animador bajo `TutorialOverlay/TutorialText/Image`, con backup de Main. Actualizar solo `.cs` por PowerShell verificando hash previo y probar en Unity. Ver [TUTORIAL_UI_R05.md](TUTORIAL_UI_R05.md). UI-R0.4 validado visualmente en Editor; UI-R0.5/Android posteriores no validados.
 
 - Proyecto Unity local único: `C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY`, Unity 6000.3.28f1, Trash Dash 2.0.0. La carpeta no se ha verificado como clon del repo público; **no usar git pull en esa carpeta sin inspección**.

@@ -62,6 +62,8 @@ tests/                                                    <-- controles de repos
 - **[UI-R0.4: pre-tutorial sin bandas oscuras](docs/TUTORIAL_UI_R04.md):** aplicado, captura de Unity Editor recibida; Android pendiente.
 - **[UI-R0.5: ocultar flecha animada del pre-tutorial](docs/TUTORIAL_UI_R05.md):** script propio publicado, pendiente de actualización local y prueba.
 
+- **[Migración a GitHub privado de escenas Unity](docs/GIT_UNITY_PRIVADO.md):** primer paso, ejecutar diagnóstico de solo lectura de Git/Unity; después vincular carpeta actual sin reinstalar y usar `git pull --ff-only`.
+
 ## Reglas esenciales
 - `main` se modifica solamente tras validación y autorización; no hacer merge automático.
 - Un único proyecto local Runner. No reinstalar, borrar archivos locales, hacer `reset --hard`, `git clean` ni `push --force`.

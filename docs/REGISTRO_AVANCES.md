@@ -118,6 +118,15 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Validación real:** UI-R0.4 confirmada visualmente en Editor por el usuario. UI-R0.5 aún no instalada ni ejecutada en su Unity, nueva APK no compilada. Pruebas CI estáticas no equivalen a pruebas Unity/Android.
 - **Siguiente paso:** PowerShell (Unity cerrado, verificar versión R0.4 y backup), abrir Unity, opción 6 y probar ausencia de flecha, RUN y secuencia completa de tutorial.
 
+## 2026-11-28 — Migración propuesta al flujo Git directo de BIOFIT DASH
+
+- **Petición del usuario:** dejar de crear menús temporales por cada parche y editar escenas/scripts directamente en GitHub; actualizar la misma carpeta Unity con `git pull --ff-only`.
+- **Situación:** `BIOFIT-RUNNER` es público y su `.gitignore` excluye las escenas Asset Store; no está verificado si el proyecto Unity local tiene una carpeta `.git` y qué remoto usa. No se modifica ni hace push a un repositorio público de los recursos fuente licenciados.
+- **Implementación GitHub:** `tools/Diagnosticar-GitUnity.ps1`, herramienta de solo lectura que valida estructura Unity, Git, LFS, tamaño y ficheros muy grandes, y `docs/GIT_UNITY_PRIVADO.md` con plan para repositorio privado `BIOFIT-RUNNER-UNITY`, vacío e independiente del repo público.
+- **Secuencia obligatoria:** obtener salida de diagnóstico antes de ejecutar `git init`, modificar `.gitignore`, `git add` o push. Si ya hay Git, conservar remoto/historia local. Si no hay Git, inicializar con seguridad tras conocer volumen, exclusiones y derechos de activos.
+- **Pruebas:** inspección estructural del script; no ejecutado en la PC del usuario, no se creó repo privado, no se realizó push, Unity y APK sin cambios.
+- **ICC/DIPL/BRO/RCA:** conservar el proyecto Unity local y sus recursos, no cambiar firmware/BLE, no subir Assets a GitHub público, no ejecutar operaciones destructivas.
+
 ### Plantilla para nuevas entradas
 
 ```markdown

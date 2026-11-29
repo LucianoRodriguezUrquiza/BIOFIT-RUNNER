@@ -60,3 +60,7 @@ DASH usa `.github/workflows/` y `tests/` con varias comprobaciones. Runner adopt
 Trash Dash 2.0.0 está importado y probado en Unity Editor y **una APK original jugable en Android**. Se aplicó y observó visualmente el parche de tutorial en Editor; falta repetir la secuencia completa y generar/probar la APK con esa nueva UI. El receptor BLE y STEP/WALK/RUN no están integrados ni validados en RUNNER. El código propio se publica en GitHub; los recursos Asset Store permanecen locales.
 
 **Procedimiento obligatorio detallado:** [Flujo de trabajo automatizado](FLUJO_AUTOMATIZADO.md). El sincronizador de PowerShell está publicado pero aún no se probó en el equipo del usuario. No confundir tests CI con Unity ni GitHub con los archivos instalados.
+
+## Evolución acordada del flujo Git (28/11/2026)
+
+Objetivo: sustituir los menús de parche por edición directa de escenas y scripts mediante Git, como en BIOFIT DASH. No suponer que el proyecto Unity local sea clon del repo público: hacer primero diagnóstico de solo lectura, crear después repositorio privado separado si corresponde, preservar archivos y revisión de licencia. Ver [GIT_UNITY_PRIVADO.md](GIT_UNITY_PRIVADO.md). GitHub Connector debe contar con autorización para leer/escribir el futuro repo privado. Una vez probado el enlace, usar `git pull --ff-only` con Unity cerrado; si hay cambios locales, no descartarlos.
