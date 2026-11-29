@@ -1,3 +1,5 @@
+> **ACTUALIZACIÓN 29/11/2026 — RAMA NUEVA DE MOVIMIENTO:** La APK de la etapa anterior ha sido **validada funcionalmente en Android** por el usuario. El nuevo trabajo en `biofit-runner-movimiento` incorpora un detector R0.1 y replay de señales sintéticas, pero **NO está conectado al BLE ni al controlador real de Trash Dash**; por eso el juego original todavía no se detiene por falta de pasos. [Ver especificación completa y límites](MOVIMIENTOS_R01.md). La base funcional anterior no se modifica.
+>
 # BIOFIT RUNNER — Relevo operativo vigente
 
 **ESTADO ACTUAL 28/11/2026: VALIDACIÓN GENERAL POSITIVA EN UNITY EDITOR, INFORMADA POR EL USUARIO.** Primero leer [INICIO_NUEVA_CONVERSACION.md](INICIO_NUEVA_CONVERSACION.md): es el contexto maestro con todo el historial de decisiones y evidencias. Las secciones siguientes, desde **HISTORIAL**, describen etapas anteriores y no reemplazan esta actualización.

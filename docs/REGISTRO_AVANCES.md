@@ -210,6 +210,18 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Siguiente fase solicitada:** nueva rama de movimiento en el mismo repositorio público, clonando de esta base; tres ajustes BMD (piso UP 0.12g, rearme supervisado, gravedad adaptativa), sin Lift FX; locomoción, laterales y lunge. Desarrollar detector/contratos/replay primero, sin afirmar enlace BLE/físicas validado y sin alterar firmware ni Main.unity local.
 - **Flujo inalterado:** GitHub código propio + RCA/estado por lote → usuario cierra Unity → `git pull --ff-only` (rama nueva necesita cambiar explícitamente rama una única vez) → Unity/Android y reportes.
 
+## 2026-11-29 — Rama biofit-runner-movimiento: detector R0.1 y replay
+
+- **Solicitud:** conservar APK anterior ya aprobada en Android, crear rama nueva para movimientos corporales: salto bilateral BMD 0.12g/rearme supervisado/gravedad adaptativa sin Lift FX; lateral temprano por pie líder y rearme con seguidor; locomoción alternante para avance a velocidad fija (quieto = parar); estocada hacia atrás para SLIDE.
+- **Ramas:** nueva `biofit-runner-movimiento` basada en el commit de aceptación APK `31fea5c` de `feat/trash-dash-bootstrap`. No fusionar a `main`; no crear nuevo repositorio. Rama nombrada con guiones porque Git no admite espacios.
+- **Hallazgo de fuente:** firmware V231 `TRACKER_ID=1` izquierda, `2` derecha, ejes anatómicos **X adelante, Y izquierda, Z arriba**, no los ejes X/Y que suponía el pedido inicial. AXES opcional de 20 bytes a 20 Hz, evento UP tipo3 en 16 bytes; perfil solicitado BMD = **1+2+4 = 7**, sin aislación LIFT bit8.
+- **Código:** `BiofitRunnerMovementCore.cs` detiene/arranca avance semántico según alternancia (sin depender de cadencia para velocidad), salto bilateral, lateral anticipado con bloqueo/rearme por seguidor y quietud, estocada trasera, arbitraje básico; `BiofitRunnerPacketDecoder.cs` interpreta el protocolo existente; `BiofitRunnerMotionRelay.cs` prepara entrada en hilo principal y `BiofitRunnerInputBridge.cs` añade `ADVANCE_ON/OFF`.
+- **Pruebas:** replay C# `tests/MovementReplay` con ejes, doble lateral, salto cooldown, estocada, 4 pasos, timeout y decodificación BLE; test Python estructural. Se habilita CI para la rama nueva.
+- **Límite crítico:** **NO HAY conexión BLE ni alimentación de datos al relay, ni instalación del relay en Main.unity, ni vínculo validado al TrackManager**. No se ha implementado todavía la parada automática del gato en el juego real. No hay datos físicos para validar umbrales laterales, estocada, pasos o neutral anatómico; la quietud bilateral no mide distancia entre pies. Esta implementación es R0.1 experimental/aislada y no altera la APK validada anterior.
+- **No tocado:** firmware real, NVS, Main.unity, Assets Unity Technologies, físicas, compilador Android, menú mínimo, `main`.
+- **Siguiente:** leer `docs/MOVIMIENTOS_R01.md`, instalar rama una sola vez con Unity cerrado tras comprobar working tree clean, comprobar C# en Editor, confirmar firmware cargado y luego implementar receptor BLE/TrackManager con pruebas físicas. CI se verificará antes de la entrega.
+- **Fuente:** [DASH detector bilateral](https://github.com/LucianoRodriguezUrquiza/BIOFIT-DASH/blob/main/Assets/BIOFIT/Scripts/BiofitBilateralJumpDetector.cs) y [FW candidato V231](https://github.com/LucianoRodriguezUrquiza/BIOFIT-GAME-Firmware/tree/feat/diagnostics-v231).
+
 ### Plantilla para nuevas entradas
 
 ```markdown

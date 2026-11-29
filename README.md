@@ -1,3 +1,5 @@
+> **ACTUALIZACIÓN 29/11/2026 — RAMA NUEVA DE MOVIMIENTO:** La APK de la etapa anterior ha sido **validada funcionalmente en Android** por el usuario. El nuevo trabajo en `biofit-runner-movimiento` incorpora un detector R0.1 y replay de señales sintéticas, pero **NO está conectado al BLE ni al controlador real de Trash Dash**; por eso el juego original todavía no se detiene por falta de pasos. [Ver especificación completa y límites](MOVIMIENTOS_R01.md). La base funcional anterior no se modifica.
+>
 # BIOFIT RUNNER — Unity 6.3 · Trash Dash 2.0.0 · Android
 
 **Estado al 28/11/2026: VALIDACIÓN GENERAL POSITIVA EN UNITY EDITOR POR EL USUARIO.** Un único repositorio público y proyecto local vinculados, rama `feat/trash-dash-bootstrap`, `main` estable. Proyecto independiente de BIOFIT DASH.
@@ -5,6 +7,8 @@
 > **Nueva conversación o relevo:** leer [INICIO_NUEVA_CONVERSACION.md](docs/INICIO_NUEVA_CONVERSACION.md) primero. Ahí está el contexto maestro verificado, los límites, incidencias, menú actual, comandos Git y próximos pasos. No seguir instrucciones históricas que pidan instalar scripts individuales o crear más repositorios.
 
 **NUEVA VALIDACIÓN ANDROID (29/11/2026):** El usuario ejecutó la compilación con `BIOFIT RUNNER > 2. Compilar APK Android (fecha y hora)` y reportó «estuve probando la aplicación y anda bien». Por tanto, se considera **validada funcionalmente en Android la APK de la etapa anterior**, dentro del alcance de la prueba informada; no se dispone de hash del APK, registro de logcat, matriz exhaustiva, ni verificación de BLE/sensores/movimientos. No se atribuye esta validación a la próxima rama de movimiento.
+
+**Para continuar el movimiento:** rama [biofit-runner-movimiento](https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER/tree/biofit-runner-movimiento) y [MOVIMIENTOS_R01.md](docs/MOVIMIENTOS_R01.md). La rama de base `feat/trash-dash-bootstrap` continúa conservada y aprobada en Editor/Android.
 
 ## Estado operativo verificado
 
