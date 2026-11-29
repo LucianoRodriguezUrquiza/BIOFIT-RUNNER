@@ -56,7 +56,19 @@ try {
       Write-Host ("GUID local:  "+$lval)
       Write-Host ("GUID GitHub: "+$rval)
       # Sustituir SOLO el GUID; normalizar CRLF/LF y salto final.
-      $normLocal=([regex]::Replace($localText,'(?m)^guid:[ \t]*[0-9a-fA-F]{32}[ \t]*
+      $normLocal=([regex]::Replace($localText,'(?m)^guid:[ \t]*[0-9a-fA-F]{32}[ \t]*$','guid: GUID') -replace '\r\n|\r',[string][char]10).TrimEnd([char[]]@(13,10))
+      $normRemote=([regex]::Replace($remoteText,'(?m)^guid:[ \t]*[0-9a-fA-F]{32}[ \t]*$','guid: GUID') -replace '\r\n|\r',[string][char]10).TrimEnd([char[]]@(13,10))
+      $sameRest = $normLocal -ceq $normRemote
+      Write-Host ("Resto identico excluyendo GUID, CRLF y saltos finales: " + $(if($sameRest){"SI"}else{"NO"}))
+      if (!$sameRest) {
+        Write-Host "Diferencias adicionales en metadatos (lineas, sin GUID):"
+        $linesL=@($normLocal -split [string][char]10)
+        $linesR=@($normRemote -split [string][char]10)
+        $extra = @(Compare-Object -ReferenceObject $linesR -DifferenceObject $linesL)
+        $extra | Select-Object -First 30 | ForEach-Object { Write-Host ("  " + $_.SideIndicator + " " + $_.InputObject) }
+        Write-Host "  <= solo GitHub, => solo local"
+        if ($extra.Count -gt 30) { Write-Host "  Comparacion truncada." }
+      }
     } else {
       # Evita la trampa de PowerShell 5.1: un warning de Git en stderr
       # no debe transformarse en NativeCommandError / excepcion.
@@ -84,68 +96,6 @@ try {
         Write-Host "El C# coincide ignorando CRLF/espacios de fin de linea."
       } else {
         $diff = @($diffText -split '\r?\n')
-        Write-Host "DIFERENCIAS DE CODIGO (primeras 150 lineas):"
-        $diff | Select-Object -First 150 | ForEach-Object { Write-Host $_ }
-        if($diff.Count -gt 150) { Write-Host "DIFF TRUNCADO; hay mas de 150 lineas." }
-      }
-    }
-  }
-  Write-Host ""
-  Write-Host "DIAGNOSTICO FINALIZADO. No se modifico el proyecto." -ForegroundColor Green
-}
-finally {
-  if (Test-Path -LiteralPath $dir) {
-    Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
-  }
-}
-,'guid: GUID') -replace '\r\n|\r',[string][char]10).TrimEnd([char[]]@(13,10))
-      $normRemote=([regex]::Replace($remoteText,'(?m)^guid:[ \t]*[0-9a-fA-F]{32}[ \t]*
-    } else {
-      # Git diff exitcode 1 significa que hay diferencias, no es un fallo.
-      # Print hasta 150 lineas; no mostrar ni subir otro archivo del proyecto.
-      $diff=@(& git diff --no-index --no-ext-diff --ignore-space-at-eol -U3 -- "$remote" "$local" 2>&1)
-      $code=$LASTEXITCODE
-      if ($code -gt 1) {
-        Write-Host "No se pudo calcular diff Git (codigo $code)." -ForegroundColor Yellow
-      } elseif ($code -eq 0) {
-        Write-Host "El C# coincide ignorando CRLF/espacios de fin de linea."
-      } else {
-        Write-Host "DIFERENCIAS DE CODIGO (primeras 150 lineas):"
-        $diff | Select-Object -First 150 | ForEach-Object { Write-Host $_ }
-        if($diff.Count -gt 150) { Write-Host "DIFF TRUNCADO; hay mas de 150 lineas." }
-      }
-    }
-  }
-  Write-Host ""
-  Write-Host "DIAGNOSTICO FINALIZADO. No se modifico el proyecto." -ForegroundColor Green
-}
-finally {
-  if (Test-Path -LiteralPath $dir) {
-    Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
-  }
-}
-,'guid: GUID') -replace '\r\n|\r',[string][char]10).TrimEnd([char[]]@(13,10))
-      $sameRest = $normLocal -ceq $normRemote
-      Write-Host ("Resto identico excluyendo GUID, CRLF y saltos finales: " + $(if($sameRest){"SI"}else{"NO"}))
-      if (!$sameRest) {
-        Write-Host "Diferencias adicionales en metadatos (lineas, sin GUID):"
-        $linesL=@($normLocal -split [string][char]10)
-        $linesR=@($normRemote -split [string][char]10)
-        $extra = @(Compare-Object -ReferenceObject $linesR -DifferenceObject $linesL)
-        $extra | Select-Object -First 30 | ForEach-Object { Write-Host ("  " + $_.SideIndicator + " " + $_.InputObject) }
-        Write-Host "  <= solo GitHub, => solo local"
-        if ($extra.Count -gt 30) { Write-Host "  Comparacion truncada." }
-      }
-    } else {
-      # Git diff exitcode 1 significa que hay diferencias, no es un fallo.
-      # Print hasta 150 lineas; no mostrar ni subir otro archivo del proyecto.
-      $diff=@(& git diff --no-index --no-ext-diff --ignore-space-at-eol -U3 -- "$remote" "$local" 2>&1)
-      $code=$LASTEXITCODE
-      if ($code -gt 1) {
-        Write-Host "No se pudo calcular diff Git (codigo $code)." -ForegroundColor Yellow
-      } elseif ($code -eq 0) {
-        Write-Host "El C# coincide ignorando CRLF/espacios de fin de linea."
-      } else {
         Write-Host "DIFERENCIAS DE CODIGO (primeras 150 lineas):"
         $diff | Select-Object -First 150 | ForEach-Object { Write-Host $_ }
         if($diff.Count -gt 150) { Write-Host "DIFF TRUNCADO; hay mas de 150 lineas." }
