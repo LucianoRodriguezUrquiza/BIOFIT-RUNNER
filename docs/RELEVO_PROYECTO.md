@@ -1,6 +1,6 @@
 # BIOFIT RUNNER — Relevo operativo vigente
 
-**ESTADO ACTUAL 28/11/2026.** Primero leer [INICIO_NUEVA_CONVERSACION.md](INICIO_NUEVA_CONVERSACION.md): es el contexto maestro con todo el historial de decisiones y evidencias. Las secciones siguientes, desde **HISTORIAL**, describen etapas anteriores y no reemplazan esta actualización.
+**ESTADO ACTUAL 28/11/2026: VALIDACIÓN GENERAL POSITIVA EN UNITY EDITOR, INFORMADA POR EL USUARIO.** Primero leer [INICIO_NUEVA_CONVERSACION.md](INICIO_NUEVA_CONVERSACION.md): es el contexto maestro con todo el historial de decisiones y evidencias. Las secciones siguientes, desde **HISTORIAL**, describen etapas anteriores y no reemplazan esta actualización.
 
 ## Lo último confirmado
 
@@ -9,8 +9,12 @@
 - Unity 6000.3.28f1 dejó de abrir en Safe Mode tras corregir `CS0103` de Addressables con `using UnityEditor.AddressableAssets;`. Usuario mostró Unity sin errores rojos, solo warnings amarillos URP y sprite.
 - Trash Dash 2.0.0 está importado localmente, escena Main en `Assets/UnityTechnologies/Endless Runner/Scenes/Main.unity` y Shop a su lado; APK previa jugable después de construir Addressables manualmente.
 - Mejoras de interfaz vertical y tutorial UI-R0.3/0.4/0.5 aplicadas en Main local. Main no está versionada en repo público. No ejecutar ni revertir sus parches históricos.
-- **Cambio de esta entrega**: menú `BIOFIT RUNNER` reducido a **`1. Abrir Main (luego Play)`** y **`2. Compilar APK Android (fecha y hora)`**. El código del tutorial sigue presente sin atributos MenuItem. Tests estructurales publicados; la ejecución de la nueva opción en Unity local todavía no fue validada.
+- **Cambio de esta entrega**: menú `BIOFIT RUNNER` reducido a **`1. Abrir Main (luego Play)`** y **`2. Compilar APK Android (fecha y hora)`**. El código del tutorial sigue presente sin atributos MenuItem. Tests estructurales publicados; **el usuario actualizó y reportó funcionamiento general satisfactorio en Unity** (no prueba exhaustiva individual de los dos botones ni APK nueva).
 - No se ha integrado BLE, QMI8658 ni locomoción STEP/WALK/RUN a Runner; no existe todavía motor general de migración automática de escenas.
+
+## Protocolo de continuidad obligatorio
+
+En una nueva conversación consultar [ESTADO_ACTUAL.md](ESTADO_ACTUAL.md) y [PROTOCOLO_DE_AVANCES.md](PROTOCOLO_DE_AVANCES.md). **En cada avance** escribir RCA y estado, distinguir implementado/CI/Unity/Android/BLE, comunicar un informe de entrega con SHA y próximo paso. La versión actual **ya fue aprobada en términos generales en Unity Editor**; no repetir la validación salvo nueva necesidad.
 
 ## Próximo paso inmediato
 
@@ -23,7 +27,7 @@ git status
 git log -1 --oneline
 ```
 
-Abrir Unity → `BIOFIT RUNNER > 1. Abrir Main (luego Play)` → **Play**. Confirmar dos opciones exactas, que aparece el gato/menú y que no hay errores rojos. No recompilar APK solo por este cambio. Si falla, preservar la escena y registrar Console.
+El usuario **ya realizó la prueba general después de actualizar** e informó que el juego funciona en su mayoría. Los siguientes pulls son únicamente para nuevas entregas; no recompilar APK por documentar. Si falla una función nueva, preservar la escena y registrar Console.
 
 **Rama main no se toca;** trabajo en `feat/trash-dash-bootstrap`. Todo cambio futuro debe actualizar este relevo, la bitácora RCA y el contexto maestro.
 

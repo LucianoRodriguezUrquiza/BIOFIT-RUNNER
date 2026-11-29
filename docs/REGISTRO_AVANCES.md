@@ -190,6 +190,18 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Siguiente acción:** usuario guarda/cierra Unity → `cd 'C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY'` → `git pull --ff-only` → `git status` y `git log -1 --oneline` → reabre Unity → `BIOFIT RUNNER > 1. Abrir Main (luego Play)` → Play. Si funciona, registrar su aceptación; evitar APK nueva solo por el menú.
 - **Siguientes lotes, no implementados:** migraciones de escenas locales con backups e idempotencia sin menús temporales; integración de locomoción caminando/corriendo en sitio como comando de avance único independientemente de cadencia, laterales, salto y slide; validar primero QMI8658/BLE con datos reales.
 
+## 2026-11-28 — Aceptación general positiva del juego en Unity y norma obligatoria de reporte
+
+- **Comunicación del usuario:** «revisé todo y anda todo perfectamente. Al menos en su mayoría», después de actualizar Unity/GitHub y revisar el menú simplificado y el videojuego.
+- **Estado aceptado:** **validación funcional general positiva en Unity Editor** de esta versión de desarrollo. No es una aceptación exhaustiva de cada función ni una prueba física de todos los escenarios. No se reportó un error concreto pendiente en esta confirmación.
+- **Implementado previamente:** menú BIOFIT RUNNER con únicamente **1. Abrir Main (luego Play)** y **2. Compilar APK Android (fecha y hora)**; antiguas opciones 3–6 y Verificar Android retiradas del menú, código de tutorial conservado. Los ajustes verticales y UI-R0.5 siguen en Main.unity local.
+- **Git y procedimiento validado previamente:** único repositorio público BIOFIT-RUNNER, carpeta Unity vinculada, PowerShell `git pull --ff-only` funcionando; Safe Mode CS0103 resuelto.
+- **No validado / pendiente:** compilación e instalación de APK nueva con el botón actual, exhaustividad del tutorial y de todas las mecánicas, receptor BLE/QMI8658, detección caminar/correr, gestos físicos y automatizador general de migraciones de escenas.
+- **Nueva decisión obligatoria:** cada paso posterior debe quedar informado explícitamente: archivos y objetivo, commit, pruebas, estado de validación y próximos pasos. Se creó `docs/ESTADO_ACTUAL.md` (matriz y punto de partida) y `docs/PROTOCOLO_DE_AVANCES.md` (informe fijo por lote); README/contexto maestro/relevo/flujo se actualizan.
+- **Automatización de control:** `tools/check_progress_report.py` en GitHub Actions exige que cambios de código/tests/herramientas incluyan tanto RCA como ESTADO_ACTUAL en el mismo push/PR. Control formal de presencia, no validación semántica ni test de Unity.
+- **Pruebas de este lote:** actualización documental y tests Python del verificador; CI se confirmará tras publicar. No se ejecutó Unity/Android desde el asistente. No tocar `main` ni recursos originales Asset Store.
+- **Próximo paso:** NO repetir la prueba general recién completada; usar nuevo lote funcional cuando el usuario lo solicite, registrar cada nueva implementación con el protocolo y probar únicamente lo que corresponda.
+
 ### Plantilla para nuevas entradas
 
 ```markdown

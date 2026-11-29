@@ -1,6 +1,12 @@
 # BIOFIT RUNNER — Contexto maestro para continuar en otro chat
 
-**Estado técnico al 28/11/2026. LEER PRIMERO.** Esta es la referencia vigente, por encima de instrucciones históricas de instalación y parches. En un chat nuevo, comprobar el HEAD actual de GitHub antes de implementar; los SHAs aquí citados son hitos, no un HEAD eterno.
+**Estado técnico al 28/11/2026. LEER PRIMERO. Validación funcional general positiva del juego en Unity Editor por el usuario, sin cobertura exhaustiva.** Esta es la referencia vigente, por encima de instrucciones históricas de instalación y parches. En un chat nuevo, comprobar el HEAD actual de GitHub antes de implementar; los SHAs aquí citados son hitos, no un HEAD eterno.
+
+## ESTADO CONFIRMADO Y REGLA PERMANENTE DE INFORME
+
+**El usuario acaba de confirmar:** «revisé todo y anda todo perfectamente. Al menos en su mayoría». Registrar esto como **validación funcional general positiva en Unity Editor**, NO como validación exhaustiva, APK nueva ni BLE. Ver [ESTADO_ACTUAL.md](ESTADO_ACTUAL.md).
+
+**Cada avance futuro DEBE comunicarse y quedar escrito en GitHub**: [PROTOCOLO_DE_AVANCES.md](PROTOCOLO_DE_AVANCES.md), actualizar [REGISTRO_AVANCES.md](REGISTRO_AVANCES.md) y [ESTADO_ACTUAL.md](ESTADO_ACTUAL.md), informar objetivo, archivos, SHA, CI, pruebas reales y pendientes. El siguiente chat debe aplicar esto sin pedirlo otra vez.
 
 ## Propósito
 
@@ -28,7 +34,7 @@ BIOFIT RUNNER es un endless runner tridimensional y vertical para Android, basad
 | Primer Git pull | PowerShell mostró actualización al commit `3364a4f1d8b76435bba891bc6166e96c438b7eff`, `working tree clean` y HEAD/remote sincronizados |
 | Incidente Safe Mode | error CS0103 sobre `AddressableAssetSettingsDefaultObject` al compilar script Editor; se añadió `using UnityEditor.AddressableAssets;` en commit `11bd3595231cee1d636e0c272d5011d0d3aceaf9` |
 | Recuperación | el usuario mostró Unity abierto **sin Safe Mode, cero errores rojos**, solo warnings amarillos URP Compatibility Mode y Sprite Outline |
-| Menú mínimo actual | **implementado y probado estructuralmente en GitHub**, pendiente de prueba visual del usuario tras `git pull` |
+| Menú mínimo actual | **Implementado y aceptado por el usuario dentro de su revisión general en Unity Editor**; no hay prueba exhaustiva documentada de cada función |
 | BLE / IMU / locomoción en RUNNER | **NO implementados ni validados** |
 
 Nunca confundir pruebas Python/CI con Unity Editor, APK real ni señales IMU.
@@ -85,7 +91,7 @@ Los scripts `Diagnosticar-GitUnity.ps1`, `Diagnosticar-DiferenciasRunner.ps1`, `
 4. El primer bootstrap detectó diferencias en dos GUID .meta y en AndroidBuild.cs (local sin bloque de Addressables); los GUID se conservaron, los dos .meta de carpeta se excluyeron de Git, el script antiguo se respaldó y actualizó.
 5. Se ejecutó bootstrap y primer pull con Git limpio; PowerShell del usuario lo verificó.
 6. Nuevo script Android provocó Safe Mode por omisión de namespace; import corregido y usuario confirmó salida de Safe Mode.
-7. Simplificación final del menú: **dos acciones**, parches 3–6 ocultos conservando código e historial. **Esta entrega requiere validación en Unity tras un nuevo pull.**
+7. Simplificación final del menú: **dos acciones**, parches 3–6 ocultos conservando código e historial. **El usuario hizo el pull y reportó que todo funciona correctamente en su mayoría en Unity Editor.**
 
 ## Integración corporal prevista (NO instalada)
 
@@ -99,7 +105,7 @@ Proyecto de exergaming: dos trackers de tobillo Waveshare ESP32-S3-LCD-1.47B/QMI
 
 Principios: **ICC** integridad de control corporal; **DIPL** desarrollo incremental sin destruir local; **RFD** fuentes/licencias; **BRO** recursos originales protegidos; **FLM** coherencia geométrica; **RCA** documentación permanente. Ver [METODO_DE_TRABAJO.md](METODO_DE_TRABAJO.md).
 
-**Siguiente acción del usuario:** cerrar Unity, ejecutar el `git pull --ff-only` habitual, abrir Unity; comprobar que el menú solo tiene dos opciones; pulsar **Abrir Main** y luego **Play**; confirmar gato, pantalla y ausencia de errores rojos. No generar APK todavía. El asistente debe actualizar la RCA con el resultado.
+**Estado ya alcanzado:** el usuario actualizó, abrió Unity y confirmó una revisión general satisfactoria del juego y menú. **No exigir repetir esta misma prueba** sin un cambio nuevo o fallo concreto. Para cualquier lote futuro usar `git pull --ff-only` y validar solamente lo modificado.
 
 **Próximo trabajo técnico posterior:** migrador automatizado, seguro e idempotente de escenas originales locales, sin menú por parche; todavía no existe. Después sensores/movimientos STEP/WALK/RUN, izquierda/derecha, salto y slide; validar físicamente por etapas.
 

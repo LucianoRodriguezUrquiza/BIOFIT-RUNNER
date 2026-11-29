@@ -36,10 +36,12 @@
 - No copiar el sistema de niveles 2D de DASH: son juegos de arquitectura distinta.
 
 ### RCA — Registro continuo de avances
-- Actualizar `README.md` cuando cambie el estado general, `docs/RELEVO_PROYECTO.md` para el relevo y `docs/REGISTRO_AVANCES.md` por lote.
+- **Cada lote:** actualizar `docs/REGISTRO_AVANCES.md` y `docs/ESTADO_ACTUAL.md`, más `README.md`/`docs/RELEVO_PROYECTO.md`/`docs/INICIO_NUEVA_CONVERSACION.md` si cambia el contexto. Ver [PROTOCOLO_DE_AVANCES.md](PROTOCOLO_DE_AVANCES.md); informar explícitamente en el chat qué se implementó y qué quedó pendiente.
 - Anotar: fecha, petición, objetivo, rama, commit, archivos, causa, pruebas ejecutadas, resultados, problemas, estado de aceptación, próximos pasos.
 - Separar explícitamente: **código inspeccionado**, **tests host/CI**, **Unity Editor**, **APK Android**, **BLE con hardware**, **validación biomecánica**.
 - No considerar aprobada una versión por el éxito de pruebas de sintaxis. No inventar tiempos de respuesta o latencia ni afirmar compilaciones inexistentes.
+
+**Hito ya validado por usuario:** juego/menú mínimos funcionan en términos generales dentro de Unity Editor después de actualización Git; aún falta nueva APK y BLE (no declarar validación completa). Ver [ESTADO_ACTUAL.md](ESTADO_ACTUAL.md).
 
 ## Ciclo de trabajo por versión
 

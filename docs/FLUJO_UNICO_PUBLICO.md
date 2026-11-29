@@ -10,6 +10,10 @@
 - Bootstrap local y primer `git pull --ff-only` **terminaron correctamente**; Git informó `nothing to commit, working tree clean`, HEAD histórico `3364a4f`. El Editor volvió a iniciar sin Safe Mode después de corregir CS0103.
 - **NO usar más scripts de bootstrap o sincronización por archivo**. La instalación local ya tiene `.git` y remoto correcto.
 
+## Regla permanente de reporte
+
+**Obligatorio en cada lote:** [PROTOCOLO_DE_AVANCES.md](PROTOCOLO_DE_AVANCES.md). El asistente actualiza [REGISTRO_AVANCES.md](REGISTRO_AVANCES.md), [ESTADO_ACTUAL.md](ESTADO_ACTUAL.md), relevo/README cuando corresponda, y envía **INFORME DE AVANCE** con cambios, SHA, pruebas de CI, validación Editor/Android/BLE, pendientes y próximo comando. GitHub Actions controla que los cambios de código incluyan RCA y estado; no valida automáticamente su calidad.
+
 ## Procedimiento repetible con PowerShell
 
 **Asistente:** lee último código de GitHub, implementa solo cambios solicitados en la rama de trabajo, verifica CI, crea un commit con pruebas y actualiza README/contexto/RCA. No afirma compilación Unity ni APK sin evidencia.

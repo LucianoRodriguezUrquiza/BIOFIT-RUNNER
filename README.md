@@ -1,6 +1,6 @@
 # BIOFIT RUNNER — Unity 6.3 · Trash Dash 2.0.0 · Android
 
-**Estado al 28/11/2026:** un **único repositorio público** y proyecto Unity local vinculados y verificados; rama de trabajo `feat/trash-dash-bootstrap`, `main` estable. Proyecto independiente de BIOFIT DASH.
+**Estado al 28/11/2026: VALIDACIÓN GENERAL POSITIVA EN UNITY EDITOR POR EL USUARIO.** Un único repositorio público y proyecto local vinculados, rama `feat/trash-dash-bootstrap`, `main` estable. Proyecto independiente de BIOFIT DASH.
 
 > **Nueva conversación o relevo:** leer [INICIO_NUEVA_CONVERSACION.md](docs/INICIO_NUEVA_CONVERSACION.md) primero. Ahí está el contexto maestro verificado, los límites, incidencias, menú actual, comandos Git y próximos pasos. No seguir instrucciones históricas que pidan instalar scripts individuales o crear más repositorios.
 
@@ -10,8 +10,10 @@
 - El juego ha funcionado en Editor y una APK Android previa fue **jugable después de construir Addressables**. No se ha probado la nueva compilación automática Android.
 - Interfaz vertical 9:20 ajustada localmente; parches de tutorial **UI-R0.3, UI-R0.4, UI-R0.5** aplicados en `Main.unity` con backups, sin subir el paquete original a GitHub.
 - Git local **vinculado** y primer `git pull --ff-only` **confirmado sin conflictos**. Safe Mode **CS0103** de Unity corregido con import de Addressables: usuario confirmó Editor sin errores rojos.
-- **Menú mínimo publicado, pendiente de prueba en Editor:** `BIOFIT RUNNER > 1. Abrir Main (luego Play)` y `2. Compilar APK Android (fecha y hora)`. Las antiguas opciones 3–6 y `Verificar base Android` ya no se muestran.
+- **Menú mínimo publicado y aceptado en la revisión general del usuario en Editor (no prueba exhaustiva):** `BIOFIT RUNNER > 1. Abrir Main (luego Play)` y `2. Compilar APK Android (fecha y hora)`. Las antiguas opciones 3–6 y `Verificar base Android` ya no se muestran.
 - BLE, sensores y detección caminar/correr en el lugar NO están implementados en RUNNER. Objetivo: caminar y correr en el lugar emitirán el mismo comando de avance, independientemente de cadencia.
+
+**Estado resumido actual:** [ESTADO_ACTUAL.md](docs/ESTADO_ACTUAL.md). **Regla permanente de documentar e informar CADA avance:** [PROTOCOLO_DE_AVANCES.md](docs/PROTOCOLO_DE_AVANCES.md). La nueva APK de este compilador y BLE siguen pendientes.
 
 ## Actualizar igual que en BIOFIT DASH
 
@@ -45,6 +47,9 @@ ThirdParty/TrashDash-Upstream/              # submódulo histórico Unity 2019.3
 **Los recursos de Trash Dash están solo en la PC**, bajo `Assets/UnityTechnologies/`: escenas `Main` y `Shop`, prefabs, modelos, texturas y sonido **no están versionados** por restricciones del Asset Store. Por ello Git pull no puede modificar directamente `Main.unity`; migraciones locales automáticas son una **tarea pendiente**, no una capacidad ya probada.
 
 ## Documentación de continuidad
+
+- **[ESTADO_ACTUAL.md](docs/ESTADO_ACTUAL.md)** — validación general del juego en Unity y matriz de pendientes.
+- **[PROTOCOLO_DE_AVANCES.md](docs/PROTOCOLO_DE_AVANCES.md)** — informe explícito por lote, RCA obligatorio y control CI.
 
 - **[INICIO_NUEVA_CONVERSACION.md](docs/INICIO_NUEVA_CONVERSACION.md)** — fuente principal para reanudar proyecto.
 - [RELEVO_PROYECTO.md](docs/RELEVO_PROYECTO.md) — estado vivo y antecedentes.
