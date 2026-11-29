@@ -253,7 +253,7 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 
 - Se mejora tamaño de texto/controles para pantalla vertical y se evita cancelar la solicitud de permiso Android por una pausa sin GATT activo. Si la app continúa pausada al resolver permisos, no abre GATT. La pausa con enlace cancela/invalida.
 - Preparador PowerShell usa reemplazo con backup explícito e incluye declaraciones C# sin modificador de acceso en inventario local; no altera fuentes ni escenas originales.
-- CI del commit de implementación aprobada (52 Python/40 C#); nueva CI pendiente. Estos ajustes de UI/PowerShell no están cubiertos por replay ni probados en Windows/Android. No se modifica el motor, firmware, perfil o control original.
+- CI del commit de implementación aprobada (52 Python/40 C#). **CI final del código:** [GitHub Actions 46294075988](https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER/actions/runs/46294075988), commit `4f241c767d890708b00d6d19460335b1372b4148`, exitosa; tests Python, compilación/replay .NET 8 y control RCA aprobados. Sin ejecución real de Unity, PowerShell Windows, APK ni BLE físico. Estos ajustes de UI/PowerShell no están cubiertos por replay ni probados en Windows/Android. No se modifica el motor, firmware, perfil o control original.
 
 ### Plantilla para nuevas entradas
 
