@@ -16,3 +16,6 @@ Revisión preventiva antes de publicar: gate adicional profilesConfirmed solo tr
 
 
 **CI verificada:** CI del código `ef991cc5599bbe219154fbeecd7fab185df16f69`: [run 46300965312](https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER/actions/runs/46300965312) aprobada; 57 pruebas Python, 47 aserciones C# .NET 8, control RCA aprobado (job 141465538621). No incluye ejecución Unity/Android ni pruebas físicas de R0.3.
+
+
+**Comprobación visual en Unity Editor:** 29/11/2026, usuario sincronizó `b9f4efe` y aportó capturas de BLE y BLE - DIAGNOSTICO abiertas, con botones nativos y sin acceso flotante. No se ha verificado exhaustivamente navegación, consola, resoluciones ni APK R0.3. Se indica compilar y probar auto BMD7 y reconexión Android.

@@ -289,6 +289,13 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Pruebas:** CI del código `ef991cc5599bbe219154fbeecd7fab185df16f69`: [run 46300965312](https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER/actions/runs/46300965312) aprobada; 57 pruebas Python, 47 aserciones C# .NET 8, control RCA aprobado (job 141465538621). No incluye ejecución Unity/Android ni pruebas físicas de R0.3. Replay prueba negociación/ACK/token, timeout, pendiente, idempotencia; contratos UI estructurales no son captura ni compilación Unity. Validación de nueva APK/BLE pendiente. La APK anterior queda intacta.
 - **Siguiente:** git pull --ff-only, Unity Android target > Play > Settings > BLE; comprobar regreso y ausencia de botón flotante, luego compilar y comprobar arranque con Bluetooth apagado/encendido y BMD7 automático. No instalar de nuevo UniBLE.
 
+## 2026-11-29 — BLE R0.3: primera comprobación visual en Unity Editor
+
+- **Base local confirmada:** salida PowerShell del usuario con fast-forward de `11c0605` a `b9f4efe`, rama `biofit-runner-movimiento`, upstream sincronizado y working tree clean. CI del código `ef991cc` aprobada anteriormente (57 Python / 47 C#).
+- **Evidencia:** dos capturas de Unity aportadas por el usuario muestran la página BLE y la página BLE - DIAGNOSTICO abiertas, sin botón flotante superior, con fondo gris, borde blanco y botones de estilo original. Se observan BUSCAR Y CONECTAR, APLICAR BMD7, DESCONECTAR, DIAGNOSTICO AVANZADO, VOLVER, X, ambos campos MAC y contadores. Sin conectar es esperado en Editor. Se confirma integración visual de ambas páginas, no auditoría exhaustiva de navegación, pantalla Settings original, consola, regresiones ni todas las resoluciones. No se midió legibilidad en teléfono.
+- **Pendientes:** nueva APK R0.3, conexión automática, recuperación al activar Bluetooth tras abrir app, negociación BMD7 física y detección de movimientos. El gato sigue sin recibir comandos corporales por diseño; R0.4 pendiente.
+- **Siguiente:** detener Play y compilar con menú habitual; probar Android con ambos FW231, pies apoyados y quietos; verificar BMD7 bilateral, CAL/EJES, sesión y reintento con Bluetooth inicialmente apagado. No cambiar firmware. Registro exclusivamente documental; no se modifica código ni se ejecutan nuevas pruebas.
+
 ### Plantilla para nuevas entradas
 
 ```markdown
