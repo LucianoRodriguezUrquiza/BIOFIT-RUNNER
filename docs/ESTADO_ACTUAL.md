@@ -1,3 +1,5 @@
+> **ACTUALIZACIÓN — 29/11/2026, aceptación de Movimiento R0.1 en Unity:** el usuario confirmó cambio de rama local correcto al commit `de1c3d3` (upstream configurado y working tree clean) y ejecución general satisfactoria del juego en Unity Editor: aspecto y movimiento original del personaje correctos según su reporte. No es prueba exhaustiva de consola, gestos, BLE ni APK R0.1. La incidencia de referencia remota se resolvió agregando la rama con `git remote set-branches --add origin biofit-runner-movimiento`. Las futuras actualizaciones vuelven a `git pull --ff-only`. Se recomienda diferir la APK nueva hasta que haya una integración funcional que probar; siguiente lote: BLE y sesión validada, seguido de conexión al personaje. No se ha modificado firmware ni escena. La APK anterior al control corporal sí fue validada en Android.
+>
 > **ACTUALIZACIÓN 29/11/2026 — RAMA NUEVA DE MOVIMIENTO, SALTO DASH PORTADO:** La APK de la etapa anterior ha sido **validada funcionalmente en Android** por el usuario. El nuevo trabajo en `biofit-runner-movimiento` incorpora un detector R0.1 y replay de señales sintéticas, pero **NO está conectado al BLE ni al controlador real de Trash Dash**; por eso el juego original todavía no se detiene por falta de pasos. [Ver especificación completa y límites](MOVIMIENTOS_R01.md). La base funcional anterior no se modifica.
 >
 # BIOFIT RUNNER — Estado actual de desarrollo
@@ -34,7 +36,7 @@ Después de actualizar el proyecto desde GitHub y revisar el nuevo menú y el ju
 
 El menú superior **BIOFIT RUNNER** tiene dos comandos propios:
 - `1. Abrir Main (luego Play)`: abre la escena local `Assets/UnityTechnologies/Endless Runner/Scenes/Main.unity`; el usuario pulsa Play.
-- `2. Compilar APK Android (fecha y hora)`: construye Addressables y genera una APK, pendiente de validación de este botón.
+- `2. Compilar APK Android (fecha y hora)`: construye Addressables y genera una APK; el botón fue validado en Android en la etapa anterior, no en R0.1.
 
 Se ocultaron los botones temporales 3–6 del tutorial y `Verificar base Android`; se conserva su código histórico sin reejecutarlo.
 
