@@ -38,7 +38,7 @@ class SinglePublicRepoBootstrapContracts(unittest.TestCase):
             'git remote add', 'File.Copy(', 'UnityTechnologies\\', 'git -C $root add',
         ):
             self.assertNotIn('& '+term,SCRIPT)
-        self.assertIn('No hace commit, push, reset, clean, git add',SCRIPT)
+        self.assertIn('No hace commit, push, reset, clean ni git add',SCRIPT)
         self.assertIn('No se modifico nada',SCRIPT)
         self.assertIn('ThirdParty/TrashDash-Upstream',SCRIPT)
 
