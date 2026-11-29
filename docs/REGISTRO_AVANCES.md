@@ -202,6 +202,14 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Pruebas de este lote:** **GitHub Actions aprobada, 48 pruebas Python**, para el commit de código/documentación `d9b32cf0e368e763ceebf0ef22c0974a9ed59cf8`; ejecuciones [46211133247](https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER/actions/runs/46211133247) y [46211136694](https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER/actions/runs/46211136694). Esto comprueba también que el nuevo control de registro obligatorio se ejecutó correctamente. No son pruebas Unity/Android ni se ejecutaron en la PC del usuario. `main` y recursos Asset Store originales siguen intactos.
 - **Próximo paso:** NO repetir la prueba general recién completada; usar nuevo lote funcional cuando el usuario lo solicite, registrar cada nueva implementación con el protocolo y probar únicamente lo que corresponda.
 
+## 2026-11-29 — APK de la etapa anterior VALIDADA en Android por el usuario
+
+- **Evidencia:** tras usar la opción `BIOFIT RUNNER > 2. Compilar APK Android (fecha y hora)`, el usuario afirma «estuve probando la aplicación y anda bien». Se acepta como validación funcional general de la **APK anterior al modo de movimiento corporal**, no como prueba formal de todas las pantallas.
+- **Resultado:** el compilador Addressables/APK deja de estar completamente «sin probar»; ya hay prueba real del usuario en Android. No se reportó hash del APK, logcat, dispositivo, ni pruebas exhaustivas. El menú mínimo y Unity Editor estaban aceptados previamente.
+- **Sin validación:** sensores QMI8658/BLE en RUNNER, detección de gestos, alternancia física, control de avance por pasos, desplazamientos, saltos, lunge/slide.
+- **Siguiente fase solicitada:** nueva rama de movimiento en el mismo repositorio público, clonando de esta base; tres ajustes BMD (piso UP 0.12g, rearme supervisado, gravedad adaptativa), sin Lift FX; locomoción, laterales y lunge. Desarrollar detector/contratos/replay primero, sin afirmar enlace BLE/físicas validado y sin alterar firmware ni Main.unity local.
+- **Flujo inalterado:** GitHub código propio + RCA/estado por lote → usuario cierra Unity → `git pull --ff-only` (rama nueva necesita cambiar explícitamente rama una única vez) → Unity/Android y reportes.
+
 ### Plantilla para nuevas entradas
 
 ```markdown

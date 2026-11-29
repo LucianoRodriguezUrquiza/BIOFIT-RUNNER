@@ -1,8 +1,10 @@
 # BIOFIT RUNNER — Estado actual de desarrollo
 
-**Actualizado: 28/11/2026. Versión de desarrollo actual: VALIDADA FUNCIONALMENTE EN UNITY EDITOR (evaluación general, no exhaustiva).**
+**Actualizado: 29/11/2026. Versión de desarrollo actual: VALIDADA FUNCIONALMENTE EN UNITY EDITOR (evaluación general, no exhaustiva).**
 
 Este documento es el resumen operativo para cualquier conversación nueva. Complementa [INICIO_NUEVA_CONVERSACION.md](INICIO_NUEVA_CONVERSACION.md) y [REGISTRO_AVANCES.md](REGISTRO_AVANCES.md).
+
+**NUEVA VALIDACIÓN ANDROID (29/11/2026):** El usuario ejecutó la compilación con `BIOFIT RUNNER > 2. Compilar APK Android (fecha y hora)` y reportó «estuve probando la aplicación y anda bien». Por tanto, se considera **validada funcionalmente en Android la APK de la etapa anterior**, dentro del alcance de la prueba informada; no se dispone de hash del APK, registro de logcat, matriz exhaustiva, ni verificación de BLE/sensores/movimientos. No se atribuye esta validación a la próxima rama de movimiento.
 
 ## Confirmación del usuario
 
@@ -18,7 +20,7 @@ Después de actualizar el proyecto desde GitHub y revisar el nuevo menú y el ju
 | Repositorio único PÚBLICO GitHub + carpeta Unity local | Vinculados | **Validado:** `git pull --ff-only`, `working tree clean`, rama/remoto correcto |
 | Menú `BIOFIT RUNNER`: dos opciones | Implementado, actualizado localmente | **Validación general positiva en Editor**; no se documentó prueba exhaustiva individual de ambos botones |
 | `1. Abrir Main (luego Play)` | Implementado | Incluido en la aceptación general; permite abrir `Main.unity` sin navegar carpetas |
-| `2. Compilar APK Android (fecha y hora)` | Implementado con Addressables | **PENDIENTE:** generar y probar una nueva APK con esta herramienta |
+| `2. Compilar APK Android (fecha y hora)` | Implementado con Addressables | **VALIDADA en Android por reporte del usuario del 29/11/2026**, sin hash de binario ni matriz exhaustiva |
 | Corrección Safe Mode CS0103 de Addressables | Implementada | **Validada:** Editor inició normalmente, sin errores rojos en captura anterior |
 | Ajustes verticales y tutorial UI-R0.3/R0.4/R0.5 | Aplicados localmente en `Main.unity` con backups | Observados en Editor; faltan pruebas exhaustivas del tutorial y una APK actual |
 | APK original Android tras Build Addressables manual | Previamente generada | **Jugable según usuario**, distinta de la versión nueva del botón |

@@ -2,6 +2,8 @@
 
 **Estado técnico al 28/11/2026. LEER PRIMERO. Validación funcional general positiva del juego en Unity Editor por el usuario, sin cobertura exhaustiva.** Esta es la referencia vigente, por encima de instrucciones históricas de instalación y parches. En un chat nuevo, comprobar el HEAD actual de GitHub antes de implementar; los SHAs aquí citados son hitos, no un HEAD eterno.
 
+**NUEVA VALIDACIÓN ANDROID (29/11/2026):** El usuario ejecutó la compilación con `BIOFIT RUNNER > 2. Compilar APK Android (fecha y hora)` y reportó «estuve probando la aplicación y anda bien». Por tanto, se considera **validada funcionalmente en Android la APK de la etapa anterior**, dentro del alcance de la prueba informada; no se dispone de hash del APK, registro de logcat, matriz exhaustiva, ni verificación de BLE/sensores/movimientos. No se atribuye esta validación a la próxima rama de movimiento.
+
 ## ESTADO CONFIRMADO Y REGLA PERMANENTE DE INFORME
 
 **El usuario acaba de confirmar:** «revisé todo y anda todo perfectamente. Al menos en su mayoría». Registrar esto como **validación funcional general positiva en Unity Editor**, NO como validación exhaustiva, APK nueva ni BLE. Ver [ESTADO_ACTUAL.md](ESTADO_ACTUAL.md).
@@ -42,7 +44,7 @@ Nunca confundir pruebas Python/CI con Unity Editor, APK real ni señales IMU.
 ## Menú BIOFIT RUNNER: exactamente dos acciones
 
 1. `1. Abrir Main (luego Play)`: abre directamente `Assets/UnityTechnologies/Endless Runner/Scenes/Main.unity` con `EditorSceneManager.OpenScene`. Protege cambios de escenas sin guardar mediante `SaveCurrentModifiedScenesIfUserWantsTo`, no requiere seleccionar Android ni altera la escena. **El usuario pulsa Play después**; el menú no inicia el juego solo.
-2. `2. Compilar APK Android (fecha y hora)`: reúne Addressables para Android y luego ejecuta `BuildPipeline.BuildPlayer` para Main + Shop, generando `Builds/BIOFIT_RUNNER_yyyyMMdd_HHmmss.apk` con identificador `com.biofitgame.runner`. El nuevo botón de compilación aún no ha sido validado en dispositivo real.
+2. `2. Compilar APK Android (fecha y hora)`: reúne Addressables para Android y luego ejecuta `BuildPipeline.BuildPlayer` para Main + Shop, generando `Builds/BIOFIT_RUNNER_yyyyMMdd_HHmmss.apk` con identificador `com.biofitgame.runner`. El usuario confirmó el 29/11/2026 que la aplicación compilada y probada en Android **anda bien**; alcance funcional general y sin hash del APK.
 
 Retirados de la barra superior los menús antiguos `1. Verificar base Android`, `3. Diagnosticar tutorial`, `4. Corregir tutorial`, `5. Mejorar pantalla pre-tutorial` y `6. Ocultar flecha pre-tutorial`. Los métodos del parche histórico permanecen en `BiofitRunnerTutorialUiPatch.cs` sin `[MenuItem]`; **esto no revierte Main.unity** ni reejecuta parches.
 

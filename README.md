@@ -4,16 +4,18 @@
 
 > **Nueva conversación o relevo:** leer [INICIO_NUEVA_CONVERSACION.md](docs/INICIO_NUEVA_CONVERSACION.md) primero. Ahí está el contexto maestro verificado, los límites, incidencias, menú actual, comandos Git y próximos pasos. No seguir instrucciones históricas que pidan instalar scripts individuales o crear más repositorios.
 
+**NUEVA VALIDACIÓN ANDROID (29/11/2026):** El usuario ejecutó la compilación con `BIOFIT RUNNER > 2. Compilar APK Android (fecha y hora)` y reportó «estuve probando la aplicación y anda bien». Por tanto, se considera **validada funcionalmente en Android la APK de la etapa anterior**, dentro del alcance de la prueba informada; no se dispone de hash del APK, registro de logcat, matriz exhaustiva, ni verificación de BLE/sensores/movimientos. No se atribuye esta validación a la próxima rama de movimiento.
+
 ## Estado operativo verificado
 
 - Unity **6000.3.28f1**, **Trash Dash / Endless Runner Mobile Sample Project 2.0.0**, carpeta única `C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY`.
-- El juego ha funcionado en Editor y una APK Android previa fue **jugable después de construir Addressables**. No se ha probado la nueva compilación automática Android.
+- El juego ha funcionado en Editor y una APK Android previa fue **jugable después de construir Addressables**. **La compilación automática ya fue probada en el teléfono según el usuario** (alcance general, sin hash del binario).
 - Interfaz vertical 9:20 ajustada localmente; parches de tutorial **UI-R0.3, UI-R0.4, UI-R0.5** aplicados en `Main.unity` con backups, sin subir el paquete original a GitHub.
 - Git local **vinculado** y primer `git pull --ff-only` **confirmado sin conflictos**. Safe Mode **CS0103** de Unity corregido con import de Addressables: usuario confirmó Editor sin errores rojos.
 - **Menú mínimo publicado y aceptado en la revisión general del usuario en Editor (no prueba exhaustiva):** `BIOFIT RUNNER > 1. Abrir Main (luego Play)` y `2. Compilar APK Android (fecha y hora)`. Las antiguas opciones 3–6 y `Verificar base Android` ya no se muestran.
 - BLE, sensores y detección caminar/correr en el lugar NO están implementados en RUNNER. Objetivo: caminar y correr en el lugar emitirán el mismo comando de avance, independientemente de cadencia.
 
-**Estado resumido actual:** [ESTADO_ACTUAL.md](docs/ESTADO_ACTUAL.md). **Regla permanente de documentar e informar CADA avance:** [PROTOCOLO_DE_AVANCES.md](docs/PROTOCOLO_DE_AVANCES.md). La nueva APK de este compilador y BLE siguen pendientes.
+**Estado resumido actual:** [ESTADO_ACTUAL.md](docs/ESTADO_ACTUAL.md). **Regla permanente de documentar e informar CADA avance:** [PROTOCOLO_DE_AVANCES.md](docs/PROTOCOLO_DE_AVANCES.md). La APK previa del flujo actualizado quedó validada en términos generales en Android; **BLE y movimientos físicos siguen pendientes**.
 
 ## Actualizar igual que en BIOFIT DASH
 

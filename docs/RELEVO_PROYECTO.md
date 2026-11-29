@@ -2,6 +2,8 @@
 
 **ESTADO ACTUAL 28/11/2026: VALIDACIÓN GENERAL POSITIVA EN UNITY EDITOR, INFORMADA POR EL USUARIO.** Primero leer [INICIO_NUEVA_CONVERSACION.md](INICIO_NUEVA_CONVERSACION.md): es el contexto maestro con todo el historial de decisiones y evidencias. Las secciones siguientes, desde **HISTORIAL**, describen etapas anteriores y no reemplazan esta actualización.
 
+**NUEVA VALIDACIÓN ANDROID (29/11/2026):** El usuario ejecutó la compilación con `BIOFIT RUNNER > 2. Compilar APK Android (fecha y hora)` y reportó «estuve probando la aplicación y anda bien». Por tanto, se considera **validada funcionalmente en Android la APK de la etapa anterior**, dentro del alcance de la prueba informada; no se dispone de hash del APK, registro de logcat, matriz exhaustiva, ni verificación de BLE/sensores/movimientos. No se atribuye esta validación a la próxima rama de movimiento.
+
 ## Lo último confirmado
 
 - El usuario exige **un solo repositorio público** `BIOFIT-RUNNER` y **un único proyecto Unity local** `C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY`.
