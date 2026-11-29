@@ -13,7 +13,7 @@ namespace Biofit.Runner.Motion
         public const string TransportUuid = "f9710000-6d68-4b7d-a742-6fae7b5f0007";
         public const string ProfileQuery = "D,GET";
         public const int RequiredFirmware = 231;
-        public const int RequiredMask = 7;
+        public const int RequiredMask = BiofitRunnerBmdNegotiation.Mask;
         public const double MaxAge = 0.25d;
         public const double AxesTimeout = 0.75d;
         public sealed class FootState
@@ -53,15 +53,9 @@ namespace Biofit.Runner.Motion
         }
         public static bool TryProfile(byte[] b, out int active, out bool applied)
         {
-            active = -1; applied = false;
-            if (b == null || b.Length < 5 || b.Length > 20) return false;
-            var f = Encoding.ASCII.GetString(b).Split(',');
-            if (f.Length != 5 || f[0] != "P") return false;
-            var v = new int[4];
-            for (int i=0;i<4;i++)
-                if (!int.TryParse(f[i+1], NumberStyles.None, CultureInfo.InvariantCulture,out v[i]) || v[i]>65535) return false;
-            if (v[0]>15 || v[1]>15 || v[3]>2) return false;
-            active=v[0]; applied=v[0]==v[1] && v[3]==0; return true;
+            active=-1; applied=false;
+            if(!BiofitRunnerBmdNegotiation.TryParse(b,out var p)) return false;
+            active=p.Active; applied=p.Applied(p.Active); return true;
         }
         public void SetProfile(byte id, byte[] b)
         {

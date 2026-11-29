@@ -1,3 +1,5 @@
+> **Histórico:** R0.3 reemplaza el panel flotante por Settings > BLE y automatiza BMD7. Ver [BLE_R03.md](BLE_R03.md).
+>
 # BIOFIT RUNNER — BLE R0.2 (diagnóstico, no control del gato)
 
 **Rama biofit-runner-movimiento · 29/11/2026.** Base R0.1 de detectores aceptada generalmente en Unity. Este lote añade un receptor Android opt-in que permite probar los dos tobillos y observar comandos semánticos, sin alterar el controlador original de Trash Dash ni Main.unity.

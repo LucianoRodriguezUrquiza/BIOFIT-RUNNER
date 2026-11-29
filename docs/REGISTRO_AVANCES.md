@@ -279,6 +279,16 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Resultado:** se recuperó el estado CAL/EJES y recepción AXES izquierda sin reflasheo ni recalibración manual. No atribuir causa raíz al montaje/NVS sin más evidencia. Contadores de distintas sesiones no permiten inferir tasa, pérdida o latencia comparativa. Ambos perfiles siguen en 0, bloqueo explícito del gate R0.2 que exige 7. Anclas suficientes observadas, no prueba de sincronía exacta o frescura continua.
 - **Siguiente:** usar DASH existente para consultar y aplicar BMD7 a ambos (bits 1+2+4; bit8 OFF), desconectar/cerrar DASH y reconectar Runner sin apagar placas; confirmar perfil efectivo y sesión habilitada, luego probar comandos aislados. No usar Arduino IDE ni cambiar firmware si CAL/EJES permanece OK. Control real del gato sigue pendiente. No se modifican código ni firmware; actualización documental.
 
+## 2026-11-29 — BLE R0.3: BMD7 automático y Settings > BLE
+
+- **Petición:** automatizar BMD, sustituir ABOUT por BLE en Settings (mismo tamaño/arte/borde), quitar esquina flotante, buscar/conectar tras activar Bluetooth, diagnóstico/configuración propios.
+- **Base:** `cd757375869a8fcfac464f2e6551e942d3e98d2c`, rama `biofit-runner-movimiento`. Evidencia previa: APK R0.2 conecta ambos FW231, AXES recuperado tras reinicio, BMD0 bilateral. FW231 `BiofitDiagnostic.h` confirma perfil RAM-only, quietud250ms/timeout10s, `D,P,mask,token`, `D,Q,token`, `D,GET` -> P,active,target,token,state.
+- **Código:** `BiofitRunnerBmdNegotiation.cs` (consulta/ACK/lectura efectiva, sin SAVE), `BiofitRunnerBleDiagnostic.cs` (conexión al iniciar Android, manual/reintento, preflight, bloqueo de gestos durante operación), `BiofitRunnerBleSettingsUi.cs` (uGUI nativa, ABOUT reemplazado solo si coincidencia única en Main, subpágina y restauración de Settings), `BiofitRunnerBleSession.cs` (parser compartido), replay C# y tests Python.
+- **Decisiones:** búsqueda directa por MAC conocidas/editables, sin escaneo indiscriminado; sin cambiar NVS ni recalibrar. Si un perfil falla, conservar enlaces para diagnóstico y bloquear gate, reintento explícito; no asumir éxito parcial. UI adaptada en ejecución, no guarda escena ni redistribuye arte; requiere confirmar jerarquía local real y estilo. No se conecta aún el gato porque faltan cuerpos de métodos StartMove/StopMove y semántica de físicas. R0.4 separado.
+- **Revisión preventiva:** gate adicional de confirmación bilateral, detección de reinicio durante negociación, validación de MAC, restauración de listener ABOUT al cambiar de escena y mensaje de pérdida de enlace.
+- **Pruebas:** host CI pendiente; replay prueba negociación/ACK/token, timeout, pendiente, idempotencia; contratos UI estructurales no son captura ni compilación Unity. Validación de nueva APK/BLE pendiente. La APK anterior queda intacta.
+- **Siguiente:** git pull --ff-only, Unity Android target > Play > Settings > BLE; comprobar regreso y ausencia de botón flotante, luego compilar y comprobar arranque con Bluetooth apagado/encendido y BMD7 automático. No instalar de nuevo UniBLE.
+
 ### Plantilla para nuevas entradas
 
 ```markdown

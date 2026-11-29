@@ -209,6 +209,42 @@ internal static class Replay
         Check(!s.Ready(2.72),"Desconexion invalida");
     }
 
+
+    private static void BmdHandshake()
+    {
+        byte[] B(string s)=>System.Text.Encoding.ASCII.GetBytes(s);
+        var calls=new List<string>();
+        var replies=new Queue<string>(new[]{"P,0,0,9,0","D,Q,10","P,0,7,10,1","P,7,7,10,0"});
+        var result=BiofitRunnerBmdNegotiation.EnsureAsync(
+            (cmd,prefix,ct)=>{calls.Add(cmd);return System.Threading.Tasks.Task.FromResult(B(replies.Dequeue()));},
+            ct=>System.Threading.Tasks.Task.CompletedTask,System.Threading.CancellationToken.None).GetAwaiter().GetResult();
+        Check(calls.Count==4&&calls[1]=="D,P,7,10"&&calls[2]=="D,GET","BMD0 solicita 7 y consulta despues de ACK");
+        Check(BiofitRunnerBmdNegotiation.TryParse(result,out var p)&&p.Applied(7)&&p.Token==10,"BMD7 confirmado por token estado y objetivo");
+        calls.Clear();
+        result=BiofitRunnerBmdNegotiation.EnsureAsync(
+            (cmd,prefix,ct)=>{calls.Add(cmd);return System.Threading.Tasks.Task.FromResult(B("P,7,7,10,0"));},
+            ct=>System.Threading.Tasks.Task.CompletedTask,System.Threading.CancellationToken.None).GetAwaiter().GetResult();
+        Check(calls.Count==1,"BMD7 ya aplicado no reescribe");
+        Check(BiofitRunnerBmdNegotiation.NextToken(65535)==1,"Token modulo sin cero");
+        replies=new Queue<string>(new[]{"P,0,0,9,0","D,Q,10","P,0,7,10,2"});
+        bool failed=false;
+        try{BiofitRunnerBmdNegotiation.EnsureAsync((cmd,prefix,ct)=>System.Threading.Tasks.Task.FromResult(B(replies.Dequeue())),
+            ct=>System.Threading.Tasks.Task.CompletedTask,System.Threading.CancellationToken.None).GetAwaiter().GetResult();}
+        catch(TimeoutException){failed=true;}
+        Check(failed,"BMD vencido no se acepta");
+        replies=new Queue<string>(new[]{"P,0,0,9,0","D,Q,11"});
+        failed=false;
+        try{BiofitRunnerBmdNegotiation.EnsureAsync((cmd,prefix,ct)=>System.Threading.Tasks.Task.FromResult(B(replies.Dequeue())),
+            ct=>System.Threading.Tasks.Task.CompletedTask,System.Threading.CancellationToken.None).GetAwaiter().GetResult();}
+        catch(InvalidOperationException){failed=true;}
+        Check(failed,"ACK de token incorrecto no habilita");
+        int reads=0;
+        result=BiofitRunnerBmdNegotiation.EnsureAsync(
+            (cmd,prefix,ct)=>{reads++;return System.Threading.Tasks.Task.FromResult(B(reads==1?"P,0,7,10,1":"P,7,7,10,0"));},
+            ct=>System.Threading.Tasks.Task.CompletedTask,System.Threading.CancellationToken.None).GetAwaiter().GetResult();
+        Check(reads==2,"Solicitud previa pendiente se espera sin sobrescribir");
+    }
+
     public static int Main()
     {
         try
@@ -221,6 +257,7 @@ internal static class Replay
             FailClosedAndNoCrossTalk();
             DecodeActualFirmwarePackets();
             BleSessionGatesRealPackets();
+            BmdHandshake();
             Console.WriteLine("BIOFIT RUNNER motion replay OK: "+passed+" assertions");
             return 0;
         }

@@ -36,10 +36,11 @@ namespace Biofit.Runner.Motion
         private BiofitRunnerMotionRelay relay;
         private BiofitRunnerInputBridge bridge;
         private CancellationTokenSource connectCancel;
-        private bool busy, open, connected, destroying, paused;
+        private bool busy, connected, destroying, paused, profilesConfirmed;
         private int generation, queued, overflow;
         private double timeBase;
         private string status="Sin conectar", lastAction="—";
+        private BiofitRunnerBleSettingsUi settingsUi;
         private int actions;
         // Known tracker addresses from the user's DASH configuration; editable locally.
         private string left="80:45:6B:35:DE:61", right="28:84:85:55:6B:B9";
@@ -47,8 +48,7 @@ namespace Biofit.Runner.Motion
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
-            if (Application.isEditor) return;
-            var go=new GameObject("BIOFIT RUNNER BLE R0.2 (diagnostic)");
+            var go=new GameObject("BIOFIT RUNNER BLE R0.3 (diagnostic)");
             DontDestroyOnLoad(go);
             go.AddComponent<BiofitRunnerInputBridge>();
             go.AddComponent<BiofitRunnerMotionRelay>();
@@ -60,9 +60,13 @@ namespace Biofit.Runner.Motion
             relay=GetComponent<BiofitRunnerMotionRelay>();
             bridge.ActionDispatched+=OnAction;
             timeBase=Time.realtimeSinceStartupAsDouble-TicksToSeconds(System.Diagnostics.Stopwatch.GetTimestamp());
+            left=PlayerPrefs.GetString("BiofitRunner.LeftMac",left);
+            right=PlayerPrefs.GetString("BiofitRunner.RightMac",right);
+            settingsUi=new BiofitRunnerBleSettingsUi(this);
         }
+        private void Start() { if(!Application.isEditor) Connect(); }
         private static double TicksToSeconds(long ticks) => ticks/(double)System.Diagnostics.Stopwatch.Frequency;
-        private void OnAction(string action) { lastAction=action; actions++; Debug.Log("[BIOFIT RUNNER BLE R0.2] "+action); }
+        private void OnAction(string action) { lastAction=action; actions++; Debug.Log("[BIOFIT RUNNER BLE R0.3] "+action); }
         private void Push(byte id, byte kind, byte[] data,int epoch)
         {
             if (data==null || epoch!=Volatile.Read(ref generation)) return;
@@ -78,7 +82,8 @@ namespace Biofit.Runner.Motion
             if (data==null || data.Length>20) return;
             string s=Encoding.ASCII.GetString(data);
             lock(link.Gate)
-                if (link.Reply!=null && s.StartsWith(link.Prefix,StringComparison.Ordinal))
+                if (link.Reply!=null && (s.StartsWith("ERR,",StringComparison.Ordinal) ||
+                    (link.Prefix.StartsWith("D,Q,",StringComparison.Ordinal) ? s==link.Prefix : s.StartsWith(link.Prefix,StringComparison.Ordinal))))
                     link.Reply.TrySetResult((byte[])data.Clone());
         }
         private static async Task<byte[]> Query(Link link,string cmd,string prefix,CancellationToken token)
@@ -93,7 +98,9 @@ namespace Biofit.Runner.Motion
                     using(deadline.Token.Register(()=>waiter.TrySetCanceled()))
                     {
                         await link.Config.WriteAsync(Encoding.ASCII.GetBytes(cmd),true,deadline.Token);
-                        return await waiter.Task;
+                        byte[] reply=await waiter.Task;
+                        if(Encoding.ASCII.GetString(reply).StartsWith("ERR,",StringComparison.Ordinal)) throw new InvalidOperationException(Encoding.ASCII.GetString(reply));
+                        return reply;
                     }
                 }
                 finally { lock(link.Gate) { link.Reply=null; link.Prefix=null; } }
@@ -122,8 +129,8 @@ namespace Biofit.Runner.Motion
                 await tx.SubscribeAsync(b=>Push(link.Id,2,b,epoch),ct);
                 await ev.SubscribeAsync(b=>Push(link.Id,3,b,epoch),ct);
                 await ax.SubscribeAsync(b=>Push(link.Id,4,b,epoch),ct);
-                await link.Config.SubscribeAsync(b=>ConfigReply(link,b),ct);
-                // Read profile only: never change BMD bits, calibration or NVS.
+                await link.Config.SubscribeAsync(b=>{ if(epoch==Volatile.Read(ref generation)) ConfigReply(link,b); },ct);
+                // Initial read for diagnostic; bilateral automatic application follows GATT preflight.
                 try
                 {
                     var profile=await Query(link,BiofitRunnerBleSession.ProfileQuery,"P,",ct);
@@ -137,18 +144,21 @@ namespace Biofit.Runner.Motion
                 ct.ThrowIfCancellationRequested();
             }
         }
-        private async void Connect()
+        internal async void Connect()
         {
-            if (busy || connected || destroying) return;
+            if(Application.isEditor) { status="Vista previa Unity: BLE real en Android"; return; }
+            if (busy || destroying || paused) return;
             if (string.IsNullOrWhiteSpace(left) || string.IsNullOrWhiteSpace(right) ||
                 string.Equals(left.Trim(),right.Trim(),StringComparison.OrdinalIgnoreCase))
             { status="Direcciones de ambos tobillos deben ser distintas"; return; }
             busy=true; status="Permisos Bluetooth"; lastAction="—"; actions=0;
-            int epoch=Interlocked.Increment(ref generation);
             connectCancel=new CancellationTokenSource();
             var token=connectCancel.Token;
             try
             {
+                if(connected) await Cleanup();
+                token.ThrowIfCancellationRequested();
+                int epoch=Interlocked.Increment(ref generation);
                 var adapter=BleManager.Adapter;
                 using(var permission=CancellationTokenSource.CreateLinkedTokenSource(token))
                 {
@@ -162,6 +172,8 @@ namespace Biofit.Runner.Motion
                 await ConnectOne(adapter,links[1],right.Trim(),epoch,token);
                 token.ThrowIfCancellationRequested();
                 connected=true; status="Enlaces abiertos; verificando sesion";
+                await ConfigureProfiles(token);
+                token.ThrowIfCancellationRequested();
             }
             catch(Exception e)
             {
@@ -173,9 +185,111 @@ namespace Biofit.Runner.Motion
                 connectCancel.Dispose(); connectCancel=null; busy=false;
             }
         }
+        private async Task ConfigureProfiles(CancellationToken token)
+        {
+            profilesConfirmed=false;
+            relay.SetValidatedMotionSession(false);
+            try
+            {
+                status="Verificando FW231 y calibracion; pies quietos";
+                using(var preflight=CancellationTokenSource.CreateLinkedTokenSource(token))
+                {
+                    preflight.CancelAfter(TimeSpan.FromSeconds(15));
+                    while(true)
+                    {
+                        preflight.Token.ThrowIfCancellationRequested();
+                        double now=Time.realtimeSinceStartupAsDouble;bool valid=true;
+                        foreach(var link in links)
+                        {
+                            var f=session.Get(link.Id);
+                            if(link.Device==null||link.Device.ConnectionState!=BleConnectionState.Connected)
+                                throw new InvalidOperationException("Enlace perdido");
+                            if(f.Firmware!=0&&f.Firmware!=BiofitRunnerBleSession.RequiredFirmware)
+                                throw new InvalidOperationException("Firmware incompatible en tobillo "+link.Id);
+                            valid &= f.Connected&&f.Firmware==231&&f.CalibrationOk&&f.StatusCurrent(now);
+                        }
+                        if(valid)break;
+                        await Task.Delay(200,preflight.Token);
+                    }
+                }
+                var leftFoot=session.Get(1);var rightFoot=session.Get(2);
+                foreach(var link in links)
+                {
+                    if(!object.ReferenceEquals(leftFoot,session.Get(1))||!object.ReferenceEquals(rightFoot,session.Get(2)))
+                        throw new InvalidOperationException("Tracker reiniciado; reconectar");
+                    double at=Time.realtimeSinceStartupAsDouble;
+                    if(!leftFoot.CalibrationOk||!rightFoot.CalibrationOk||!leftFoot.StatusCurrent(at)||!rightFoot.StatusCurrent(at))
+                        throw new InvalidOperationException("CAL/EJES no vigente; reintentar");
+                    status="Aplicando BMD7: "+(link.Id==1?"izquierdo":"derecho")+"; pies quietos";
+                    session.SetProfile(link.Id,null);
+                    using(var deadline=CancellationTokenSource.CreateLinkedTokenSource(token))
+                    {
+                        deadline.CancelAfter(TimeSpan.FromSeconds(27));
+                        var confirmed=await BiofitRunnerBmdNegotiation.EnsureAsync(
+                            (cmd,prefix,ct)=>Query(link,cmd,prefix,ct),ct=>Task.Delay(250,ct),deadline.Token);
+                        deadline.Token.ThrowIfCancellationRequested();
+                        if(!object.ReferenceEquals(leftFoot,session.Get(1))||!object.ReferenceEquals(rightFoot,session.Get(2)))
+                            throw new InvalidOperationException("Tracker reiniciado; reconectar");
+                        session.SetProfile(link.Id,confirmed);
+                    }
+                }
+                profilesConfirmed=true;
+                status="BMD7 confirmado en ambos; esperando señales recientes";
+            }
+            catch(OperationCanceledException) when(token.IsCancellationRequested) { throw; }
+            catch(Exception e)
+            {
+                status="Configuracion bloqueada: "+(e is OperationCanceledException?"tiempo agotado; verificar CAL/EJES y quietud":e.Message);
+            }
+        }
+        internal async void RetryProfile()
+        {
+            if(Application.isEditor){status="Vista previa Unity: BLE real en Android";return;}
+            if(busy||destroying||paused)return;
+            if(!connected){Connect();return;}
+            busy=true;connectCancel=new CancellationTokenSource();
+            try{await ConfigureProfiles(connectCancel.Token);connectCancel.Token.ThrowIfCancellationRequested();}
+            catch(OperationCanceledException){await Cleanup();status="Configuracion cancelada";}
+            finally{connectCancel.Dispose();connectCancel=null;busy=false;}
+        }
+        internal bool Busy=>busy;
+        internal bool Connected=>connected;
+        internal bool Ready=>relay!=null&&relay.ValidatedSession;
+        internal string Status=>Ready?"2/2 TRACKERS LISTOS":status;
+        internal string LastCommand=>lastAction+" | total "+actions;
+        internal string LeftMac=>left;
+        internal string RightMac=>right;
+        internal void SetAddresses(string l,string r)
+        {
+            if(busy||connected)return;
+            string a=(l??"").Trim(),b=(r??"").Trim();
+            if(!ValidMac(a)||!ValidMac(b)||string.Equals(a,b,StringComparison.OrdinalIgnoreCase))
+            { status="MAC invalidas o repetidas; no se guardaron";return; }
+            if(a==left&&b==right)return;
+            left=a;right=b;
+            PlayerPrefs.SetString("BiofitRunner.LeftMac",left);PlayerPrefs.SetString("BiofitRunner.RightMac",right);
+            PlayerPrefs.Save();
+        }
+        private static bool ValidMac(string mac)
+        {
+            if(mac.Length!=17)return false;
+            for(int i=0;i<17;i++)
+                if(i%3==2?mac[i]!=':':!Uri.IsHexDigit(mac[i]))return false;
+            return true;
+        }
+        internal string FootSummary(byte id,bool advanced)
+        {
+            var f=session.Get(id);var a=f.LastAxes;double now=Time.realtimeSinceStartupAsDouble;
+            string basic=(id==1?"IZQUIERDO":"DERECHO")+" | "+(f.Connected?"GATT OK":"SIN ENLACE")+" | FW "+(f.Firmware==0?"?":f.Firmware.ToString())+
+                "\nBMD "+(f.Profile<0?"?":f.Profile.ToString())+" | CAL/EJES "+(f.StatusCurrent(now)&&f.CalibrationOk?"OK":"NO");
+            if(!advanced)return basic+" | AXES "+(f.AxesCurrent(now)?"OK":"NO");
+            return basic+" | reloj "+session.RecentClockSamples(id)+"/8"+
+                "\nSTATUS "+f.StatusCount+" | AXES "+f.AxesCount+" | UP "+f.UpCount+" | descartes "+f.Rejected+
+                string.Format("\nX {0:F2}g Y {1:F2}g Z {2:F2}g | G {3:F1} dps",a.ForwardG,a.LeftG,a.UpG,a.GyroDps);
+        }
         private void Invalidate()
         {
-            connected=false; Interlocked.Increment(ref generation);
+            connected=false; profilesConfirmed=false; Interlocked.Increment(ref generation);
             if(relay!=null) relay.SetValidatedMotionSession(false);
             session.Reset(1); session.Reset(2);
             while(queue.TryDequeue(out _)) Interlocked.Decrement(ref queued);
@@ -208,25 +322,27 @@ namespace Biofit.Runner.Motion
                 link.Config=null; link.Device=null; link.AxesRequested=false;
             }
         }
-        private async void Disconnect()
+        internal void Disconnect(){Stop("Desconectado");}
+        private async void Stop(string reason)
         {
             if(busy)
             {
                 connectCancel?.Cancel(); Invalidate(); return;
             }
             busy=true;
-            try { await Cleanup(); status="Desconectado"; }
+            try { await Cleanup(); status=reason; }
             finally { busy=false; }
         }
         private void Update()
         {
+            settingsUi?.Tick();
             if(Interlocked.Exchange(ref overflow,0)!=0)
-            { status="Cola saturada; desconectar y reconectar"; Disconnect(); return; }
+            { Stop("Cola saturada; desconectar y reconectar"); return; }
             if(connected)
             {
                 foreach(var l in links)
                     if(l.Device==null || l.Device.ConnectionState!=BleConnectionState.Connected)
-                    { status="Enlace perdido"; Disconnect(); return; }
+                    { Stop("Enlace perdido; buscar y conectar"); return; }
             }
             double now=Time.realtimeSinceStartupAsDouble;
             for(int n=0;n<128 && queue.TryDequeue(out Packet p);n++)
@@ -241,19 +357,19 @@ namespace Biofit.Runner.Motion
                 switch(p.Kind)
                 {
                     case 1: session.ObserveStatus(p.Id,p.Bytes,cb,now); break;
-                    case 2: session.ObserveTransport(p.Id,p.Bytes); break;
+                    case 2: if(now>=cb && now-cb<=BiofitRunnerBleSession.MaxAge) session.ObserveTransport(p.Id,p.Bytes); break;
                     case 3: eligible=session.ObserveUp(p.Id,p.Bytes,cb,now,out aligned); break;
                     case 4: eligible=session.ObserveAxes(p.Id,p.Bytes,cb,now,out aligned); break;
                 }
-                bool ready=connected && session.Ready(now);
+                bool ready=connected && !busy && session.Ready(now) && profilesConfirmed;
                 if(ready!=relay.ValidatedSession) relay.SetValidatedMotionSession(ready);
                 if(eligible && ready)
                 {
                     bool accepted=p.Kind==4 ? relay.EnqueueAxesPacket(p.Bytes,aligned) : relay.EnqueueEventPacket(p.Bytes,aligned);
-                    if(!accepted) { status="Cola del clasificador saturada"; Disconnect(); return; }
+                    if(!accepted) { Stop("Cola del clasificador saturada; reconectar"); return; }
                 }
             }
-            bool current=connected && session.Ready(now);
+            bool current=connected && !busy && session.Ready(now) && profilesConfirmed;
             if(current!=relay.ValidatedSession) relay.SetValidatedMotionSession(current);
         }
         private void OnApplicationPause(bool value)
@@ -265,62 +381,11 @@ namespace Biofit.Runner.Motion
         private void OnDestroy()
         {
             destroying=true;
+            settingsUi?.Dispose();
             if(bridge!=null) bridge.ActionDispatched-=OnAction;
             if(busy||connected) Disconnect();
         }
-        private GUIStyle labelStyle, buttonStyle, fieldStyle;
-        private void InitStyles()
-        {
-            if(labelStyle!=null) return;
-            labelStyle=new GUIStyle(GUI.skin.label){fontSize=24,wordWrap=true};
-            buttonStyle=new GUIStyle(GUI.skin.button){fontSize=24};
-            fieldStyle=new GUIStyle(GUI.skin.textField){fontSize=24};
-        }
-        private void Label(string text) { GUILayout.Label(text,labelStyle); }
-        private void ShowFoot(byte id,double now)
-        {
-            var f=session.Get(id); var a=f.LastAxes;
-            Label((id==1?"IZQUIERDO":"DERECHO")+" | "+(f.Connected?"GATT OK":"—")+" | FW "+(f.Firmware==0?"?":f.Firmware.ToString()));
-            Label("BMD "+(f.Profile<0?"?":f.Profile.ToString())+" | CAL/EJES "+(f.StatusCurrent(now)&&f.CalibrationOk?"OK":"NO")+" | reloj "+session.RecentClockSamples(id)+"/8");
-            Label("STATUS "+f.StatusCount+" | AXES "+f.AxesCount+" | UP "+f.UpCount+" | descartes "+f.Rejected);
-            Label(string.Format("X {0:F2}g   Y {1:F2}g   Z {2:F2}g",a.ForwardG,a.LeftG,a.UpG));
-        }
-        private Vector2 scroll;
-        private void OnGUI()
-        {
-            if(Application.isEditor) return;
-            InitStyles();
-            Rect safe=Screen.safeArea; float scale=Mathf.Max(0.5f,safe.width/720f);
-            Matrix4x4 previous=GUI.matrix;
-            GUI.matrix=Matrix4x4.TRS(new Vector3(safe.x,Screen.height-safe.yMax,0),Quaternion.identity,new Vector3(scale,scale,1));
-            float h=safe.height/scale;
-            if(!open)
-            {
-                if(GUI.Button(new Rect(12,12,208,68),"BIOFIT BLE",buttonStyle)) open=true;
-            }
-            else
-            {
-                GUILayout.BeginArea(new Rect(12,12,696,Mathf.Max(100,h-24)),GUI.skin.box);
-                scroll=GUILayout.BeginScrollView(scroll);
-                Label("BIOFIT RUNNER | BLE R0.2 — DIAGNOSTICO");
-                Label("Probar desde el menu, no durante una partida. No controla al gato.");
-                Label(status);
-                GUI.enabled=!busy&&!connected;
-                Label("MAC izquierda"); left=GUILayout.TextField(left,fieldStyle,GUILayout.Height(50));
-                Label("MAC derecha"); right=GUILayout.TextField(right,fieldStyle,GUILayout.Height(50));
-                if(GUILayout.Button("CONECTAR DOS TOBILLOS",buttonStyle,GUILayout.Height(66))) Connect();
-                GUI.enabled=busy||connected;
-                if(GUILayout.Button("DESCONECTAR / CANCELAR",buttonStyle,GUILayout.Height(58))) Disconnect();
-                GUI.enabled=true;
-                double now=Time.realtimeSinceStartupAsDouble;
-                ShowFoot(1,now); ShowFoot(2,now);
-                Label(relay.ValidatedSession?"SESION R0.1 HABILITADA (solo comandos de diagnostico)":"SESION BLOQUEADA: requiere FW231/BMD7/ejes/relojes/AXES en ambos");
-                Label("Ultimo comando: "+lastAction+" | total "+actions);
-                if(GUILayout.Button("CERRAR PANEL",buttonStyle,GUILayout.Height(58))) open=false;
-                GUILayout.EndScrollView(); GUILayout.EndArea();
-            }
-            GUI.matrix=previous;
-        }
+
     }
 }
 #endif

@@ -12,6 +12,7 @@
     <Compile Include="../../Assets/BIOFIT-RUNNER/Scripts/Motion/BiofitRunnerPacketDecoder.cs" Link="BiofitRunnerPacketDecoder.cs" />
     <Compile Include="../../Assets/BIOFIT-RUNNER/Scripts/Motion/BiofitRunnerClockAligner.cs" Link="BiofitRunnerClockAligner.cs" />
     <Compile Include="../../Assets/BIOFIT-RUNNER/Scripts/Motion/BiofitRunnerBleSession.cs" Link="BiofitRunnerBleSession.cs" />
+    <Compile Include="../../Assets/BIOFIT-RUNNER/Scripts/Motion/BiofitRunnerBmdNegotiation.cs" Link="BiofitRunnerBmdNegotiation.cs" />
     <Compile Include="Program.cs" />
   </ItemGroup>
 </Project>
