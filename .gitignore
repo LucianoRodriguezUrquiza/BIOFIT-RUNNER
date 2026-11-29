@@ -147,3 +147,7 @@ crashlytics-build.properties
 
 # Backups locales del sincronizador y de escenas (no publicar).
 /Backups/
+
+# Repositorio PUBLICO de codigo propio: Unity local conserva estas configs.
+/Packages/
+/ProjectSettings/

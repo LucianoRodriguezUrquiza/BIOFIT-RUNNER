@@ -1,4 +1,7 @@
 #Requires -Version 5.1
+# OBSOLETO para el flujo definido: este script creaba un historial Git separado.
+# Utilizar tools/Vincular-Runner-Existente.ps1 en su lugar.
+throw "OBSOLETO: usa Vincular-Runner-Existente.ps1 para el repositorio publico unico."
 <#
 .SYNOPSIS
   Prepara la carpeta Unity existente para Git SIN crear commits ni subir archivos.

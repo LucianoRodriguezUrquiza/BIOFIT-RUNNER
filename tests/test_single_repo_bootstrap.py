@@ -39,7 +39,7 @@ class SinglePublicRepoBootstrapContracts(unittest.TestCase):
         ):
             self.assertNotIn('& '+term,SCRIPT)
         self.assertIn('No hace commit, push, reset, clean, git add',SCRIPT)
-        self.assertIn('NO se modifico nada',SCRIPT)
+        self.assertIn('No se modifico nada',SCRIPT)
         self.assertIn('ThirdParty/TrashDash-Upstream',SCRIPT)
 
     def test_public_repo_plan_documented(self):

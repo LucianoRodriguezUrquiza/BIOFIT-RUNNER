@@ -1,6 +1,6 @@
 # BIOFIT RUNNER — Endless Runner para Android (BIOFIT GAME)
 
-**Estado 28/11/2026: R0.2 APK Android jugable confirmada por el usuario; ajustes UI vertical pendientes.** Se mantiene independiente de BIOFIT DASH y del firmware ESP32. El videojuego elegido es **Trash Dash**, de Unity Technologies.
+**Estado 28/11/2026: R0.2 APK Android jugable confirmada; UI-R0.5 aplicada visualmente en Editor; vinculación Git local pendiente.** Se mantiene independiente de BIOFIT DASH y del firmware ESP32. El videojuego elegido es **Trash Dash**, de Unity Technologies.
 
 ## ¿Dónde está el juego?
 
@@ -62,7 +62,9 @@ tests/                                                    <-- controles de repos
 - **[UI-R0.4: pre-tutorial sin bandas oscuras](docs/TUTORIAL_UI_R04.md):** aplicado, captura de Unity Editor recibida; Android pendiente.
 - **[UI-R0.5: ocultar flecha animada del pre-tutorial](docs/TUTORIAL_UI_R05.md):** script propio publicado, pendiente de actualización local y prueba.
 
-- **[Migración a GitHub privado de escenas Unity](docs/GIT_UNITY_PRIVADO.md):** primer paso, ejecutar diagnóstico de solo lectura de Git/Unity; después vincular carpeta actual sin reinstalar y usar `git pull --ff-only`.
+- **[FLUJO DEFINITIVO: un solo repositorio público y `git pull --ff-only`](docs/FLUJO_UNICO_PUBLICO.md).** Script `tools/Vincular-Runner-Existente.ps1` para vincular una sola vez la carpeta Unity existente, sin publicar recursos originales.
+
+**Nota sobre escenas originales:** `Main.unity` de Trash Dash permanece local e ignorada. En el futuro, los cambios a esa escena se aplicarán mediante código propio versionado y un ejecutor automático de migraciones, todavía pendiente de desarrollar. No afirmar que Git modifica directamente esa escena pública.
 
 ## Reglas esenciales
 - `main` se modifica solamente tras validación y autorización; no hacer merge automático.

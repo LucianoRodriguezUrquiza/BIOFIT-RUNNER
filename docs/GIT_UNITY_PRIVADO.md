@@ -1,3 +1,5 @@
+> **ARCHIVO HISTÓRICO — NO APLICAR.** El usuario decidió conservar un único repositorio PÚBLICO. Seguir [FLUJO_UNICO_PUBLICO.md](FLUJO_UNICO_PUBLICO.md) y usar `tools/Vincular-Runner-Existente.ps1`; NO crear otro repositorio ni ejecutar el procedimiento privado anterior.
+
 # BIOFIT RUNNER — Migrar el proyecto Unity al flujo Git de BIOFIT DASH
 
 ## Decisión

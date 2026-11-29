@@ -127,6 +127,16 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Pruebas:** inspección estructural del script; no ejecutado en la PC del usuario, no se creó repo privado, no se realizó push, Unity y APK sin cambios.
 - **ICC/DIPL/BRO/RCA:** conservar el proyecto Unity local y sus recursos, no cambiar firmware/BLE, no subir Assets a GitHub público, no ejecutar operaciones destructivas.
 
+## 2026-11-28 — Decisión definitiva: un solo repositorio PÚBLICO, flujo DASH
+
+- **Orden expresa del usuario:** no crear otro repositorio y no poner BIOFIT-RUNNER privado. Reproducir la misma experiencia `git pull --ff-only` de BIOFIT DASH y abandonar menús de Unity por parche.
+- **Revisión de fuente directa:** `BIOFIT-DASH/docs/CRITERIOS_DE_TRABAJO_BIOFIT_GAME.md`, `docs/RELEVO_PROYECTO.md` y `.gitignore`: Git de código propio, recursos originales mantenidos solo en instalación local, descargas incrementales con Unity cerrado.
+- **Dato ya validado de RUNNER:** `BIOFIT-RUNNER` público; rama de código `feat/trash-dash-bootstrap`, main estable; proyecto Unity en `C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY` sin `.git` (diagnóstico del usuario), 1465 archivos de assets, 97.8 MB, Git/LFS instalados.
+- **Código:** `tools/Vincular-Runner-Existente.ps1`. Verifica commit exacto y colisiones por SHA-256 antes de copiar, no sobreescribe nada, solo copia archivos Git faltantes y mueve metadata `.git` de un clon temporal del MISMO repositorio (no baja el Asset Store). No crea commits ni push. Si hay diferencias, aborta.
+- **Protección BRO/ICC:** `.gitignore` excluye Assets de terceros y ahora Packages/ProjectSettings; preservar Main.unity local, no subir recursos del Asset Store. Scripts propios sí se versionan, no tocar firmware/BLE/físicas.
+- **Estado:** GitHub publicado con tests estructurales; primer bootstrap Windows pendiente. NO hubo `git pull` exitoso desde la carpeta local ni se probó la nueva automatización Unity. El script `Preparar-GitUnity.ps1` anterior está obsoleto para esta estrategia porque iniciaba un historial separado.
+- **Siguiente:** usuario descarga y ejecuta UNA VEZ el nuevo script por PowerShell con Unity cerrado, informa `git status --short`. Tras conectar sin conflictos, Git pull cotidiano. Para editar escenas locales sin menús extra, implementar ejecutor de migraciones propio y probarlo como próximo lote.
+
 ### Plantilla para nuevas entradas
 
 ```markdown
