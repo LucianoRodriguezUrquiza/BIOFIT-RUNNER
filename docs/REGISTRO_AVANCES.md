@@ -145,6 +145,14 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Pruebas:** `tests/test_local_conflict_diagnosis.py` prueba estática de rutas y ausencia de operaciones destructivas. La ejecución real en PowerShell y la resolución de conflictos siguen pendientes.
 - **Próxima acción:** usuario ejecuta diagnóstico read-only y comparte el reporte. Asistente prepara conciliación conservadora en el mismo repo público, sin cambiar políticas de visibilidad ni crear un segundo repo. No pedir `git init`, `git pull`, `git add`, ni sobrescribir `.meta`/compilador Android.
 
+## 2026-11-28 — Diagnóstico de colisiones: aviso Git LF/CRLF interrumpe PowerShell
+
+- **Salida real:** ambos `.meta` muestran GUID locales diferentes de los presentes en GitHub; la comprobación de igualdad de YAML restante informó `NO`, pero aún no es diagnóstico definitivo porque la normalización de saltos podía fallar.
+- **Error:** la comparación `git diff --no-index` produjo la advertencia `LF will be replaced by CRLF` en stderr. En Windows PowerShell 5.1 con `$ErrorActionPreference=Stop`, esa advertencia se convirtió en `NativeCommandError` e interrumpió el script antes de mostrar las diferencias del compilador Android.
+- **Corrección publicada:** `tools/Diagnosticar-DiferenciasRunner.ps1` usa `System.Diagnostics.ProcessStartInfo` con salida y errores capturados, `git -c core.autocrlf=false`, y normalización más estricta de YAML excluyendo exclusivamente GUID/CRLF/saltos finales. Muestra además líneas YAML adicionales con signo de origen.
+- **Garantía:** solo lectura sobre carpeta Unity. No hace `git init`, `git pull`, `git reset`, `git add`, ni reemplaza `.meta` o `BiofitRunnerAndroidBuild.cs`.
+- **Estado:** scripts y pruebas estructurales publicados; falta ejecución local de la versión corregida para obtener diff exacto y diseñar conciliación segura. Repo único sigue público.
+
 ### Plantilla para nuevas entradas
 
 ```markdown
