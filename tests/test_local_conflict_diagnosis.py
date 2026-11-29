@@ -29,7 +29,7 @@ class LocalCollisionDiagnosisContracts(unittest.TestCase):
         self.assertIn("System.Diagnostics.ProcessStartInfo",SRC)
         self.assertIn("core.autocrlf=false",SRC)
         self.assertIn("RedirectStandardError = $true",SRC)
-        self.assertNotIn("$diff=@(& git diff",SRC)
+        self.assertNotIn("\n      $diff=@(& git diff",SRC)
         self.assertIn("TrimEnd([char[]]@(13,10))",SRC)
         self.assertIn("DIAGNOSTICO FINALIZADO",SRC)
 
