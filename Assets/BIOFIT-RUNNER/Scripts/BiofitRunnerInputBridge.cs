@@ -21,7 +21,7 @@ namespace Biofit.Runner
         [SerializeField] private LaneChangeEvent onChangeLane = new LaneChangeEvent();
         [SerializeField] private UnityEvent onJump = new UnityEvent();
         [SerializeField] private UnityEvent onSlide = new UnityEvent();
-        // No está conectado al TrackManager de Trash Dash todavía.
+        // R0.4: el adaptador nativo escucha ActionDispatched; UnityEvents siguen disponibles.
         // Cada cambio ON/OFF se emite una sola vez. Gait ON NO escala con cadencia.
         [SerializeField] private AdvanceEvent onAdvanceChanged = new AdvanceEvent();
 

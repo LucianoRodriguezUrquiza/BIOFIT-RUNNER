@@ -173,6 +173,16 @@ namespace Biofit.Runner.Editor
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
                 return "Primero activá Android en File > Build Profiles. " +
                        "No hace falta volver ahí para las compilaciones siguientes.";
+            // R0.4 must not silently ship the unpatched automatic runner.
+            string runtime = Path.Combine(Application.dataPath,
+                "UnityTechnologies/Endless Runner/Runtime");
+            string track = Path.Combine(runtime,"Tracks/TrackManager.cs");
+            string character = Path.Combine(runtime,"Characters/CharacterInputController.cs");
+            string native = Path.Combine(runtime,"Tracks/BiofitRunnerNativeMotion.cs");
+            if (!File.Exists(track) || !File.Exists(character) || !File.Exists(native) ||
+                !File.ReadAllText(track).Contains("BIOFIT_R04 WORLD_GATE") ||
+                !File.ReadAllText(character).Contains("BIOFIT_R04 GESTURE_API"))
+                return "Falta la integracion local R0.4. Cerra Unity y ejecuta tools/Aplicar-ControlCorporalR04.ps1.";
             for (int i = 0; i < GameScenes.Length; i++)
             {
                 string path = GameScenes[i];

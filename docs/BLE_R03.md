@@ -1,3 +1,5 @@
+> **Histórico:** R0.4 añade enlace al controlador mediante migración local; ver [CONTROL_CORPORAL_R04.md](CONTROL_CORPORAL_R04.md).
+>
 # BIOFIT RUNNER — BLE R0.3 (configuración automática y menú nativo)
 
 29/11/2026. Rama biofit-runner-movimiento. R0.2 demostró GATT y FW231 bilateral, AXES recuperados tras reinicio; BMD0 bloqueaba. El firmware [FW231](https://github.com/LucianoRodriguezUrquiza/BIOFIT-GAME-Firmware/tree/58372c5927c75792395a68606ff9f40fd061fc5b) declara BMD RAM-only (reinicio vuelve a 0), D,GET, D,P,mask,token, ACK D,Q,token y aplicación por quietud250ms con expiración10s. No se flashea ni guarda NVS.

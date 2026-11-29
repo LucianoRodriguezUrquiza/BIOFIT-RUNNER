@@ -296,6 +296,15 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Pendientes:** nueva APK R0.3, conexión automática, recuperación al activar Bluetooth tras abrir app, negociación BMD7 física y detección de movimientos. El gato sigue sin recibir comandos corporales por diseño; R0.4 pendiente.
 - **Siguiente:** detener Play y compilar con menú habitual; probar Android con ambos FW231, pies apoyados y quietos; verificar BMD7 bilateral, CAL/EJES, sesión y reintento con Bluetooth inicialmente apagado. No cambiar firmware. Registro exclusivamente documental; no se modifica código ni se ejecutan nuevas pruebas.
 
+## 2026-11-29 — Control corporal R0.4: integración con el personaje
+
+- **Petición:** implementar ya los seis movimientos y eliminar avance automático en modo BIOFIT; velocidad fija independiente de cadencia, estocada con cualquiera de los pies y lateral anticipado con rearme por acompañante. El usuario aclara que R0.3 no satisface el objetivo final.
+- **Base:** `5ffb0047254fbda3c754ea05b3dc51da86cd4eb3`, rama `biofit-runner-movimiento`. Se revisaron firmas locales aportadas y cuerpos upstream histórico 8a11421; las fuentes 2.0.0 reales son locales y requieren validar anclas. No se altera firmware ni ramas anteriores.
+- **Código propio:** NativeAdapter, plantilla local NativeMotion, puente BLE, relay, core, Settings selector, build guard. Migración PowerShell con comprobación previa de anclas, backups, hashes e idempotencia; hooks locales a Begin/StartMove/StopMove/End/Update y controlador de gestos. Se conserva bandera nativa de ronda/pausa; gate antes de integrar distancia y velocidad minSpeed fija. Input clásico preservado solo en modo clásico. Gesto por tiempo en modo BIOFIT para no quedar congelado en salto/slide sin distancia. No se copian fuentes originales al repo.
+- **Detector:** conserva umbrales R0.1; estocada admite cualquiera de los pies con el otro fresco, sin exigir quietud absoluta; lateral tardío puede rearmar únicamente con acompañante + quietud; gestos no reinician temporizador de marcha ni cuentan como pasos. Se conserva evidencia previa hasta 1.55s, parada por datos obsoletos. Tutorial y límites de carril originales se mantienen.
+- **Pruebas:** replay .NET 8 de gate/acciones/pausa/reconexión/clásico y gestos, contratos Python, PowerShell Windows con fixtures. CI pendiente al publicar; no se ha ejecutado Unity, APK, BLE o controlador real 2.0.0 de esta versión. Editor permite W y teclas 1–4 como simulación explícita, no en Android.
+- **Siguiente:** pull + una ejecución de migración local con Unity cerrado; si ancla incompatible, detenerse y reportar error. Validar en Editor distancia parada/avance, gestos, pausa y clásico, luego APK con ambos trackers. Ver CONTROL_CORPORAL_R04.md. No declarar validación física hasta pruebas del usuario.
+
 ### Plantilla para nuevas entradas
 
 ```markdown

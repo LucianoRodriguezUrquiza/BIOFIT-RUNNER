@@ -9,8 +9,8 @@ using UnityEngine;
 
 namespace Biofit.Runner.Motion
 {
-    // Diagnostic-only bootstrap: no scene edit, no TrackManager calls.
-    // The semantic bridge is private to this object and has no gameplay listeners.
+    // R0.4: BLE and semantic dispatch to the locally installed native game hooks.
+    [DefaultExecutionOrder(-200)]
     public sealed class BiofitRunnerBleDiagnostic : MonoBehaviour
     {
         private sealed class Link
@@ -41,6 +41,9 @@ namespace Biofit.Runner.Motion
         private double timeBase;
         private string status="Sin conectar", lastAction="—";
         private BiofitRunnerBleSettingsUi settingsUi;
+        private BiofitRunnerNativeAdapter native;
+        private int nativeEpoch=-1;
+        private bool editorAdvance;
         private int actions;
         // Known tracker addresses from the user's DASH configuration; editable locally.
         private string left="80:45:6B:35:DE:61", right="28:84:85:55:6B:B9";
@@ -48,7 +51,7 @@ namespace Biofit.Runner.Motion
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
-            var go=new GameObject("BIOFIT RUNNER BLE R0.3 (diagnostic)");
+            var go=new GameObject("BIOFIT RUNNER R0.4");
             DontDestroyOnLoad(go);
             go.AddComponent<BiofitRunnerInputBridge>();
             go.AddComponent<BiofitRunnerMotionRelay>();
@@ -62,11 +65,53 @@ namespace Biofit.Runner.Motion
             timeBase=Time.realtimeSinceStartupAsDouble-TicksToSeconds(System.Diagnostics.Stopwatch.GetTimestamp());
             left=PlayerPrefs.GetString("BiofitRunner.LeftMac",left);
             right=PlayerPrefs.GetString("BiofitRunner.RightMac",right);
+            native=new BiofitRunnerNativeAdapter();
             settingsUi=new BiofitRunnerBleSettingsUi(this);
         }
         private void Start() { if(!Application.isEditor) Connect(); }
         private static double TicksToSeconds(long ticks) => ticks/(double)System.Diagnostics.Stopwatch.Frequency;
-        private void OnAction(string action) { lastAction=action; actions++; Debug.Log("[BIOFIT RUNNER BLE R0.3] "+action); }
+        private void OnAction(string action)
+        {
+            lastAction=action;actions++;
+            bool delivered=false;
+            if(native!=null&&native.Available)
+            {
+                // Reject a command emitted before a new round/pause boundary.
+                if(nativeEpoch==native.Epoch && (Ready||Application.isEditor||action=="ADVANCE_OFF"))
+                    delivered=native.Dispatch(action,nativeEpoch);
+            }
+            lastAction=action+(delivered?" [JUEGO]":" [DETECTADO]");
+            Debug.Log("[BIOFIT RUNNER R0.4] "+lastAction);
+        }
+        private void SyncGameplayBoundary()
+        {
+            if(native==null||!native.Available)return;
+            int epoch=native.Epoch;
+            if(epoch!=nativeEpoch)
+            {
+                nativeEpoch=epoch;editorAdvance=false;
+                native.SetSession(false);
+                relay.SetValidatedMotionSession(false);
+            }
+            // Relay's validation remains independent for diagnostics outside gameplay.
+            native.SetSession(!paused&&native.Active&&(Application.isEditor||Ready));
+        }
+        private void EditorControls()
+        {
+#if UNITY_EDITOR
+            if(!Application.isEditor||native==null||!native.Available||!native.Body||!native.Active||paused)return;
+            bool forward=false,l=false,r=false,j=false,s=false;
+#if ENABLE_INPUT_SYSTEM
+            var k=UnityEngine.InputSystem.Keyboard.current;
+            if(k!=null){forward=k.wKey.isPressed;l=k.digit1Key.wasPressedThisFrame;r=k.digit2Key.wasPressedThisFrame;j=k.digit3Key.wasPressedThisFrame;s=k.digit4Key.wasPressedThisFrame;}
+#elif ENABLE_LEGACY_INPUT_MANAGER
+            forward=Input.GetKey(KeyCode.W);l=Input.GetKeyDown(KeyCode.Alpha1);r=Input.GetKeyDown(KeyCode.Alpha2);
+            j=Input.GetKeyDown(KeyCode.Alpha3);s=Input.GetKeyDown(KeyCode.Alpha4);
+#endif
+            if(forward!=editorAdvance){editorAdvance=forward;bridge.SetAdvancing(forward);}
+            if(l)bridge.SendLeft();if(r)bridge.SendRight();if(j)bridge.SendJump();if(s)bridge.SendSlide();
+#endif
+        }
         private void Push(byte id, byte kind, byte[] data,int epoch)
         {
             if (data==null || epoch!=Volatile.Read(ref generation)) return;
@@ -255,6 +300,13 @@ namespace Biofit.Runner.Motion
         internal bool Busy=>busy;
         internal bool Connected=>connected;
         internal bool Ready=>relay!=null&&relay.ValidatedSession;
+        internal bool BodyMode=>native==null||native.Body;
+        internal bool CanChangeMode=>native!=null&&native.Available&&!native.RunExists;
+        internal string GameplayStatus=>native==null||!native.Available?"HOOK NO DISPONIBLE":(native.Body?(native.Advancing?"AVANZANDO":"DETENIDO"):"CLASICO");
+        internal void ToggleControlMode()
+        {
+            if(native!=null&&native.SetBody(!native.Body))SyncGameplayBoundary();
+        }
         internal string Status=>Ready?"2/2 TRACKERS LISTOS":status;
         internal string LastCommand=>lastAction+" | total "+actions;
         internal string LeftMac=>left;
@@ -290,6 +342,7 @@ namespace Biofit.Runner.Motion
         private void Invalidate()
         {
             connected=false; profilesConfirmed=false; Interlocked.Increment(ref generation);
+            native?.SetSession(false);
             if(relay!=null) relay.SetValidatedMotionSession(false);
             session.Reset(1); session.Reset(2);
             while(queue.TryDequeue(out _)) Interlocked.Decrement(ref queued);
@@ -335,6 +388,7 @@ namespace Biofit.Runner.Motion
         }
         private void Update()
         {
+            SyncGameplayBoundary();
             settingsUi?.Tick();
             if(Interlocked.Exchange(ref overflow,0)!=0)
             { Stop("Cola saturada; desconectar y reconectar"); return; }
@@ -371,16 +425,20 @@ namespace Biofit.Runner.Motion
             }
             bool current=connected && !busy && session.Ready(now) && profilesConfirmed;
             if(current!=relay.ValidatedSession) relay.SetValidatedMotionSession(current);
+            SyncGameplayBoundary();
+            EditorControls();
         }
         private void OnApplicationPause(bool value)
         {
             paused=value;
+            if(value){native?.SetSession(false);relay.SetValidatedMotionSession(false);editorAdvance=false;}
             // Do not cancel the permission dialog itself; no GATT is open then.
             if(value && (connected||links[0].Device!=null||links[1].Device!=null)) Disconnect();
         }
         private void OnDestroy()
         {
             destroying=true;
+            native?.SetSession(false);
             settingsUi?.Dispose();
             if(bridge!=null) bridge.ActionDispatched-=OnAction;
             if(busy||connected) Disconnect();

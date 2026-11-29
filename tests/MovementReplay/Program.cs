@@ -245,6 +245,82 @@ internal static class Replay
         Check(reads==2,"Solicitud previa pendiente se espera sin sobrescribir");
     }
 
+
+    private static void NativeGameplayGate()
+    {
+        var track=new TrackManager();
+        var hook=typeof(BiofitRunnerNativeMotion);
+        Check(BiofitRunnerNativeMotion.TrySetBodyMode(true),"Modo BIOFIT por defecto / seleccionable fuera de partida");
+        BiofitRunnerNativeMotion.BeginRun(track);
+        BiofitRunnerNativeMotion.SetSession(true);
+        int epoch=BiofitRunnerNativeMotion.GetEpoch();
+        Check(!BiofitRunnerNativeMotion.Submit("ADVANCE_ON",epoch)&&!BiofitRunnerNativeMotion.GateTrack(track),"No avance durante countdown");
+        BiofitRunnerNativeMotion.StartRun(track);
+        epoch=BiofitRunnerNativeMotion.GetEpoch();
+        Check(!BiofitRunnerNativeMotion.GateTrack(track),"Partida empieza quieta aun con sesion BLE lista");
+        Check(!BiofitRunnerNativeMotion.TrySetBodyMode(false),"No cambiar modo durante partida");
+        Check(!BiofitRunnerNativeMotion.Submit("ADVANCE_ON",epoch-1),"Comando de partida anterior rechazado");
+        Check(BiofitRunnerNativeMotion.Submit("ADVANCE_ON",epoch)&&BiofitRunnerNativeMotion.GateTrack(track)&&track.characterController.Moving,"Marcha habilita avance real");
+        Check(BiofitRunnerNativeMotion.Submit("ADVANCE_OFF",epoch)&&!BiofitRunnerNativeMotion.GateTrack(track)&&!track.characterController.Moving,"Quietud detiene avance y animacion");
+        foreach(var a in new[]{"LEFT","RIGHT","JUMP","SLIDE"})
+            Check(BiofitRunnerNativeMotion.Submit(a,epoch)&&track.characterController.Last==a&&!BiofitRunnerNativeMotion.GateTrack(track),"Gesto "+a+" llega nativo sin iniciar avance");
+        UnityEngine.Time.time=4;track.worldDistance=0;
+        float start=BiofitRunnerNativeMotion.GestureStart(track);
+        UnityEngine.Time.time=4.4f;
+        Check(Math.Abs(BiofitRunnerNativeMotion.GestureDistance(track,start)-2f)<.001f&&track.worldDistance==0,"Gesto termina por tiempo sin distancia real");
+        BiofitRunnerNativeMotion.Submit("ADVANCE_ON",epoch);
+        BiofitRunnerNativeMotion.SetSession(false);
+        Check(!BiofitRunnerNativeMotion.GateTrack(track),"Perdida de BLE frena");
+        BiofitRunnerNativeMotion.SetSession(true);
+        Check(!BiofitRunnerNativeMotion.GateTrack(track),"Reconectar no arranca hasta nueva marcha");
+        BiofitRunnerNativeMotion.Submit("ADVANCE_ON",epoch);
+        BiofitRunnerNativeMotion.StopRun(track);
+        Check(!BiofitRunnerNativeMotion.GateTrack(track),"Pausa o game over bloquean movimiento");
+        BiofitRunnerNativeMotion.StartRun(track);
+        Check(!BiofitRunnerNativeMotion.GateTrack(track),"Reanudar requiere nuevos pasos");
+        BiofitRunnerNativeMotion.EndRun(track);
+        Check(BiofitRunnerNativeMotion.TrySetBodyMode(false),"Modo clasico seleccionable fuera de partida");
+        BiofitRunnerNativeMotion.BeginRun(track);BiofitRunnerNativeMotion.StartRun(track);
+        Check(BiofitRunnerNativeMotion.GateTrack(track),"Modo clasico conserva avance nativo");
+        track.worldDistance=3;start=BiofitRunnerNativeMotion.GestureStart(track);track.worldDistance=4.5f;
+        Check(Math.Abs(BiofitRunnerNativeMotion.GestureDistance(track,start)-1.5f)<.001f,"Clasico conserva progreso por distancia");
+        BiofitRunnerNativeMotion.EndRun(track);BiofitRunnerNativeMotion.TrySetBodyMode(true);
+    }
+
+    private static void R04PhysicalGestureContracts()
+    {
+        foreach(byte foot in new byte[]{1,2})
+        {
+            var c=new BiofitRunnerMovementCore();var log=Listen(c);
+            c.FeedAxes(Axis((byte)(3-foot),0.01,x:0.09f)); // other foot not perfectly quiet
+            c.FeedAxes(Axis(foot,0.10,x:-0.26f));
+            Check(Count(log,MotionAction.Slide)==1&&!c.Advancing,"Estocada de cualquiera de los dos pies sin marcha: "+foot);
+        }
+        var side=new BiofitRunnerMovementCore();var sideLog=Listen(side);
+        side.FeedAxes(Axis(1,0));side.FeedAxes(Axis(2,0.01));
+        side.FeedAxes(Axis(1,0.1,y:0.25f));
+        side.FeedAxes(Axis(1,2.2));side.FeedAxes(Axis(2,2.21,y:0.14f));
+        side.FeedAxes(Axis(1,2.3));side.FeedAxes(Axis(2,2.31));
+        side.FeedAxes(Axis(1,2.55));side.FeedAxes(Axis(2,2.56));
+        side.FeedAxes(Axis(1,2.62,y:0.24f));
+        Check(Count(sideLog,MotionAction.Left)==2,"Acompanante tardio rearma sin emitir segundo lateral");
+        var gait=new BiofitRunnerMovementCore();var logG=Listen(gait);
+        gait.FeedAxes(Axis(1,0));gait.FeedAxes(Axis(2,.01));
+        for(int i=0;i<4;i++)
+        {
+            double t=.2+i*.35;byte f=(byte)(i%2+1);
+            gait.FeedAxes(Axis(1,t-.08));gait.FeedAxes(Axis(2,t-.07));
+            gait.FeedAxes(Axis(f,t,z:.16f));gait.FeedAxes(Axis(f,t+.04));
+        }
+        Check(gait.Advancing,"Alternancia empieza avance");
+        gait.FeedAxes(Axis(1,1.35));gait.FeedAxes(Axis(2,1.36));
+        gait.FeedUp(1,1.37,.15f);gait.FeedUp(2,1.45,.15f);
+        Check(gait.Advancing&&Count(logG,MotionAction.Jump)==1,"Salto conserva solo marcha reciente, no genera pasos");
+        gait.FeedAxes(Axis(1,2.81));gait.FeedAxes(Axis(2,2.82));
+        gait.Tick(2.83);
+        Check(!gait.Advancing&&Count(logG,MotionAction.AdvanceOff)==1,"Gesto no prolonga avance sin pasos");
+    }
+
     public static int Main()
     {
         try
@@ -258,6 +334,8 @@ internal static class Replay
             DecodeActualFirmwarePackets();
             BleSessionGatesRealPackets();
             BmdHandshake();
+            NativeGameplayGate();
+            R04PhysicalGestureContracts();
             Console.WriteLine("BIOFIT RUNNER motion replay OK: "+passed+" assertions");
             return 0;
         }

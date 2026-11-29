@@ -1,0 +1,81 @@
+// BIOFIT R0.4 own code. Installed locally beside TrackManager; never publish vendor files.
+using UnityEngine;
+using UnityEngine.Scripting;
+
+[Preserve]
+public static class BiofitRunnerNativeMotion
+{
+    private static TrackManager track;
+    private static bool body=true, runExists, active, session, advance;
+    private static int epoch;
+    [Preserve] public static bool GetBodyMode()=>body;
+    [Preserve] public static bool GetRunActive()=>active;
+    [Preserve] public static bool GetRunExists()=>runExists;
+    [Preserve] public static int GetEpoch()=>epoch;
+    [Preserve] public static bool GetAdvancing()=>body&&active&&session&&advance;
+    [Preserve] public static bool TrySetBodyMode(bool value)
+    {
+        if(runExists)return false;
+        if(body!=value){body=value;advance=false;epoch++;}
+        return true;
+    }
+    public static bool BodyMode=>body;
+    private static void Boundary()
+    {
+        advance=false;epoch=unchecked(epoch+1);
+    }
+    public static void BeginRun(TrackManager owner)
+    {
+        track=owner;runExists=true;active=false;Boundary();
+    }
+    public static void StartRun(TrackManager owner)
+    {
+        if(track!=owner||!runExists)return;
+        active=true;Boundary();
+        if(body&&owner.characterController!=null)owner.characterController.BiofitSetMovingVisual(false);
+    }
+    public static void StopRun(TrackManager owner)
+    {
+        if(track!=owner)return;
+        active=false;Boundary();
+        if(body&&owner.characterController!=null)owner.characterController.BiofitSetMovingVisual(false);
+    }
+    public static void EndRun(TrackManager owner)
+    {
+        if(track!=owner)return;
+        StopRun(owner);track=null;runExists=false;session=false;
+    }
+    [Preserve] public static void SetSession(bool ready)
+    {
+        session=ready;
+        if(!session)advance=false;
+    }
+    private static bool Playing(TrackManager owner)
+    {
+        return owner!=null&&track==owner&&active&&owner.isActiveAndEnabled&&owner.isLoaded&&
+            owner.timeToStart<0&&owner.characterController!=null&&owner.characterController.isActiveAndEnabled&&
+            owner.characterController.currentLife>0&&!AudioListener.pause&&Time.timeScale>0f;
+    }
+    public static bool GateTrack(TrackManager owner)
+    {
+        if(!body)return true;
+        bool moving=Playing(owner)&&session&&advance;
+        if(!moving&&(!session||!Playing(owner)))advance=false;
+        if(owner!=null&&owner.characterController!=null)owner.characterController.BiofitSetMovingVisual(moving);
+        return moving;
+    }
+    [Preserve] public static bool Submit(string command,int commandEpoch)
+    {
+        if(!body||commandEpoch!=epoch)return false;
+        if(command=="ADVANCE_OFF"){advance=false;return true;}
+        if(!session||!Playing(track))return false;
+        if(command=="ADVANCE_ON"){advance=true;return true;}
+        return track.characterController.BiofitDispatchGesture(command);
+    }
+    // Native distances continue to govern collisions; gesture progress uses time
+    // only in body mode so a stationary jump or slide can finish.
+    public static float GestureStart(TrackManager owner)
+        =>body?Time.time:owner.worldDistance;
+    public static float GestureDistance(TrackManager owner,float start)
+        =>body?Mathf.Max(0f,Time.time-start)*owner.minSpeed:owner.worldDistance-start;
+}

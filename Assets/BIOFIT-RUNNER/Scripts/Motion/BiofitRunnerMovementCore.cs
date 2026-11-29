@@ -186,14 +186,14 @@ namespace Biofit.Runner.Motion
                 sideLeader = a.Foot;
                 sideStarted = a.Time;
                 bothQuietSince = double.NaN;
-                CancelGait();
+                // El gesto no es un paso; conserva solo la evidencia reciente de marcha.
                 Fire(a.Foot == LeftFoot ? MotionAction.Left : MotionAction.Right);
                 Note("LATERAL_DISPARADO_PIE_LIDER; pendiente pie acompañante");
             }
             f.SideHigh = leaderPulse;
 
             // El segundo pie NO produce otro comando lateral; SOLO rearma.
-            if (side == SidePhase.AwaitFollower)
+            if (side == SidePhase.AwaitFollower || side == SidePhase.Locked)
             {
                 int sign = sideLeader == LeftFoot ? 1 : -1;
                 if (a.Foot != sideLeader && SideDominant(a, LateralFollowerG, sign))
@@ -202,10 +202,10 @@ namespace Biofit.Runner.Motion
                     bothQuietSince = double.NaN;
                     Note("LATERAL_ACOMPANANTE_DETECTADO");
                 }
-                else if (a.Time - sideStarted > FollowerTimeoutSeconds)
+                else if (side == SidePhase.AwaitFollower && a.Time - sideStarted > FollowerTimeoutSeconds)
                 {
                     side = SidePhase.Locked; // no inventar pies juntos por timeout
-                    Note("LATERAL_SIN_ACOMPANANTE: bloqueo hasta Reset/calibración");
+                    Note("LATERAL_SIN_ACOMPANANTE: espera acompañante real, sin nuevo comando");
                 }
             }
             if (side == SidePhase.AwaitQuiet)
@@ -224,17 +224,16 @@ namespace Biofit.Runner.Motion
                 else bothQuietSince = double.NaN;
             }
 
-            // Estocada atrás: disparo con -X de UN pie; el otro quieto.
+            // Estocada atrás: disparo con -X dominante de cualquiera de los pies.
             bool backPulse = BackDominant(a, RearwardLungeG);
             if (!slideLocked && side == SidePhase.Armed && !f.BackHigh &&
-                backPulse && Fresh(Other(a.Foot), a.Time) && Other(a.Foot).Quiet &&
+                backPulse && Fresh(Other(a.Foot), a.Time) &&
                 a.Time - lastJump > 0.70)
             {
                 slideLocked = true;
                 slideFoot = a.Foot;
                 f.ReturnForward = false;
                 slideQuietSince = double.NaN;
-                CancelGait();
                 Fire(MotionAction.Slide);
                 Note("SLIDE_ESTOCADA_ATRAS_PIE_" + a.Foot);
             }
@@ -306,7 +305,6 @@ namespace Biofit.Runner.Motion
                                              false, false))
                 return false;
             lastJump = jumpDetector.LastPairedSeconds;
-            CancelGait();
             Fire(MotionAction.Jump);
             return true;
         }
@@ -317,8 +315,7 @@ namespace Biofit.Runner.Motion
             // Sin datos frescos o sin alternancia válida, FRENAR.
             if (advancing &&
                 (now - lastGaitEvidence > StepTimeoutSeconds ||
-                 !Fresh(left, now) || !Fresh(right, now) ||
-                 side != SidePhase.Armed || slideLocked))
+                 !Fresh(left, now) || !Fresh(right, now)))
                 CancelGait();
         }
     }

@@ -11,7 +11,7 @@ namespace Biofit.Runner.Motion
     internal sealed class BiofitRunnerBleSettingsUi : IDisposable
     {
         private readonly BiofitRunnerBleDiagnostic owner;
-        private Button about, connect, apply, disconnect;
+        private Button about, connect, apply, disconnect, mode;
         private Text aboutLabel, status, footL, footR, command;
         private RectTransform panel;
         private GameObject page;
@@ -201,7 +201,7 @@ namespace Biofit.Runner.Motion
         private void BuildPage()
         {
             if(page!=null) {page.SetActive(false);UnityEngine.Object.Destroy(page);}
-            macL=null;macR=null;connect=null;apply=null;disconnect=null;
+            macL=null;macR=null;connect=null;apply=null;disconnect=null;mode=null;
             page=new GameObject("BIOFIT BLE Settings",typeof(RectTransform),typeof(Image));
             page.transform.SetParent(panel,false);
             Place((RectTransform)page.transform,0,0,1,1);
@@ -211,11 +211,12 @@ namespace Biofit.Runner.Motion
             Label(advanced?"BLE - DIAGNOSTICO":"BLE",.19f,.86f,.94f,.97f,42,true);
             if(!advanced)
             {
-                status=Label("",.06f,.70f,.94f,.85f,27);
-                footL=Label("",.06f,.58f,.94f,.70f,25);
-                footR=Label("",.06f,.46f,.94f,.58f,25);
-                Label("BMD7: UMBRAL 0,12 g / REARME / GRAVEDAD\nLIFT TX OFF - configuracion automatica",.06f,.35f,.94f,.46f,22);
-                connect=NativeButton("BUSCAR Y CONECTAR",.06f,.235f,.94f,.34f,owner.Connect);
+                mode=NativeButton("CONTROL: BIOFIT",.06f,.745f,.94f,.85f,owner.ToggleControlMode);
+                status=Label("",.06f,.64f,.94f,.745f,24);
+                footL=Label("",.06f,.53f,.94f,.64f,24);
+                footR=Label("",.06f,.42f,.94f,.53f,24);
+                Label("BMD7: UMBRAL 0,12 g / REARME / GRAVEDAD\nLIFT TX OFF - configuracion automatica",.06f,.335f,.94f,.42f,20);
+                connect=NativeButton("BUSCAR Y CONECTAR",.06f,.235f,.94f,.33f,owner.Connect);
                 apply=NativeButton("APLICAR BMD7",.06f,.125f,.49f,.225f,owner.RetryProfile);
                 disconnect=NativeButton("DESCONECTAR",.51f,.125f,.94f,.225f,owner.Disconnect);
                 NativeButton("DIAGNOSTICO AVANZADO",.06f,.015f,.94f,.115f,()=>{advanced=true;BuildPage();});
@@ -238,7 +239,8 @@ namespace Biofit.Runner.Motion
         private void Refresh()
         {
             if(status==null) return;
-            status.text=owner.Status;
+            status.text=owner.Status+" | "+owner.GameplayStatus;
+            if(mode!=null){mode.interactable=owner.CanChangeMode;var mt=mode.GetComponentInChildren<Text>(true);if(mt!=null)mt.text=owner.BodyMode?"CONTROL: BIOFIT":"CONTROL: CLASICO";}
             status.color=owner.Ready?new Color32(25,100,45,255):new Color32(48,48,48,255);
             footL.text=owner.FootSummary(1,advanced);footR.text=owner.FootSummary(2,advanced);
             if(connect!=null) connect.interactable=!owner.Busy;

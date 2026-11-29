@@ -10,6 +10,7 @@ namespace Biofit.Runner.Motion
     /// comprobar identidades de ambos tobillos, perfil BMD confirmado = 7,
     /// configuración AXES y alineación de relojes ANTES de habilitar control.
     /// </summary>
+    [DefaultExecutionOrder(-100)]
     public sealed class BiofitRunnerMotionRelay : MonoBehaviour
     {
         [SerializeField] private BiofitRunnerInputBridge inputBridge;
