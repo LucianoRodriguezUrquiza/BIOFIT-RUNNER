@@ -222,6 +222,14 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Siguiente:** leer `docs/MOVIMIENTOS_R01.md`, instalar rama una sola vez con Unity cerrado tras comprobar working tree clean, comprobar C# en Editor, confirmar firmware cargado y luego implementar receptor BLE/TrackManager con pruebas físicas. CI se verificará antes de la entrega.
 - **Fuente:** [DASH detector bilateral](https://github.com/LucianoRodriguezUrquiza/BIOFIT-DASH/blob/main/Assets/BIOFIT/Scripts/BiofitBilateralJumpDetector.cs) y [FW candidato V231](https://github.com/LucianoRodriguezUrquiza/BIOFIT-GAME-Firmware/tree/feat/diagnostics-v231).
 
+## 2026-11-29 — Reutilización exacta de detector bilateral de DASH en Runner
+
+- **Corrección de alcance:** la primera implementación del salto R0.1 era homóloga pero simplificada. Por pedido de reutilizar lógica BMD de DASH, se incorpora `Assets/BIOFIT-RUNNER/Scripts/Motion/BiofitRunnerBilateralJumpDetector.cs`, port del archivo original `BiofitBilateralJumpDetector.cs` de DASH/main, conservando colas de candidatos, emparejamiento por reloj alineado, manejo de desorden BLE, ventana 180ms, piso 0.12g, refractario 320ms, cooldown 900ms y rollback de pares descartados. Solo cambian clase/namespace/getter de última marca temporal.
+- **Integración:** `BiofitRunnerMovementCore.FeedUp` utiliza el detector portado en lugar de un par manual simplificado. `tests/MovementReplay/MovementReplay.csproj` incluye el archivo y debe volver a ejecutar pruebas C# reales.
+- **Invariantes:** `PhaseFastPairs` OFF, firmware y versión Android anterior intactos; no cambiar NVS ni perfil BMD automáticamente; no confundir lógica equivalente con prueba de sensores físicos.
+- **Pruebas:** volver a comprobar CI después de estos cambios; consultar último run de la rama.
+- **Pendiente:** BLE real, identificación de perfil mask7 y controlador TrackManager todavía no vinculados.
+
 ### Plantilla para nuevas entradas
 
 ```markdown

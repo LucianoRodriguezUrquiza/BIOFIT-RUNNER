@@ -6,7 +6,7 @@ Esta fase contiene un **motor de clasificación semántica y pruebas reproducibl
 
 ## Fuente concreta estudiada
 
-- BIOFIT DASH `Assets/BIOFIT/Scripts/BiofitBilateralJumpDetector.cs`: impulso vertical mínimo 0.12 g, emparejamiento bilateral 180 ms, refractario mismo tobillo 320 ms, cooldown bilateral 900 ms (configurable en DASH). **Runner R0.1 implementa un subconjunto homólogo de estas invariantes**; no copia la totalidad de telemetría, rollback temporal ni opciones avanzadas de DASH.
+- BIOFIT DASH `Assets/BIOFIT/Scripts/BiofitBilateralJumpDetector.cs`: impulso vertical mínimo 0.12 g, emparejamiento bilateral 180 ms, refractario mismo tobillo 320 ms, cooldown bilateral 900 ms (configurable en DASH). **Runner R0.1 reutiliza ahora una copia adaptada del detector completo** como `BiofitRunnerBilateralJumpDetector.cs` (solo namespace, nombre y getter de tiempo); mantiene colas de eventos por pie, desorden BLE, rollback temporal de pares rechazados y decisiones de diagnóstico. `PhaseFastPairs` se mantiene **desactivado**; no equivale a prueba física.
 - Firmware candidato **`BIOFIT-GAME-Firmware@feat/diagnostics-v231`**; no confundir con firmware main V2.2.9. Los tres bits BMD son `AlignThreshold=1`, `SupervisedRearm=2`, `AdaptiveGravity=4`. La máscara conjunta solicitada es **7**, dejando fuera `IsolateLiftTx=8`. **Estos ajustes son procesamiento DEL FIRMWARE**, no nuevos filtros idénticos de Unity. R0.1 aún no los negocia por BLE, ni comprueba la versión instalada en cada ESP32.
 - Identidad de tobillos en sketch: ID 1 **izquierdo**, ID 2 **derecho**.
 - Ejes anatómicos **X adelante, Y izquierda, Z arriba** tras calibración `CAL`, `AXIS,TILT`, `AXIS,APPLY`. **No** usar los ejes del chip directamente. El usuario inicialmente describió X lateral/Y posterior; el firmware comprobado define lo contrario.
@@ -20,12 +20,16 @@ Esta fase contiene un **motor de clasificación semántica y pruebas reproducibl
 Máquina de estados independiente de Unity:
 - **LEFT**: primer impulso Y positivo del **pie izquierdo (ID 1)**; emisión de LEFT INMEDIATA. No espera al pie derecho. Después espera Y positivo del derecho y reposo bilateral sostenido para rearme. Un nuevo LEFT requiere un ciclo nuevo, incluso si se desean mover dos carriles. Si no aparece acompañante, bloquea por seguridad, no inventa pies juntos.
 - **RIGHT**: simétrico, Y negativo del **pie derecho (ID 2)**, luego acompañamiento izquierdo, reposo y nuevo ciclo.
-- **JUMP**: requiere dos UP (uno por tobillo, ambos >=0.12g) dentro de 180 ms, con refractario y cooldown; un solo UP no salta. Aplica arbitraje básico para evitar saltos cuando la maniobra lateral/slide ya está activa. **No se debe considerar equivalencia total al detector Dash** hasta ensayos físicos.
+- **JUMP**: utiliza **el detector completo adaptado de DASH**, dos UP (uno por tobillo >=0.12g) dentro de 180 ms con refractario, cooldown y orden de entrega BLE. Un solo UP no salta; en lateral/slide se bloquean pares. Mantiene la lógica del detector, pero la **validación biomecánica** de RUNNER exige pruebas físicas nuevas.
 - **ADVANCE_ON/OFF**: inicio con secuencia alternante preliminar de 4 pasos verticales (parámetros exploratorios); no usa la cadencia para escalar velocidad. El comando se desactiva por falta de evidencia, muestras obsoletas, salto o maniobra. La futura conexión al motor Trash Dash deberá detener también distancia, animación/velocidad y reanudar con velocidad **fija**; eso **NO** ocurre todavía en la escena local.
 - **SLIDE**: pulso hacia atrás de cualquiera de los pies, eje X negativo, cuando el otro pie está quieto. Rearma solo tras evidencia de retorno en X y quietud bilateral; no repite deslizamiento durante una estocada.
 - **Interbloqueo:** acciones no compiten libremente entre sí: al activar lateral, salto o slide se reinicia la evidencia de pasos para evitar falsos AVANCE. Calibración inválida/incompleta => ningún gesto aceptado.
 
 **Importante — limitación biomecánica:** el reposo simultáneo de dos IMU en tobillos **no certifica que los pies estén juntos**. El rearme usa *acompañamiento del segundo pie + quietud bilateral* como aproximación observable. Detectar posición relativa exacta exigiría otro método de estimación/medición y ensayos etiquetados. Por seguridad, la detección de ausencia de pasos requiere un timeout; "independientemente de cadencia" se refiere a **velocidad constante del juego cuando esté activo**, no a detección arbitrariamente lenta o infinitamente rápida.
+
+`Assets/BIOFIT-RUNNER/Scripts/Motion/BiofitRunnerBilateralJumpDetector.cs`
+
+Port del detector completo original de DASH: pendientes por pie, reloj común, 0.12g, 180ms, 320ms, cooldown por par, pares rechazados sin bloquear la siguiente oportunidad y diagnóstico de causa.
 
 `Assets/BIOFIT-RUNNER/Scripts/Motion/BiofitRunnerPacketDecoder.cs`
 
