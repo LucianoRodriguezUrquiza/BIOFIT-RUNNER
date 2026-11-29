@@ -14,10 +14,16 @@ namespace Biofit.Runner
         [Serializable]
         public sealed class LaneChangeEvent : UnityEvent<int> { }
 
+        [Serializable]
+        public sealed class AdvanceEvent : UnityEvent<bool> { }
+
         [Header("Conexiones al controlador del juego (Inspector)")]
         [SerializeField] private LaneChangeEvent onChangeLane = new LaneChangeEvent();
         [SerializeField] private UnityEvent onJump = new UnityEvent();
         [SerializeField] private UnityEvent onSlide = new UnityEvent();
+        // No está conectado al TrackManager de Trash Dash todavía.
+        // Cada cambio ON/OFF se emite una sola vez. Gait ON NO escala con cadencia.
+        [SerializeField] private AdvanceEvent onAdvanceChanged = new AdvanceEvent();
 
         [Header("Pruebas sin sensores")]
         [Tooltip("Teclas 1/2/3/4: izquierda/derecha/salto/deslizamiento.")]
@@ -25,6 +31,15 @@ namespace Biofit.Runner
         [SerializeField] private bool verboseLogging = false;
 
         public event Action<string> ActionDispatched;
+        public bool Advancing { get; private set; }
+
+        public void SetAdvancing(bool active)
+        {
+            if (Advancing == active) return;
+            Advancing = active;
+            onAdvanceChanged.Invoke(active);
+            Report(active ? "ADVANCE_ON" : "ADVANCE_OFF");
+        }
 
         public void SendLeft()
         {
@@ -59,6 +74,8 @@ namespace Biofit.Runner
 
             switch (action.Trim().ToUpperInvariant())
             {
+                case "ADVANCE_ON": SetAdvancing(true); return true;
+                case "ADVANCE_OFF": SetAdvancing(false); return true;
                 case "LEFT": SendLeft(); return true;
                 case "RIGHT": SendRight(); return true;
                 case "JUMP": SendJump(); return true;
