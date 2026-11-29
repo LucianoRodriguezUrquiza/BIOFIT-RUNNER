@@ -137,6 +137,14 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Estado:** GitHub publicado con tests estructurales; primer bootstrap Windows pendiente. NO hubo `git pull` exitoso desde la carpeta local ni se probó la nueva automatización Unity. El script `Preparar-GitUnity.ps1` anterior está obsoleto para esta estrategia porque iniciaba un historial separado.
 - **Siguiente:** usuario descarga y ejecuta UNA VEZ el nuevo script por PowerShell con Unity cerrado, informa `git status --short`. Tras conectar sin conflictos, Git pull cotidiano. Para editar escenas locales sin menús extra, implementar ejecutor de migraciones propio y probarlo como próximo lote.
 
+## 2026-11-28 — Primer bootstrap Git: preflight detecta tres diferencias y aborta de forma segura
+
+- **Salida aportada por el usuario:** el script descargó un clon temporal público con éxito y encontró colisiones en `Assets/BIOFIT-RUNNER.meta`, `Assets/BIOFIT-RUNNER/Editor.meta`, `Assets/BIOFIT-RUNNER/Editor/BiofitRunnerAndroidBuild.cs`. Emitió `Comparacion detenida`; no copió archivos ni enlazó Git (etapa de preflight).
+- **Diagnóstico:** un conflicto no demuestra corrupción: refleja diferencias de contenido. Los `.meta` de Unity contienen GUIDs y nunca deben ser reemplazados a ciegas; el `.cs` local se usó en el entorno donde la APK ha funcionado, así que hay que examinar diferencias antes de reconciliar.
+- **Código publicado:** `tools/Diagnosticar-DiferenciasRunner.ps1` compara esos tres archivos locales con el commit remoto fijado, informa GUIDs de metadatos, igualdad del resto normalizado y `git diff --no-index` del C# (máximo 150 líneas). No escribe ni sube contenido local, salvo descarga y borrado de temporales.
+- **Pruebas:** `tests/test_local_conflict_diagnosis.py` prueba estática de rutas y ausencia de operaciones destructivas. La ejecución real en PowerShell y la resolución de conflictos siguen pendientes.
+- **Próxima acción:** usuario ejecuta diagnóstico read-only y comparte el reporte. Asistente prepara conciliación conservadora en el mismo repo público, sin cambiar políticas de visibilidad ni crear un segundo repo. No pedir `git init`, `git pull`, `git add`, ni sobrescribir `.meta`/compilador Android.
+
 ### Plantilla para nuevas entradas
 
 ```markdown

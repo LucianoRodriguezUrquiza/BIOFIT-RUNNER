@@ -30,6 +30,12 @@ Con Unity cerrado, el usuario ejecuta **una sola vez** el bloque de descarga/eje
 
 **Precaución:** El bootstrap no sube archivos ni realiza commits, reset, clean, checkout destructivos o force push; tampoco modifica `Main.unity`. Si aparecen diferencias `M`, `D` o `??`, enviarlas a ChatGPT antes del primer pull. No ejecutar de nuevo un bootstrap si ya existe `.git`.
 
+## Primer intento de conexión: reconciliación pendiente
+
+El preflight funcionó: el clon temporal se descargó y **se detuvo antes de modificar** la carpeta local porque `.meta` de dos directorios y `BiofitRunnerAndroidBuild.cs` no eran idénticos. Los `.meta` contienen GUIDs, que deben preservarse; el compilador Android local también podría diferir funcionalmente. **No forzar la actualización ni reemplazar archivos sin evaluar.**
+
+Para resolverlo se publicó `tools/Diagnosticar-DiferenciasRunner.ps1`, que descarga temporalmente las tres versiones remotas en una carpeta fuera de Unity, compara GUIDs y muestra un diff limitado del código; no modifica ni vincula el proyecto. Tras recibir su salida se preparará una reconciliación selectiva que proteja los archivos locales.
+
 ## 4. Uso diario, igual que en DASH
 
 Cuando se publique un cambio en la rama conectada y con Unity cerrado:

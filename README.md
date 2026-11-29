@@ -66,6 +66,8 @@ tests/                                                    <-- controles de repos
 
 **Nota sobre escenas originales:** `Main.unity` de Trash Dash permanece local e ignorada. En el futuro, los cambios a esa escena se aplicarán mediante código propio versionado y un ejecutor automático de migraciones, todavía pendiente de desarrollar. No afirmar que Git modifica directamente esa escena pública.
 
+**Primer intento de vinculación (28/11/2026):** el bootstrap detectó diferencias SOLO en `Assets/BIOFIT-RUNNER.meta`, `Assets/BIOFIT-RUNNER/Editor.meta` y `Assets/BIOFIT-RUNNER/Editor/BiofitRunnerAndroidBuild.cs` y abortó correctamente antes de copiar. **No ejecutar `git pull`, `git init` ni reemplazar esos `.meta`.** Herramienta de comparación no destructiva: [Diagnosticar-DiferenciasRunner.ps1](tools/Diagnosticar-DiferenciasRunner.ps1).
+
 ## Reglas esenciales
 - `main` se modifica solamente tras validación y autorización; no hacer merge automático.
 - Un único proyecto local Runner. No reinstalar, borrar archivos locales, hacer `reset --hard`, `git clean` ni `push --force`.
