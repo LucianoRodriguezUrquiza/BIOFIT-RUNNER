@@ -1,3 +1,5 @@
+> **29/11/2026 — BLE R0.2 diagnóstico Android:** receptor UniBLE, comprobación FW231/BMD7/calibración y alineación temporal por STATUS, AXES/UP al relay aislado, panel runtime opt-in. El control real del gato no se ha conectado. Preparar dependencia local con `tools/Preparar-RunnerBle.ps1` tras pull; compilar y probar ambos sensores. CI nueva y prueba Android/Unity/BLE aún pendientes. Ver [BLE_R02.md](docs/BLE_R02.md). Se conserva APK previa y aceptación Editor R0.1.
+>
 > **ACTUALIZACIÓN 29/11/2026 — RAMA NUEVA DE MOVIMIENTO:** La APK de la etapa anterior ha sido **validada funcionalmente en Android** por el usuario. El nuevo trabajo en `biofit-runner-movimiento` incorpora un detector R0.1 y replay de señales sintéticas, pero **NO está conectado al BLE ni al controlador real de Trash Dash**; por eso el juego original todavía no se detiene por falta de pasos. [Ver especificación completa y límites](MOVIMIENTOS_R01.md). La base funcional anterior no se modifica.
 >
 # BIOFIT RUNNER — Unity 6.3 · Trash Dash 2.0.0 · Android

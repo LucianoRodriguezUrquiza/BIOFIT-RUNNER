@@ -240,6 +240,15 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Pendientes:** confirmar firmware/perfil BMD7 de ambos trackers, recepción BLE y sincronización, enlace con controlador Trash Dash y validación física. No se modifican firmware, escenas, mecánicas ni ramas anteriores.
 - **Próximo paso:** integración BLE y comprobación de sesión, luego enlace de comandos al personaje. No repetir cambio de rama ni exigir nueva APK por esta actualización documental.
 
+## 2026-11-29 — BLE R0.2: receptor Android y diagnóstico bilateral
+
+- **Solicitud:** continuar integración Bluetooth Low Energy y preparar siguiente APK experimental, con actualización PowerShell única.
+- **Base:** `332dda28881eca3bd61c41cfad93a4345da6b138`, rama `biofit-runner-movimiento`.
+- **Implementado:** `BiofitRunnerBleSession.cs`, `BiofitRunnerClockAligner.cs` (port de DASH), `BiofitRunnerBleDiagnostic.cs` (runtime Android, UniBLE, conexión manual y panel diagnóstico); `tools/Preparar-RunnerBle.ps1` prepara manifest local con backup e inventario API; `tests/MovementReplay` amplía replay. Ver `docs/BLE_R02.md`.
+- **Invariantes:** perfil BMD solo consultado; AXSTREAM temporal; no modificar NVS, firmware, umbrales, escenas ni controlador del juego; no merge. Se mantiene repositorio público único.
+- **Pruebas:** replay añade identidad, perfil, FW, sincronía estimada, duplicados y pérdida de frescura. CI del lote pendiente de verificación; no hay nueva ejecución Unity/APK/BLE física. R0.1 anterior aceptado en Editor, APK anterior aceptada Android.
+- **Siguiente:** actualizar, instalar dependencia local, validar Unity/Android y observar sesión y comandos. Inventario local para adaptar TrackManager/CharacterInputController en el lote siguiente. No declarar control corporal integral.
+
 ### Plantilla para nuevas entradas
 
 ```markdown

@@ -172,6 +172,43 @@ internal static class Replay
             "Paquetes BLE truncados se descartan");
     }
 
+
+    private static void BleSessionGatesRealPackets()
+    {
+        var s=new BiofitRunnerBleSession();
+        byte[] profile=System.Text.Encoding.ASCII.GetBytes("P,7,7,5,0");
+        Check(BiofitRunnerBleSession.TryProfile(profile,out int mask,out bool applied)&&mask==7&&applied,"CONFIG perfil BMD7 aplicado");
+        Check(!BiofitRunnerBleSession.TryProfile(System.Text.Encoding.ASCII.GetBytes("P,7,7,5,9"),out mask,out applied),"CONFIG invalido rechazado");
+        Check(!s.Ready(1),"Sin BLE no hay sesion");
+        for(byte foot=1;foot<=2;foot++)
+        {
+            s.SetConnected(foot,true); s.SetProfile(foot,profile); s.SetStreaming(foot,true);
+            var tx=new byte[20]; tx[0]=2;tx[1]=foot;tx[2]=3;tx[18]=231;
+            Check(s.ObserveTransport(foot,tx),"FW231 pagina transporte pie "+foot);
+            for(int i=0;i<8;i++)
+            {
+                var b=new byte[20]; b[0]=2;b[1]=foot;b[2]=0x2c;
+                byte[] ms=BitConverter.GetBytes((uint)(1000+i*100));
+                Array.Copy(ms,0,b,6,4);
+                double t=2+i*.1;
+                s.ObserveStatus(foot,b,t,t);
+            }
+            var ax=new byte[20];ax[0]=2;ax[1]=foot;ax[2]=1;
+            Array.Copy(BitConverter.GetBytes((uint)1700),0,ax,4,4);
+            Check(s.ObserveAxes(foot,ax,2.71,2.71,out double aligned)&&Math.Abs(aligned-2.7)<.001,"AXES alineado pie "+foot);
+            Check(!s.ObserveAxes(foot,ax,2.72,2.72,out aligned),"AXES duplicado pie "+foot);
+            var wrong=(byte[])ax.Clone();wrong[1]=(byte)(3-foot);wrong[2]=2;
+            Check(!s.ObserveAxes(foot,wrong,2.72,2.72,out aligned),"Identidad cruzada rechazada");
+        }
+        Check(s.Ready(2.72),"Sesion bilateral con perfiles, calibracion, FW y relojes");
+        s.SetProfile(2,System.Text.Encoding.ASCII.GetBytes("P,15,15,5,0"));
+        Check(!s.Ready(2.72),"Perfil incorrecto bloquea");
+        s.SetProfile(2,profile);
+        Check(!s.Ready(3.5),"AXES obsoleto bloquea");
+        s.SetConnected(1,false);
+        Check(!s.Ready(2.72),"Desconexion invalida");
+    }
+
     public static int Main()
     {
         try
@@ -183,6 +220,7 @@ internal static class Replay
             StepsAdvanceAtConstantCommand();
             FailClosedAndNoCrossTalk();
             DecodeActualFirmwarePackets();
+            BleSessionGatesRealPackets();
             Console.WriteLine("BIOFIT RUNNER motion replay OK: "+passed+" assertions");
             return 0;
         }
