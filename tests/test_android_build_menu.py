@@ -69,7 +69,8 @@ class AndroidBuildMenuContracts(unittest.TestCase):
     def test_documented_git_workflow_and_build(self):
         guide=(ROOT/"docs/BOTON_COMPILAR_ANDROID.md").read_text(encoding="utf-8")
         self.assertIn("C:\\Users\\Capo\\Documents\\BIOFIT-RUNNER-UNITY",guide)
-        self.assertIn("Invoke-WebRequest",guide)
+        self.assertIn("git pull --ff-only",guide)
+        self.assertNotIn("Invoke-WebRequest",guide)
         self.assertIn("No sobreescribir la instalación local",guide)
         self.assertIn("1. Abrir Main (luego Play)",guide)
         self.assertIn("2. Compilar APK Android (fecha y hora)",guide)
