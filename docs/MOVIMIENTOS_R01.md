@@ -1,3 +1,5 @@
+> **Vigente desde BLE R0.2:** el receptor Android de diagnóstico ya existe y conecta el protocolo con un relay aislado; aún no hay conexión física validada ni control del personaje. Ver [BLE_R02.md](BLE_R02.md). Las descripciones de ausencia de BLE de esta especificación R0.1 son históricas.
+>
 # BIOFIT RUNNER — Movimiento corporal R0.1 (experimental, NO conectado a BLE)
 
 **Fecha: 29/11/2026 · Rama: `biofit-runner-movimiento`.**

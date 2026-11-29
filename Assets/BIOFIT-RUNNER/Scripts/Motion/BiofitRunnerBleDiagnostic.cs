@@ -36,7 +36,7 @@ namespace Biofit.Runner.Motion
         private BiofitRunnerMotionRelay relay;
         private BiofitRunnerInputBridge bridge;
         private CancellationTokenSource connectCancel;
-        private bool busy, open, connected, destroying;
+        private bool busy, open, connected, destroying, paused;
         private int generation, queued, overflow;
         private double timeBase;
         private string status="Sin conectar", lastAction="—";
@@ -156,6 +156,8 @@ namespace Biofit.Runner.Motion
                     if(!await adapter.RequestPermissionAsync(permission.Token)) throw new InvalidOperationException("Permitir dispositivos cercanos");
                     if(!await adapter.IsAvailableAsync(permission.Token)) throw new InvalidOperationException("Activar Bluetooth");
                 }
+                // Android permission dialogs can briefly pause Unity before GATT exists.
+                if(paused) throw new InvalidOperationException("Volver a la aplicacion y reintentar");
                 await ConnectOne(adapter,links[0],left.Trim(),epoch,token);
                 await ConnectOne(adapter,links[1],right.Trim(),epoch,token);
                 token.ThrowIfCancellationRequested();
@@ -254,52 +256,67 @@ namespace Biofit.Runner.Motion
             bool current=connected && session.Ready(now);
             if(current!=relay.ValidatedSession) relay.SetValidatedMotionSession(current);
         }
-        private void OnApplicationPause(bool paused) { if(paused && (busy||connected)) Disconnect(); }
+        private void OnApplicationPause(bool value)
+        {
+            paused=value;
+            // Do not cancel the permission dialog itself; no GATT is open then.
+            if(value && (connected||links[0].Device!=null||links[1].Device!=null)) Disconnect();
+        }
         private void OnDestroy()
         {
             destroying=true;
             if(bridge!=null) bridge.ActionDispatched-=OnAction;
             if(busy||connected) Disconnect();
         }
+        private GUIStyle labelStyle, buttonStyle, fieldStyle;
+        private void InitStyles()
+        {
+            if(labelStyle!=null) return;
+            labelStyle=new GUIStyle(GUI.skin.label){fontSize=24,wordWrap=true};
+            buttonStyle=new GUIStyle(GUI.skin.button){fontSize=24};
+            fieldStyle=new GUIStyle(GUI.skin.textField){fontSize=24};
+        }
+        private void Label(string text) { GUILayout.Label(text,labelStyle); }
         private void ShowFoot(byte id,double now)
         {
             var f=session.Get(id); var a=f.LastAxes;
-            GUILayout.Label((id==1?"IZQUIERDO":"DERECHO")+" | "+(f.Connected?"GATT OK":"—")+" | FW "+(f.Firmware==0?"?":f.Firmware.ToString()));
-            GUILayout.Label("BMD "+(f.Profile<0?"?":f.Profile.ToString())+" | CAL/EJES "+(f.StatusCurrent(now)&&f.CalibrationOk?"OK":"NO")+" | reloj "+session.RecentClockSamples(id)+"/8");
-            GUILayout.Label("STATUS "+f.StatusCount+" | AXES "+f.AxesCount+" | UP "+f.UpCount+" | descartes "+f.Rejected);
-            GUILayout.Label(string.Format("X {0:F2}g   Y {1:F2}g   Z {2:F2}g",a.ForwardG,a.LeftG,a.UpG));
+            Label((id==1?"IZQUIERDO":"DERECHO")+" | "+(f.Connected?"GATT OK":"—")+" | FW "+(f.Firmware==0?"?":f.Firmware.ToString()));
+            Label("BMD "+(f.Profile<0?"?":f.Profile.ToString())+" | CAL/EJES "+(f.StatusCurrent(now)&&f.CalibrationOk?"OK":"NO")+" | reloj "+session.RecentClockSamples(id)+"/8");
+            Label("STATUS "+f.StatusCount+" | AXES "+f.AxesCount+" | UP "+f.UpCount+" | descartes "+f.Rejected);
+            Label(string.Format("X {0:F2}g   Y {1:F2}g   Z {2:F2}g",a.ForwardG,a.LeftG,a.UpG));
         }
         private Vector2 scroll;
         private void OnGUI()
         {
             if(Application.isEditor) return;
+            InitStyles();
             Rect safe=Screen.safeArea; float scale=Mathf.Max(0.5f,safe.width/720f);
             Matrix4x4 previous=GUI.matrix;
             GUI.matrix=Matrix4x4.TRS(new Vector3(safe.x,Screen.height-safe.yMax,0),Quaternion.identity,new Vector3(scale,scale,1));
             float h=safe.height/scale;
             if(!open)
             {
-                if(GUI.Button(new Rect(12,12,180,62),"BIOFIT BLE")) open=true;
+                if(GUI.Button(new Rect(12,12,208,68),"BIOFIT BLE",buttonStyle)) open=true;
             }
             else
             {
                 GUILayout.BeginArea(new Rect(12,12,696,Mathf.Max(100,h-24)),GUI.skin.box);
                 scroll=GUILayout.BeginScrollView(scroll);
-                GUILayout.Label("BIOFIT RUNNER | BLE R0.2 — DIAGNOSTICO");
-                GUILayout.Label("Probar desde el menu, no durante una partida. No controla al gato.");
-                GUILayout.Label(status);
+                Label("BIOFIT RUNNER | BLE R0.2 — DIAGNOSTICO");
+                Label("Probar desde el menu, no durante una partida. No controla al gato.");
+                Label(status);
                 GUI.enabled=!busy&&!connected;
-                GUILayout.Label("MAC izquierda"); left=GUILayout.TextField(left);
-                GUILayout.Label("MAC derecha"); right=GUILayout.TextField(right);
-                if(GUILayout.Button("CONECTAR DOS TOBILLOS",GUILayout.Height(66))) Connect();
+                Label("MAC izquierda"); left=GUILayout.TextField(left,fieldStyle,GUILayout.Height(50));
+                Label("MAC derecha"); right=GUILayout.TextField(right,fieldStyle,GUILayout.Height(50));
+                if(GUILayout.Button("CONECTAR DOS TOBILLOS",buttonStyle,GUILayout.Height(66))) Connect();
                 GUI.enabled=busy||connected;
-                if(GUILayout.Button("DESCONECTAR / CANCELAR",GUILayout.Height(58))) Disconnect();
+                if(GUILayout.Button("DESCONECTAR / CANCELAR",buttonStyle,GUILayout.Height(58))) Disconnect();
                 GUI.enabled=true;
                 double now=Time.realtimeSinceStartupAsDouble;
                 ShowFoot(1,now); ShowFoot(2,now);
-                GUILayout.Label(relay.ValidatedSession?"SESION R0.1 HABILITADA (solo comandos de diagnostico)":"SESION BLOQUEADA: requiere FW231/BMD7/ejes/relojes/AXES en ambos");
-                GUILayout.Label("Ultimo comando: "+lastAction+" | total "+actions);
-                if(GUILayout.Button("CERRAR PANEL",GUILayout.Height(58))) open=false;
+                Label(relay.ValidatedSession?"SESION R0.1 HABILITADA (solo comandos de diagnostico)":"SESION BLOQUEADA: requiere FW231/BMD7/ejes/relojes/AXES en ambos");
+                Label("Ultimo comando: "+lastAction+" | total "+actions);
+                if(GUILayout.Button("CERRAR PANEL",buttonStyle,GUILayout.Height(58))) open=false;
                 GUILayout.EndScrollView(); GUILayout.EndArea();
             }
             GUI.matrix=previous;

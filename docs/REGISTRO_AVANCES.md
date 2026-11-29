@@ -246,8 +246,14 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Base:** `332dda28881eca3bd61c41cfad93a4345da6b138`, rama `biofit-runner-movimiento`.
 - **Implementado:** `BiofitRunnerBleSession.cs`, `BiofitRunnerClockAligner.cs` (port de DASH), `BiofitRunnerBleDiagnostic.cs` (runtime Android, UniBLE, conexión manual y panel diagnóstico); `tools/Preparar-RunnerBle.ps1` prepara manifest local con backup e inventario API; `tests/MovementReplay` amplía replay. Ver `docs/BLE_R02.md`.
 - **Invariantes:** perfil BMD solo consultado; AXSTREAM temporal; no modificar NVS, firmware, umbrales, escenas ni controlador del juego; no merge. Se mantiene repositorio público único.
-- **Pruebas:** replay añade identidad, perfil, FW, sincronía estimada, duplicados y pérdida de frescura. CI del lote pendiente de verificación; no hay nueva ejecución Unity/APK/BLE física. R0.1 anterior aceptado en Editor, APK anterior aceptada Android.
+- **Pruebas:** replay añade identidad, perfil, FW, sincronía estimada, duplicados y pérdida de frescura. CI del commit de implementación `21fa74913d66c9ca7dd7a79b5994e2d683ad3c67`: [run 46293851252](https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER/actions/runs/46293851252) aprobada con **52 tests Python, 40 aserciones C#** y comprobación RCA, verificados en log del job 141443263061. Ajuste posterior de interfaz y preparación local: pendiente de CI al publicar. Unity/Android/BLE real siguen sin probar. R0.1 anterior aceptado en Editor, APK anterior aceptada Android.
 - **Siguiente:** actualizar, instalar dependencia local, validar Unity/Android y observar sesión y comandos. Inventario local para adaptar TrackManager/CharacterInputController en el lote siguiente. No declarar control corporal integral.
+
+## 2026-11-29 — R0.2: ajustes preventivos de panel Android y preparación local
+
+- Se mejora tamaño de texto/controles para pantalla vertical y se evita cancelar la solicitud de permiso Android por una pausa sin GATT activo. Si la app continúa pausada al resolver permisos, no abre GATT. La pausa con enlace cancela/invalida.
+- Preparador PowerShell usa reemplazo con backup explícito e incluye declaraciones C# sin modificador de acceso en inventario local; no altera fuentes ni escenas originales.
+- CI del commit de implementación aprobada (52 Python/40 C#); nueva CI pendiente. Estos ajustes de UI/PowerShell no están cubiertos por replay ni probados en Windows/Android. No se modifica el motor, firmware, perfil o control original.
 
 ### Plantilla para nuevas entradas
 

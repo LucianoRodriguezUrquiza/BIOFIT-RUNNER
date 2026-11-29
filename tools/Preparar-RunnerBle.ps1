@@ -23,7 +23,7 @@ if ($null -eq $existing) {
     if ($checked.dependencies.PSObject.Properties[$name].Value -ne $version) { throw 'Verificacion JSON fallida.' }
     $temp = $manifest + '.biofit.tmp'
     [IO.File]::WriteAllText($temp,$updated + [Environment]::NewLine,(New-Object System.Text.UTF8Encoding($false)))
-    [IO.File]::Replace($temp,$manifest,$null)
+    [IO.File]::Replace($temp,$manifest,($backup + '.replace.bak'))
     Write-Host "UniBLE agregado. Backup: $backup"
 } else { Write-Host 'UniBLE ya configurado; sin cambios.' }
 # Read-only inspection of the local original controller. Never upload its source to Git.
@@ -34,7 +34,7 @@ if (Test-Path -LiteralPath $asset) {
       Where-Object { $_.Name -in @('TrackManager.cs','CharacterInputController.cs','CharacterController.cs','GameState.cs') }
     foreach ($file in $files) {
         Write-Host ('--- ' + $file.FullName.Substring($root.Length+1) + ' ---')
-        Select-String -LiteralPath $file.FullName -Pattern '^\s*(public|private|protected|internal)\s+.*(speed|lane|jump|slide|start|stop|move|input|run|pause|distance|update|track|character)' |
+        Select-String -LiteralPath $file.FullName -Pattern '^\s*(?:(?:public|private|protected|internal|static|virtual|override|async|readonly)\s+)*(?:[\w.<>,\[\]?]+\s+)+\w*(speed|lane|jump|slide|start|stop|move|input|run|pause|distance|update|track|character)\w*\s*(?:\(|[=;{])' |
           ForEach-Object { Write-Host ("{0}: {1}" -f $_.LineNumber,$_.Line.Trim()) }
     }
 } else { Write-Host 'No se encontro la ruta de assets original; sin modificaciones.' }

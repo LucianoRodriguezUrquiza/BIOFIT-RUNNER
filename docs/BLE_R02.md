@@ -22,4 +22,6 @@ Se portó el estimador de reloj de DASH (ventana 32 s, 8 STATUS recientes, offse
 
 **Límite:** el componente se crea en runtime Android con su propio bridge y relay (sin UnityEvents conectados a TrackManager); los comandos son solo diagnóstico. El gato sigue con control original. No se supone la API de Trash Dash 2.0.0 local. La inspección de declaraciones PowerShell es solo un primer inventario para el siguiente lote; enviar su salida por chat, no publicar código original. No se ha probado APK nueva, permisos reales, GATT ni placas en este lote. CI compila el protocolo/sesión y replay sintético .NET, no Unity/UniBLE Android.
 
+CI del commit de implementación `21fa74913d66c9ca7dd7a79b5994e2d683ad3c67`: [run 46293851252](https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER/actions/runs/46293851252) aprobada con **52 tests Python, 40 aserciones C#** y comprobación RCA, verificados en log del job 141443263061. Ajuste posterior de interfaz y preparación local: pendiente de CI al publicar. Unity/Android/BLE real siguen sin probar.
+
 Fuentes: BIOFIT DASH/main Assets/BIOFIT/Scripts/BiofitBLEMonitor.cs, BiofitBmdProtocol.cs, BiofitClockAligner.cs, BiofitTrackerReadiness.cs, BiofitEventGate.cs; firmware candidato FW231 58372c5927c75792395a68606ff9f40fd061fc5b; MOVIMIENTOS_R01.md. No se modifica DASH ni firmware.

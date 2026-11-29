@@ -1,3 +1,5 @@
+> **Vigente desde BLE R0.2:** el receptor Android de diagnóstico ya existe y conecta el protocolo con un relay aislado; aún no hay conexión física validada ni control del personaje. Ver [BLE_R02.md](BLE_R02.md). Las descripciones de ausencia de BLE de esta especificación R0.1 son históricas.
+>
 > **ACTUALIZACIÓN 29/11/2026 — RAMA NUEVA DE MOVIMIENTO:** La APK de la etapa anterior ha sido **validada funcionalmente en Android** por el usuario. El nuevo trabajo en `biofit-runner-movimiento` incorpora un detector R0.1 y replay de señales sintéticas, pero **NO está conectado al BLE ni al controlador real de Trash Dash**; por eso el juego original todavía no se detiene por falta de pasos. [Ver especificación completa y límites](MOVIMIENTOS_R01.md). La base funcional anterior no se modifica.
 >
 # BIOFIT RUNNER — Relevo operativo vigente
