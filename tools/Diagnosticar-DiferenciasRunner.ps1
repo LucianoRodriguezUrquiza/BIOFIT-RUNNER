@@ -131,8 +131,9 @@ finally {
         Write-Host "Diferencias adicionales en metadatos (lineas, sin GUID):"
         $linesL=@($normLocal -split [string][char]10)
         $linesR=@($normRemote -split [string][char]10)
-        $extra = @(Compare-Object -ReferenceObject $linesR -DifferenceObject $linesL -PassThru)
-        $extra | Select-Object -First 30 | ForEach-Object { Write-Host ("  " + $_) }
+        $extra = @(Compare-Object -ReferenceObject $linesR -DifferenceObject $linesL)
+        $extra | Select-Object -First 30 | ForEach-Object { Write-Host ("  " + $_.SideIndicator + " " + $_.InputObject) }
+        Write-Host "  <= solo GitHub, => solo local"
         if ($extra.Count -gt 30) { Write-Host "  Comparacion truncada." }
       }
     } else {
