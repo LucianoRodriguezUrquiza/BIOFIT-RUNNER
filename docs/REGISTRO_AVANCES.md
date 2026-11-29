@@ -261,6 +261,12 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Incidencia:** captura del usuario muestra Manifest merger failed: uses-sdk:minSdkVersion 25 cannot be smaller than version 29 declared in library [:UniBlePlugin]. Se confirmó en el código del compilador propio que no establece minSdk. Solución indicada: Edit > Project Settings > Player > Android > Other Settings > Identification > Minimum API Level = Android 10/API 29 (o superior). Mantener Target API y no forzar tools:overrideLibrary. ProjectSettings local permanece ignorado. Compatibilidad mínima nueva: Android 10.
 - **Estado:** primer build R0.2 falló; no se ha confirmado APK válida ni BLE físico. CI de host anterior no cubre Gradle, Unity o Android. No cambiar firmware, código, escenas ni ramas anteriores. Recompilar con botón habitual después de cambiar el ajuste local; verificar resultado antes de dar por solucionado. Este registro solo modifica documentación, sin nuevas pruebas de código.
 
+## 2026-11-29 — BLE R0.2: compilación Android exitosa tras incidencia minSdk
+
+- **Evidencia:** el usuario informa que la APK se acaba de compilar correctamente tras la indicación de cambiar Minimum API Level de 25 a 29. Se registra compilación exitosa por reporte del usuario; no se dispone de log de build final, hash de APK ni comprobación independiente del ajuste local.
+- **Alcance:** no constituye validación de instalación, ejecución en Android, GATT, FW231/BMD7, señales físicas ni control del gato. R0.2 es diagnóstico; el relay aislado emite comandos sin conectar al controlador de Trash Dash.
+- **Siguiente:** instalar APK, abrir BIOFIT BLE en el menú, conectar ambos tobillos y comprobar FW, perfil, calibración, reloj, STATUS/AXES/UP y comandos; aportar capturas. No cambiar firmware automáticamente. La APK anterior y ramas previas quedan intactas. Registro documental, sin cambios de código ni nuevas pruebas CI.
+
 ### Plantilla para nuevas entradas
 
 ```markdown

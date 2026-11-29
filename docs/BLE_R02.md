@@ -30,3 +30,6 @@ Fuentes: BIOFIT DASH/main Assets/BIOFIT/Scripts/BiofitBLEMonitor.cs, BiofitBmdPr
 ## Incidencia de compilación local — 29/11/2026
 
 UniBlePlugin declara minSdk 29; el primer intento de APK del usuario falló por minSdk 25. Antes de compilar, configurar Edit > Project Settings > Player > Android > Other Settings > Identification > Minimum API Level = Android 10/API 29 o superior. Conservar Target API Level. No usar overrideLibrary ni alterar el manifest de UniBLE. La APK R0.2 queda pendiente hasta confirmar nueva compilación. La APK anterior permanece conservada.
+
+
+**Resultado posterior:** el usuario confirmó compilación exitosa de la APK R0.2 el 29/11/2026 después de la indicación de corregir minSdk. Pendientes instalación y ensayo físico. No confundir éxito de build con validación del receptor o control del gato.
