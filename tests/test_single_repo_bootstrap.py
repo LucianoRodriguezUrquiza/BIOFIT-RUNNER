@@ -45,9 +45,9 @@ class SinglePublicRepoBootstrapContracts(unittest.TestCase):
     def test_public_repo_plan_documented(self):
         doc=(ROOT/"docs/FLUJO_UNICO_PUBLICO.md").read_text(encoding="utf-8")
         for term in (
-            'BIOFIT-RUNNER', 'público', 'uno', 'git pull --ff-only',
+            'BIOFIT-RUNNER', 'público', 'un solo repositorio', 'git pull --ff-only',
             'Main.unity', 'PowerShell', 'GitHub',
-            'no se suben', 'git status', 'Unity',
+            'excluye los originales', 'git status', 'Unity',
         ):
             self.assertIn(term,doc)
         readme=(ROOT/"README.md").read_text(encoding="utf-8")
