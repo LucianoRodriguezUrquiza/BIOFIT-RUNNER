@@ -1,35 +1,37 @@
 # BIOFIT RUNNER — Relevo operativo vigente
 
-**Actualización: 28/11/2026.** Este documento es el punto de entrada en nuevas conversaciones sobre RUNNER. Leer primero [README](../README.md), [Método de trabajo](METODO_DE_TRABAJO.md) y después los archivos específicos del cambio. Las notas históricas no reemplazan el estado actual. Verificar en GitHub los HEAD y ramas reales antes de actuar.
+**ESTADO ACTUAL 28/11/2026.** Primero leer [INICIO_NUEVA_CONVERSACION.md](INICIO_NUEVA_CONVERSACION.md): es el contexto maestro con todo el historial de decisiones y evidencias. Las secciones siguientes, desde **HISTORIAL**, describen etapas anteriores y no reemplazan esta actualización.
 
-## Estado VIGENTE al 28/11/2026 — consultar antes de notas históricas
+## Lo último confirmado
 
-**Bloqueo Unity Safe Mode detectado y corregido en GitHub (pendiente de prueba local):** error de compilación CS0103 en `BiofitRunnerAndroidBuild.cs` por omitir `using UnityEditor.AddressableAssets;`, namespace donde se declara `AddressableAssetSettingsDefaultObject`. Se añade solo ese import, sin tocar Main, GUIDs ni firmware; el usuario debe cerrar Unity, ejecutar `git pull --ff-only`, abrir y comprobar que no hay errores rojos y puede usar Play. Warning CS0414 es inocuo. Ver RCA del 28/11/2026.
+- El usuario exige **un solo repositorio público** `BIOFIT-RUNNER` y **un único proyecto Unity local** `C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY`.
+- Bootstrap Git y primer `git pull --ff-only` **completados y demostrados** en PowerShell: rama `feat/trash-dash-bootstrap`, `working tree clean`, sin duplicar proyecto ni publicar recursos originales.
+- Unity 6000.3.28f1 dejó de abrir en Safe Mode tras corregir `CS0103` de Addressables con `using UnityEditor.AddressableAssets;`. Usuario mostró Unity sin errores rojos, solo warnings amarillos URP y sprite.
+- Trash Dash 2.0.0 está importado localmente, escena Main en `Assets/UnityTechnologies/Endless Runner/Scenes/Main.unity` y Shop a su lado; APK previa jugable después de construir Addressables manualmente.
+- Mejoras de interfaz vertical y tutorial UI-R0.3/0.4/0.5 aplicadas en Main local. Main no está versionada en repo público. No ejecutar ni revertir sus parches históricos.
+- **Cambio de esta entrega**: menú `BIOFIT RUNNER` reducido a **`1. Abrir Main (luego Play)`** y **`2. Compilar APK Android (fecha y hora)`**. El código del tutorial sigue presente sin atributos MenuItem. Tests estructurales publicados; la ejecución de la nueva opción en Unity local todavía no fue validada.
+- No se ha integrado BLE, QMI8658 ni locomoción STEP/WALK/RUN a Runner; no existe todavía motor general de migración automática de escenas.
 
+## Próximo paso inmediato
 
-**CONFIRMADO por salida PowerShell del usuario, 28/11/2026:** `VINCULACION COMPLETADA`, `origin=https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER.git`, rama `feat/trash-dash-bootstrap`, HEAD `53281c6c29ef10411bc18935c3bf6cf99e20cee1`; 36 archivos propios faltantes copiados y `git status --short` sin entradas en la salida. `Main.unity`, recursos Trash Dash y GUID locales conservados. `BiofitRunnerAndroidBuild.cs` actualizado con construcción de Addressables; backup local en `Backups/BIOFIT-RUNNER/Scripts/BiofitRunnerAndroidBuild_before_git_20261128_213340_422.cs`. No se subió nada al repo y no se creó otro. **Próximo paso:** realizar un `git pull --ff-only` de documentación con Unity cerrado, revisar `git status`, abrir Unity y comprobar ausencia de errores y funcionalidad de Main/Shop; NO atribuir aún nueva APK Android ni compilación verificada. El editor de migraciones automáticas de escenas originales sigue pendiente.
+Asistente facilita comando simple. Usuario guarda y cierra Unity y ejecuta:
 
+```powershell
+cd "C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY"
+git pull --ff-only
+git status
+git log -1 --oneline
+```
 
-**Estado después del diagnóstico (aún pendiente primer enlace Git local):** los dos `.meta` locales con GUID distintos están preservados y excluidos del tracking remoto en la rama de trabajo. El C# Android local es igual al remoto excepto compilación Addressables; el script de vinculación actualizado admite estrictamente esa versión local, la respalda y la sustituye por la publicada con Addressables. Los recursos originales y `Main.unity` no se modifican. Ejecutar únicamente el nuevo comando de bootstrap SHA fijado cuando se entregue. No declarar primer pull aprobado hasta recibir Git status/HEAD.
+Abrir Unity → `BIOFIT RUNNER > 1. Abrir Main (luego Play)` → **Play**. Confirmar dos opciones exactas, que aparece el gato/menú y que no hay errores rojos. No recompilar APK solo por este cambio. Si falla, preservar la escena y registrar Console.
 
+**Rama main no se toca;** trabajo en `feat/trash-dash-bootstrap`. Todo cambio futuro debe actualizar este relevo, la bitácora RCA y el contexto maestro.
 
-**IMPORTANTE — primera conexión Git pendiente.** El usuario ejecutó `Vincular-Runner-Existente.ps1`, descarga temporal exitosa y preflight abortado al detectar 3 discrepancias locales: `Assets/BIOFIT-RUNNER.meta`, `Assets/BIOFIT-RUNNER/Editor.meta` y `Assets/BIOFIT-RUNNER/Editor/BiofitRunnerAndroidBuild.cs`. No se sobrescribió ni conectó Git al proyecto. Los `.meta` incluyen GUIDs Unity: **no reemplazarlos sin comprobarlos**. El script Android local puede contener cambios validados y tampoco debe sobrescribirse. Se publicó `tools/Diagnosticar-DiferenciasRunner.ps1`: comparación local/GitHub de solo lectura para identificar GUIDs y diff del `.cs`. Tras recibir salida, resolver específicamente y luego repetir bootstrap seguro. No ejecutar `git pull` todavía.
+---
 
+# HISTORIAL (NO ES EL ESTADO VIGENTE)
 
-**DECISIÓN DEFINITIVA: repositorio único y PÚBLICO** — El usuario prohíbe crear otro repositorio o convertirlo a privado. El flujo elegido es idéntico al de BIOFIT DASH: asistente publica código propio y documentación en BIOFIT-RUNNER, usuario usa `git pull --ff-only` con Unity cerrado, abre Unity y valida. **No** subir escenas ni recursos originales de Trash Dash al repositorio; se mantienen solo localmente. El diagnóstico real confirma que no existe `.git` en la carpeta Unity. Preparado `tools/Vincular-Runner-Existente.ps1`, que clona temporalmente la rama `feat/trash-dash-bootstrap`, verifica colisiones por hash, copia solo archivos faltantes y traslada metadata Git sin reemplazar recursos locales; ver [FLUJO_UNICO_PUBLICO.md](FLUJO_UNICO_PUBLICO.md). Pendiente: ejecutar bootstrap y verificar `git status` real. El viejo flujo privado y `Preparar-GitUnity.ps1` quedan OBSOLETOS. Migraciones automáticas de escenas sin botones temporales siguen pendientes de implementar/validar.
-
-**NUEVO UI-R0.5 (código publicado, aún no instalado):** el usuario ya aplicó UI-R0.4 (menú 5) y aportó captura en Unity Editor mostrando pantalla de tutorial sin franjas oscuras y texto nuevo legible. La flecha triangular animada que queda sobre RUN! resulta redundante. Nueva opción `BIOFIT RUNNER > 6. Ocultar flecha pre-tutorial (backup previo)` que desactiva solamente la imagen y su animador bajo `TutorialOverlay/TutorialText/Image`, con backup de Main. Actualizar solo `.cs` por PowerShell verificando hash previo y probar en Unity. Ver [TUTORIAL_UI_R05.md](TUTORIAL_UI_R05.md). UI-R0.4 validado visualmente en Editor; UI-R0.5/Android posteriores no validados.
-
-- Proyecto Unity local único: `C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY`, Unity 6000.3.28f1, Trash Dash 2.0.0. La carpeta no se ha verificado como clon del repo público; **no usar git pull en esa carpeta sin inspección**.
-- APK original jugable en Android después de reconstruir Addressables (personaje, pista y obstáculos aparecen).
-- UI previamente ajustada en Editor por el usuario: Loadout Match=0; LEADERBOARD Width=200, font26; GAME OVER Width=600, font80.
-- Tutorial original: banda oscura intencional y mensaje superpuesto. Con parche `BiofitRunnerTutorialUiPatch.cs`, el usuario ejecutó PowerShell (salida 'parche instalado correctamente'), el diagnóstico de Unity confirmó fuente64, posición (0,-519.50), tamaño (698.80,141), alpha 0.63/0.87; tras aplicar menú 4, captura muestra mensaje completo, centrado y separado de RUN! y banda suavizada. **Validado visualmente en Editor; no se confirmó corrida completa posterior ni APK con nuevo parche**.
-- Script de sincronización selectiva `tools/Actualizar-BiofitRunner.ps1` publicado para minimizar tareas futuras, pero no instalado ni ejecutado todavía en Windows; falta validación real.
-- **Prioridad operativa autorizada:** ChatGPT investiga, implementa en GitHub, corre pruebas y documenta; ofrece un único comando PowerShell con hashes/backup, y el usuario únicamente ejecuta/localmente y comprueba Unity/Android. El asistente no tiene acceso directo a ejecutar PowerShell en la computadora.
-- Método y comando de rutina: [FLUJO_AUTOMATIZADO.md](FLUJO_AUTOMATIZADO.md); parche de tutorial: [TUTORIAL_UI_R03.md](TUTORIAL_UI_R03.md).
-- Rama de trabajo activa `feat/trash-dash-bootstrap`; main permanece estable sin merge por defecto. No publicar assets originales de Unity Asset Store ni tocar DASH/firmware.
-
-Las secciones que siguen incluyen planificación y fotografías de estado históricas de etapas anteriores. **Cuando contradigan este bloque, prevalece este estado vigente.**
+A continuación se conserva el relevo de las fases iniciales. Algunas frases antiguas sobre Git no vinculado, repositorios privados o instalar scripts individuales describen dificultades **ya superadas** y **NO deben ejecutarse** ahora.
 
 ## 1. Decisión del usuario y propósito
 - Juego elegido: **Trash Dash**, como base para un Endless Runner 3D Android con tres carriles, obstáculos, monedas, saltos y deslizamientos.

@@ -11,10 +11,10 @@
 - Distinguir comandos del juego, candidatos del clasificador y gestos físicos realmente comprobados. Cambiar parámetros de detección solo por evidencia y autorización expresa.
 
 ### DIPL — Desarrollo incremental en proyecto local único
-- Runner tiene **su propia carpeta local** `C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY`, independiente de DASH; su repositorio público es BIOFIT-RUNNER pero la carpeta local **no fue verificada como clon de ese repo**. No asumir que `git pull` es seguro allí.
+- Runner tiene **una carpeta local única ya vinculada a Git**, `C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY`, independiente de DASH; el usuario verificó `git pull --ff-only`, `working tree clean` y remoto correcto.
 - No reinstalar paquetes ni sobrescribir archivos locales para cada avance. No multiplicar ZIP ni reimportar recursos sin necesidad.
 - Cerrar Unity antes de actualizar archivos mediante Git. Antes de tocar código: verificar `git status`, rama, HEAD y diferencias.
-- Preferir el sincronizador selectivo documentado en [FLUJO_AUTOMATIZADO.md](FLUJO_AUTOMATIZADO.md) cuando la carpeta local no sea un clon verificado; usar `git fetch` y `git pull --ff-only` SOLO tras comprobar remote/branch/status de un clon auténtico. Evitar `git add .` indiscriminado, `reset --hard`, `clean -fd`, sobrescrituras o `push --force`.
+- Usar **`git pull --ff-only`** como única actualización ordinaria; ya se verificó el enlace a GitHub. Los sincronizadores selectivos anteriores quedaron históricos. Evitar `git add .` indiscriminado, `reset --hard`, `clean -fd`, sobrescrituras o `push --force`.
 - Una rama por lote funcional y commits acotados. Conservar `main` estable; fusionar solo tras validación y autorización. Ante conflicto o archivos locales no versionados, detenerse y preservar.
 - **Automatización máxima por defecto:** el asistente realiza investigación, código, tests, commits y RCA; prepara un solo comando PowerShell reproducible por lote con respaldo y comprobación de hashes. El usuario no edita archivos Unity manualmente salvo necesidad técnica o prueba específica. El asistente **no puede ejecutar PowerShell directamente en la PC**; el usuario ejecuta el comando que se le da y verifica el resultado en Unity/Android.
 
@@ -53,14 +53,14 @@
 
 ## Comprobaciones automáticas
 
-DASH usa `.github/workflows/` y `tests/` con varias comprobaciones. Runner adoptará una CI propia **cuando exista código**: validación de archivos Unity (`Assets`, `Packages`, `ProjectSettings`), pruebas del adaptador de entrada, regresión de acciones, lint/estructura según dependencias efectivas. Un CI de scripts NO acredita una APK ni funcionamiento BLE.
+DASH usa `.github/workflows/` y `tests/` con varias comprobaciones. Runner ya dispone de CI estructural propia (`runner-preflight.yml`) y pruebas Python sobre el código: validación de archivos Unity (`Assets`, `Packages`, `ProjectSettings`), pruebas del adaptador de entrada, regresión de acciones, lint/estructura según dependencias efectivas. Un CI de scripts NO acredita una APK ni funcionamiento BLE.
 
 ## Estado real y límites actuales — 28/11/2026
 
 Trash Dash 2.0.0 está importado y probado en Unity Editor y **una APK original jugable en Android**. Se aplicó y observó visualmente el parche de tutorial en Editor; falta repetir la secuencia completa y generar/probar la APK con esa nueva UI. El receptor BLE y STEP/WALK/RUN no están integrados ni validados en RUNNER. El código propio se publica en GitHub; los recursos Asset Store permanecen locales.
 
-**Procedimiento obligatorio detallado:** [Flujo de trabajo automatizado](FLUJO_AUTOMATIZADO.md). El sincronizador de PowerShell está publicado pero aún no se probó en el equipo del usuario. No confundir tests CI con Unity ni GitHub con los archivos instalados.
+**Procedimiento vigente:** [FLUJO_UNICO_PUBLICO.md](FLUJO_UNICO_PUBLICO.md). El primer `git pull` sí fue probado en la PC; los antiguos sincronizadores ya no se usan. No confundir tests CI con Unity/Android.
 
-## Evolución acordada del flujo Git (28/11/2026)
+## Flujo vigente — repo público único ya vinculado
 
-Objetivo: sustituir los menús de parche por edición directa de escenas y scripts mediante Git, como en BIOFIT DASH. No suponer que el proyecto Unity local sea clon del repo público: hacer primero diagnóstico de solo lectura, crear después repositorio privado separado si corresponde, preservar archivos y revisión de licencia. Ver [GIT_UNITY_PRIVADO.md](GIT_UNITY_PRIVADO.md). GitHub Connector debe contar con autorización para leer/escribir el futuro repo privado. Una vez probado el enlace, usar `git pull --ff-only` con Unity cerrado; si hay cambios locales, no descartarlos.
+La propuesta antigua de crear un repositorio privado separado fue descartada por el usuario. El enlace Git local **ya fue completado y probado**. Usar únicamente [FLUJO_UNICO_PUBLICO.md](FLUJO_UNICO_PUBLICO.md) y [INICIO_NUEVA_CONVERSACION.md](INICIO_NUEVA_CONVERSACION.md). `main` permanece sin fusionar hasta autorización; el desarrollo continúa en `feat/trash-dash-bootstrap`.
