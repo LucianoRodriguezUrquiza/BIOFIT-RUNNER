@@ -227,7 +227,7 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Corrección de alcance:** la primera implementación del salto R0.1 era homóloga pero simplificada. Por pedido de reutilizar lógica BMD de DASH, se incorpora `Assets/BIOFIT-RUNNER/Scripts/Motion/BiofitRunnerBilateralJumpDetector.cs`, port del archivo original `BiofitBilateralJumpDetector.cs` de DASH/main, conservando colas de candidatos, emparejamiento por reloj alineado, manejo de desorden BLE, ventana 180ms, piso 0.12g, refractario 320ms, cooldown 900ms y rollback de pares descartados. Solo cambian clase/namespace/getter de última marca temporal.
 - **Integración:** `BiofitRunnerMovementCore.FeedUp` utiliza el detector portado en lugar de un par manual simplificado. `tests/MovementReplay/MovementReplay.csproj` incluye el archivo y debe volver a ejecutar pruebas C# reales.
 - **Invariantes:** `PhaseFastPairs` OFF, firmware y versión Android anterior intactos; no cambiar NVS ni perfil BMD automáticamente; no confundir lógica equivalente con prueba de sensores físicos.
-- **Pruebas:** volver a comprobar CI después de estos cambios; consultar último run de la rama.
+- **Pruebas reales de CI tras el port:** [GitHub Actions 46289139019](https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER/actions/runs/46289139019), commit `d95d8f69fa0a3ab5a3d3faa3747eeedfa4d20a97`, **APROBADA**: 52 tests Python y replay C# .NET 8 con 25 aserciones, incluyendo regresiones del salto/pares. No son pruebas Unity Editor ni físicas; aún falta comprobación Android/BLE en esta rama.
 - **Pendiente:** BLE real, identificación de perfil mask7 y controlador TrackManager todavía no vinculados.
 
 ### Plantilla para nuevas entradas
