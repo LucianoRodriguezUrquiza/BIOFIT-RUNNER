@@ -42,8 +42,8 @@ namespace Biofit.Runner.Editor
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(main) == null)
             {
                 EditorUtility.DisplayDialog("BIOFIT RUNNER — Main",
-                    "No se encontró la escena Main en:\\n" + main +
-                    "\\nRevisá la importación local de Trash Dash.", "Aceptar");
+                    "No se encontró la escena Main en:\n" + main +
+                    "\nRevisá la importación local de Trash Dash.", "Aceptar");
                 return;
             }
 
