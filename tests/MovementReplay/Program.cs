@@ -1,0 +1,195 @@
+using System;
+using System.Collections.Generic;
+using Biofit.Runner.Motion;
+
+internal static class Replay
+{
+    private static int passed;
+
+    private static void Check(bool condition, string name)
+    {
+        if (!condition) throw new Exception("REPLAY FAILED: " + name);
+        Console.WriteLine("OK " + name);
+        passed++;
+    }
+    private static AnkleAxes Axis(byte foot, double t, float x=0f, float y=0f, float z=0f, float gyro=0f, bool ready=true)
+    {
+        return new AnkleAxes { Foot=foot, Time=t, ForwardG=x,
+            LeftG=y, UpG=z, GyroDps=gyro, AxisReady=ready };
+    }
+    private static List<MotionAction> Listen(BiofitRunnerMovementCore c)
+    {
+        var result=new List<MotionAction>();
+        c.ActionEmitted += a => result.Add(a);
+        return result;
+    }
+    private static int Count(List<MotionAction> list, MotionAction action)
+    {
+        int n=0;
+        foreach(var a in list)if(a==action)n++;
+        return n;
+    }
+    private static void Pair(BiofitRunnerMovementCore c, double t)
+    {
+        c.FeedUp(1,t,0.14f);
+        c.FeedUp(2,t+0.09,0.14f);
+    }
+
+    private static void LateralRequiresFollowerAndRearm()
+    {
+        var c=new BiofitRunnerMovementCore();
+        var log=Listen(c);
+        c.FeedAxes(Axis(1,0.00));
+        c.FeedAxes(Axis(2,0.02));
+        c.FeedAxes(Axis(1,0.10,y:0.23f));
+        Check(Count(log,MotionAction.Left)==1,"Lateral izquierdo se ordena con pie líder, ANTES del seguidor");
+        c.FeedAxes(Axis(1,0.14,y:0.28f));
+        c.FeedAxes(Axis(1,0.18,y:0.02f));
+        c.FeedAxes(Axis(1,0.21,y:0.24f));
+        Check(Count(log,MotionAction.Left)==1,"Lateral repetido sin seguidor NO duplica");
+        c.FeedAxes(Axis(2,0.22,y:0.14f)); // seguidor
+        c.FeedAxes(Axis(1,0.31));
+        c.FeedAxes(Axis(2,0.32));
+        c.FeedAxes(Axis(1,0.42));
+        c.FeedAxes(Axis(2,0.43));
+        c.FeedAxes(Axis(1,0.55));
+        c.FeedAxes(Axis(2,0.56));
+        c.FeedAxes(Axis(1,0.62,y:0.22f));
+        Check(Count(log,MotionAction.Left)==2,"Dos desplazamientos completos generan dos LEFT");
+        Check(Count(log,MotionAction.Right)==0,"No se confunde seguidor derecho con RIGHT");
+    }
+
+    private static void RightLane()
+    {
+        var c=new BiofitRunnerMovementCore();
+        var log=Listen(c);
+        c.FeedAxes(Axis(1,0.0));
+        c.FeedAxes(Axis(2,0.01));
+        c.FeedAxes(Axis(2,0.08,y:-0.24f));
+        Check(Count(log,MotionAction.Right)==1,"Pie derecho hacia -Y activa RIGHT");
+        c.FeedAxes(Axis(1,0.2,y:-0.13f));
+        Check(Count(log,MotionAction.Left)==0,"Seguidor izquierdo no activa LEFT");
+    }
+
+    private static void JumpBilateral()
+    {
+        var c=new BiofitRunnerMovementCore();
+        var log=Listen(c);
+        Check(!c.FeedUp(1,1.0,0.119f),"UP menor que 0.12 g se rechaza");
+        Check(!c.FeedUp(1,1.1,0.15f),"UP unilateral no salta");
+        Check(c.FeedUp(2,1.22,0.14f),"Dos UP en 120 ms saltan");
+        Check(Count(log,MotionAction.Jump)==1,"Un par = un JUMP");
+        c.FeedUp(1,1.50,0.15f);c.FeedUp(2,1.58,0.15f);
+        Check(Count(log,MotionAction.Jump)==1,"Cooldown 900ms bloquea segundo par");
+        Pair(c,2.15);
+        Check(Count(log,MotionAction.Jump)==2,"Salto nuevo tras cooldown");
+    }
+
+    private static void SlideBackwardOneFoot()
+    {
+        var c=new BiofitRunnerMovementCore();
+        var log=Listen(c);
+        c.FeedAxes(Axis(1,0.0));
+        c.FeedAxes(Axis(2,0.01));
+        c.FeedAxes(Axis(2,0.10,x:-0.26f));
+        Check(Count(log,MotionAction.Slide)==1,"Estocada derecha hacia -X activa SLIDE");
+        c.FeedAxes(Axis(2,0.15,x:-0.28f));
+        Check(Count(log,MotionAction.Slide)==1,"Una estocada no activa varios SLIDE");
+        c.FeedAxes(Axis(2,0.30,x:+0.10f));
+        c.FeedAxes(Axis(1,0.32));
+        c.FeedAxes(Axis(2,0.34));
+        c.FeedAxes(Axis(1,0.50));
+        c.FeedAxes(Axis(2,0.55));
+        c.FeedAxes(Axis(2,0.63,x:-0.25f));
+        Check(Count(log,MotionAction.Slide)==2,"Nueva estocada después de retorno y ambos quietos");
+    }
+
+    private static void StepsAdvanceAtConstantCommand()
+    {
+        var c=new BiofitRunnerMovementCore();
+        var log=Listen(c);
+        c.FeedAxes(Axis(1,0.0));
+        c.FeedAxes(Axis(2,0.01));
+        for(int i=0;i<4;i++)
+        {
+            double time=0.25+i*0.35;
+            byte foot=(byte)(i%2==0?1:2);
+            c.FeedAxes(Axis(1,time-0.08));
+            c.FeedAxes(Axis(2,time-0.07));
+            c.FeedAxes(Axis(foot,time,z:0.16f));
+            c.FeedAxes(Axis(foot,time+0.04));
+        }
+        Check(c.Advancing && Count(log,MotionAction.AdvanceOn)==1,
+            "Cuatro pasos alternados -> avance continuo único");
+        Check(Count(log,MotionAction.Jump)==0,"Pasos normales no emiten JUMP por sí solos");
+        c.FeedAxes(Axis(1,1.45));
+        c.FeedAxes(Axis(2,1.46));
+        c.Tick(1.47);
+        Check(c.Advancing,"Avance no depende de frecuencia una vez activado");
+        c.Tick(3.5);
+        Check(!c.Advancing && Count(log,MotionAction.AdvanceOff)==1,
+            "Sin pasos recientes -> parada");
+    }
+
+    private static void FailClosedAndNoCrossTalk()
+    {
+        var c=new BiofitRunnerMovementCore();
+        var log=Listen(c);
+        c.FeedAxes(Axis(1,0));
+        c.FeedAxes(Axis(2,0.01));
+        c.FeedAxes(Axis(1,0.1,y:0.25f)); // lateral ON
+        c.FeedUp(1,0.12,0.15f);c.FeedUp(2,0.2,0.15f);
+        Check(Count(log,MotionAction.Jump)==0,"Paso lateral bloquea falso salto bilateral");
+        c.FeedAxes(Axis(2,0.25,y:0.15f));
+        c.FeedAxes(Axis(1,0.3));
+        c.FeedAxes(Axis(2,0.32));
+        c.FeedAxes(Axis(1,0.46));
+        c.FeedAxes(Axis(2,0.48));
+        Check(!c.FeedAxes(Axis(1,0.45,y:0.3f)),"Rechaza muestra vieja desordenada");
+        Check(!c.FeedAxes(Axis(1,0.6,ready:false)),"Sin calibración AXIS, falla en modo seguro");
+    }
+
+    private static void DecodeActualFirmwarePackets()
+    {
+        var axis=new byte[20];
+        axis[0]=2; axis[1]=1; axis[2]=7;axis[4]=0xE8;axis[5]=3; // ms=1000
+        axis[8]=0x64;axis[9]=0; // +0.100g X
+        axis[10]=0xF6;axis[11]=0xFF; // -0.010g Y
+        axis[12]=0xC8;axis[13]=0; // +0.200g Z
+        bool ok=BiofitRunnerPacketDecoder.TryAxes(axis,1.1,
+            out AnkleAxes a,out ushort seq,out uint sensorMs);
+        Check(ok&&a.Foot==1&&seq==7&&sensorMs==1000&&
+            Math.Abs(a.ForwardG-.1f)<1e-5&&Math.Abs(a.LeftG+.01f)<1e-5&&
+            Math.Abs(a.UpG-.2f)<1e-5,"AXES 20 bytes, signed little-endian, ejes anatomicos");
+
+        var up=new byte[16];up[0]=2;up[1]=2;up[2]=3;
+        up[4]=9;up[6]=0xE8;up[7]=0x03;up[12]=140;
+        bool decoded=BiofitRunnerPacketDecoder.TryUp(up,
+            out byte foot,out uint ms,out ushort sequence,out float zg);
+        Check(decoded&&foot==2&&ms==1000&&sequence==9&&
+            Math.Abs(zg-.14f)<1e-5,"UP_IMPULSE evento 16 bytes y tobillo derecho");
+        Check(!BiofitRunnerPacketDecoder.TryAxes(new byte[19],1,out a,out seq,out sensorMs),
+            "Paquetes BLE truncados se descartan");
+    }
+
+    public static int Main()
+    {
+        try
+        {
+            LateralRequiresFollowerAndRearm();
+            RightLane();
+            JumpBilateral();
+            SlideBackwardOneFoot();
+            StepsAdvanceAtConstantCommand();
+            FailClosedAndNoCrossTalk();
+            DecodeActualFirmwarePackets();
+            Console.WriteLine("BIOFIT RUNNER motion replay OK: "+passed+" assertions");
+            return 0;
+        }
+        catch(Exception ex)
+        {
+            Console.Error.WriteLine(ex);
+            return 1;
+        }
+    }
+}

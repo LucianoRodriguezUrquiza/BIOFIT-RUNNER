@@ -2,7 +2,7 @@ name: BIOFIT RUNNER - comprobaciones estaticas (no Unity/APK)
 
 on:
   push:
-    branches: [main, "feat/**"]
+    branches: [main, "feat/**", "biofit-runner-movimiento"]
   pull_request:
 
 jobs:
@@ -15,6 +15,14 @@ jobs:
           fetch-depth: 0
       - name: Inspect repository source and safety constraints
         run: python3 -m unittest discover -s tests -v
+
+      - name: Preparar .NET 8 para replay de detector de movimientos
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Compilar C# y ejecutar replay sintético de movimientos
+        run: dotnet run --project tests/MovementReplay/MovementReplay.csproj --configuration Release
 
       - name: Exigir informe y estado por cada avance de codigo
         env:
