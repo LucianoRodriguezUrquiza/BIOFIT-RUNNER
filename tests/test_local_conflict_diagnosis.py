@@ -26,6 +26,11 @@ class LocalCollisionDiagnosisContracts(unittest.TestCase):
         self.assertIn("GUID local:",SRC)
         self.assertIn("GUID GitHub:",SRC)
         self.assertIn("--no-index --no-ext-diff",SRC)
+        self.assertIn("System.Diagnostics.ProcessStartInfo",SRC)
+        self.assertIn("core.autocrlf=false",SRC)
+        self.assertIn("RedirectStandardError = $true",SRC)
+        self.assertNotIn("$diff=@(& git diff",SRC)
+        self.assertIn("TrimEnd([char[]]@(13,10))",SRC)
         self.assertIn("DIAGNOSTICO FINALIZADO",SRC)
 
 if __name__=="__main__":
