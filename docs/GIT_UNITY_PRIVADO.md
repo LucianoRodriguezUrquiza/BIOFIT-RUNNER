@@ -15,6 +15,14 @@ El usuario quiere que ChatGPT edite directamente archivos de escenas/scripts en 
 
 Script: `tools/Diagnosticar-GitUnity.ps1`. Comprueba Unity project, Git existente y su ubicación, nombre de rama, remoto (solo nombres, no tokens), estado de archivos versionados, Git LFS, volumen y archivos >=90MB. No crea nada ni modifica el proyecto. Usuario ejecuta con PowerShell tras descarga desde un SHA revisado y comparte el resultado.
 
+## Fase 2: preparación local (después del diagnóstico real)
+
+El diagnóstico del usuario confirma: **no hay `.git`**, Git 2.45.1 y Git LFS 3.5.1 disponibles, escena Main y manifest presentes, 1465 archivos en Assets (97.8 MB), ninguno >=90 MB, ni `.gitignore` ni `.gitattributes` existentes. Los `git pull/status/log` posteriores fallaron porque todavía no se había inicializado el repositorio; eso es ESPERABLE. La excepción PSReadLine con Ctrl+V es independiente de Git/Unity: el bloque finalmente se ejecutó.
+
+Se añadió el script de instalación conservador `tools/Preparar-GitUnity.ps1`, fijable por SHA en una descarga desde el repo público (solo el script se comparte públicamente). Requiere Unity cerrado. Comprueba rutas, scripts, Git, ausencia de `.git` en padres y de `.gitignore`/ `.gitattributes`. Crea reglas de ignorados para caches, Builds, Backups, secretos y binarios, inicializa Git local en `main`, y hace `git add -- .gitignore .gitattributes Assets Packages ProjectSettings` (no `git add .`). Confirma que la escena Main esté en staging. **No crea commit ni remoto ni hace push.**
+
+**Pasos después de ejecutar el script:** compartir el resumen de staging; ChatGPT debe evaluar rutas, tamaños, posibles secretos y licencias antes de preparar el commit inicial y conexión al remoto privado. No ejecutar `git pull --ff-only` todavía.
+
 ## Fase 2: preparación según diagnóstico
 
 Si no existe `.git` propio ni de un padre, se puede inicializar Git en la misma carpeta del proyecto, **sin borrar archivos ni crear otra copia**. Si ya existe, verificar `git remote`, rama e historial y reutilizarlo si corresponde. Nunca usar `git init` a ciegas sobre una estructura compartida.
