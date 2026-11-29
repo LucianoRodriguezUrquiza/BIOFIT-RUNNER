@@ -33,3 +33,6 @@ UniBlePlugin declara minSdk 29; el primer intento de APK del usuario falló por 
 
 
 **Resultado posterior:** el usuario confirmó compilación exitosa de la APK R0.2 el 29/11/2026 después de la indicación de corregir minSdk. Pendientes instalación y ensayo físico. No confundir éxito de build con validación del receptor o control del gato.
+
+
+**Primer enlace físico 29/11/2026:** GATT OK y FW231 ambos. Perfil 0 ambos; izquierda CAL/EJES NO y AXES0, derecha CAL/EJES OK y AXES416; STATUS/UP ambos. Sesión bloqueada, cero comandos; no se ha probado detección. Resolver calibración/mapa izquierdo y configurar BMD7 con la APK DASH existente, confirmar ambos antes de volver a Runner. El gato no recibe comandos en R0.2 por diseño.

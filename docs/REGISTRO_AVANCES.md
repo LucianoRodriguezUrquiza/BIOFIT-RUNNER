@@ -267,6 +267,12 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Alcance:** no constituye validación de instalación, ejecución en Android, GATT, FW231/BMD7, señales físicas ni control del gato. R0.2 es diagnóstico; el relay aislado emite comandos sin conectar al controlador de Trash Dash.
 - **Siguiente:** instalar APK, abrir BIOFIT BLE en el menú, conectar ambos tobillos y comprobar FW, perfil, calibración, reloj, STATUS/AXES/UP y comandos; aportar capturas. No cambiar firmware automáticamente. La APK anterior y ramas previas quedan intactas. Registro documental, sin cambios de código ni nuevas pruebas CI.
 
+## 2026-11-29 — BLE R0.2: primer enlace bilateral Android observado
+
+- **Evidencia:** captura del panel Android R0.2 aportada por el usuario. GATT OK y FW231 en ambos pies. Izquierdo: BMD0, CAL/EJES NO, STATUS239, AXES0, UP3, descartes0; derecho: BMD0, CAL/EJES OK, STATUS217, AXES416, UP3, descartes0. Ambos relojes muestran 160/8 anclas. Sesión bloqueada y total de comandos 0. El usuario informa que saltos y laterales no mueven al personaje; esperado porque R0.2 no conecta el bridge al controlador original.
+- **Conclusión acotada:** primera evidencia real de conexión bilateral y recepción STATUS/UP en ambos, AXES solo derecho. No valida latencia, detección física ni integridad completa. El bloqueo es consistente con BMD0 en ambos y CAL/EJES NO/AXES0 izquierdo. La captura no separa los flags CAL, IMU y AXIS ni prueba por qué falló el izquierdo. 160 anclas no significa sincronización exacta.
+- **Próximo paso:** desconectar Runner; verificar por USB Monitor Serie izquierdo PLOT,0 y AXIS,SHOW; con montaje final estable, CAL si necesario y procedimiento AXIS,TILT/AXIS,APPLY si xyz=0; comprobar cal=1/xyz=1. En DASH Configuración > BMD, CONSULTAR y seleccionar 0,12 g + rearme supervisado + gravedad adaptativa, sin aislar LIFT TX; APLICAR AMBOS y confirmar perfil 7. No reflashear. Cerrar DASH, reconectar Runner sin reiniciar placas si es posible (confirmar perfil efectivo), probar comandos aislados. Sin cambios de código, firmware ni escena; conexión del personaje es otro lote pendiente.
+
 ### Plantilla para nuevas entradas
 
 ```markdown
