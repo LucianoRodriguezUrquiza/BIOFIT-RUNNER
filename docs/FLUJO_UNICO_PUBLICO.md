@@ -36,6 +36,20 @@ El preflight funcionó: el clon temporal se descargó y **se detuvo antes de mod
 
 Para resolverlo se publicó `tools/Diagnosticar-DiferenciasRunner.ps1`, que descarga temporalmente las tres versiones remotas en una carpeta fuera de Unity, compara GUIDs y muestra un diff limitado del código; no modifica ni vincula el proyecto. Tras recibir su salida se preparará una reconciliación selectiva que proteja los archivos locales.
 
+## Conciliación del primer intento (diagnóstico real del usuario)
+
+El usuario verificó tres diferencias locales. Los GUID de carpetas que Unity utiliza son:
+
+- BIOFIT-RUNNER.meta: local 918b4e5b58a22964aaacb57765021197, remoto distinto.
+- Editor.meta: local a377390181173be4cadbb182e148780c, remoto distinto.
+- BiofitRunnerAndroidBuild.cs: la versión local es igual a la remota, salvo dos imports y el bloque que construye Addressables antes de compilar la APK.
+
+**Solución aplicada en GitHub:** se dejan de versionar exclusivamente esos dos .meta de carpetas y se añaden a .gitignore. Los archivos originales locales quedan intactos; no se modifican sus GUID. Los .meta de scripts siguen versionados.
+
+El instalador Vincular-Runner-Existente.ps1 ahora acepta únicamente el script Android antiguo exacto detectado por el diff, tras normalizar BOM y finales de línea. Reconstruye en memoria ese script quitando dos imports y el bloque Addressables del remoto y exige igualdad completa con el C# local. Si hay otras diferencias, aborta sin tocar el proyecto. Si coincide, crea respaldo del compilador anterior bajo Backups/BIOFIT-RUNNER/Scripts, instala la versión con compilación previa de Addressables, verifica SHA-256, copia solo archivos propios faltantes y configura Git con el mismo repositorio público.
+
+La modificación del compilador aún requiere probar Unity y una nueva APK antes de considerarla validada. La vinculación local está pendiente de ejecución de esta versión. El paquete de Trash Dash y Main.unity no se suben ni se cambian.
+
 ## 4. Uso diario, igual que en DASH
 
 Cuando se publique un cambio en la rama conectada y con Unity cerrado:

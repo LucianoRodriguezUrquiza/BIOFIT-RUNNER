@@ -153,6 +153,14 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Garantía:** solo lectura sobre carpeta Unity. No hace `git init`, `git pull`, `git reset`, `git add`, ni reemplaza `.meta` o `BiofitRunnerAndroidBuild.cs`.
 - **Estado:** scripts y pruebas estructurales publicados; falta ejecución local de la versión corregida para obtener diff exacto y diseñar conciliación segura. Repo único sigue público.
 
+## 2026-11-28 — Reconcilación del primer enlace Git sin alterar recursos
+
+- **Evidencia:** diff local del usuario confirmó que el script Android previo carecía únicamente de los imports y llamada BuildPlayerContent para Addressables. Los dos GUID de `.meta` de carpetas locales difieren de los originales generados para el repo, sin alterar el proyecto.
+- **GitHub:** se retiran del tracking solo `Assets/BIOFIT-RUNNER.meta` y `Assets/BIOFIT-RUNNER/Editor.meta` y se ignoran. Se preservan los GUID locales y no se publica ningún asset original de Trash Dash.
+- **PowerShell:** bootstrap revisado reconoce estrictamente el C# Android original quitando los imports y bloque Addressables del C# remoto, comprueba el texto normalizado, crea backup y copia la versión remota con compilación previa de Addressables; después incorpora los archivos propios faltantes y vincula la metadata Git. Aborta por discrepancias desconocidas.
+- **Pruebas:** nuevos contratos estructurales; GitHub Actions y Windows Unity/Android se registran por separado. El enlace desde la PC no ha sido validado aún.
+- **Rama main:** sin modificaciones. Un único repositorio público BIOFIT-RUNNER.
+
 ### Plantilla para nuevas entradas
 
 ```markdown

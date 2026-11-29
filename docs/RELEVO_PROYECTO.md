@@ -4,6 +4,9 @@
 
 ## Estado VIGENTE al 28/11/2026 — consultar antes de notas históricas
 
+**Estado después del diagnóstico (aún pendiente primer enlace Git local):** los dos `.meta` locales con GUID distintos están preservados y excluidos del tracking remoto en la rama de trabajo. El C# Android local es igual al remoto excepto compilación Addressables; el script de vinculación actualizado admite estrictamente esa versión local, la respalda y la sustituye por la publicada con Addressables. Los recursos originales y `Main.unity` no se modifican. Ejecutar únicamente el nuevo comando de bootstrap SHA fijado cuando se entregue. No declarar primer pull aprobado hasta recibir Git status/HEAD.
+
+
 **IMPORTANTE — primera conexión Git pendiente.** El usuario ejecutó `Vincular-Runner-Existente.ps1`, descarga temporal exitosa y preflight abortado al detectar 3 discrepancias locales: `Assets/BIOFIT-RUNNER.meta`, `Assets/BIOFIT-RUNNER/Editor.meta` y `Assets/BIOFIT-RUNNER/Editor/BiofitRunnerAndroidBuild.cs`. No se sobrescribió ni conectó Git al proyecto. Los `.meta` incluyen GUIDs Unity: **no reemplazarlos sin comprobarlos**. El script Android local puede contener cambios validados y tampoco debe sobrescribirse. Se publicó `tools/Diagnosticar-DiferenciasRunner.ps1`: comparación local/GitHub de solo lectura para identificar GUIDs y diff del `.cs`. Tras recibir salida, resolver específicamente y luego repetir bootstrap seguro. No ejecutar `git pull` todavía.
 
 

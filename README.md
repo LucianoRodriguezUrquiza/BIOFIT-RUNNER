@@ -68,6 +68,8 @@ tests/                                                    <-- controles de repos
 
 **Primer intento de vinculación (28/11/2026):** el bootstrap detectó diferencias SOLO en `Assets/BIOFIT-RUNNER.meta`, `Assets/BIOFIT-RUNNER/Editor.meta` y `Assets/BIOFIT-RUNNER/Editor/BiofitRunnerAndroidBuild.cs` y abortó correctamente antes de copiar. **No ejecutar `git pull`, `git init` ni reemplazar esos `.meta`.** Herramienta de comparación no destructiva: [Diagnosticar-DiferenciasRunner.ps1](tools/Diagnosticar-DiferenciasRunner.ps1).
 
+**Conciliación del primer enlace Git:** los dos `.meta` de carpetas con GUID locales quedaron excluidos del seguimiento; el instalador respaldará `BiofitRunnerAndroidBuild.cs` y actualizará únicamente la versión antigua verificada para incluir Addressables. Ver [flujo Git público](docs/FLUJO_UNICO_PUBLICO.md).
+
 ## Reglas esenciales
 - `main` se modifica solamente tras validación y autorización; no hacer merge automático.
 - Un único proyecto local Runner. No reinstalar, borrar archivos locales, hacer `reset --hard`, `git clean` ni `push --force`.
