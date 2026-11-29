@@ -1,0 +1,57 @@
+# BIOFIT RUNNER — Un solo repositorio público, flujo Git igual a BIOFIT DASH
+
+**Decisión expresa del usuario (28/11/2026):** mantener `BIOFIT-RUNNER` **público**, conservar **uno** solo, NO crear repositorio privado ni duplicar la carpeta Unity. Objetivo operativo: ChatGPT implementa en GitHub; usuario, con Unity cerrado, ejecuta `git pull --ff-only` y prueba. No se crearán opciones nuevas de Unity por cada parche.
+
+## 1. Cómo funciona realmente BIOFIT DASH
+
+Revisadas las fuentes directas de [BIOFIT DASH](https://github.com/LucianoRodriguezUrquiza/BIOFIT-DASH): sus `docs/CRITERIOS_DE_TRABAJO_BIOFIT_GAME.md`, `docs/RELEVO_PROYECTO.md` y `.gitignore` describen un proyecto local único con `git pull --ff-only` y **recursos originales de terceros o propios excluidos del Git público**, mantenidos localmente. Este es el modelo adoptado: **flujo Git directo para código propio y generación/aplicación local de cambios cuando dependen de materiales no publicados**.
+
+## 2. Estado comprobado del proyecto RUNNER
+
+- Repo único: `https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER.git`, visibilidad PUBLIC, `main` estable y rama actual de desarrollo `feat/trash-dash-bootstrap` (contiene scripts y herramientas actuales).
+- Carpeta única de Unity 6.3: `C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY`.
+- El diagnóstico local del usuario confirmó: existe `Main.unity`, existen `Packages/manifest.json` y `ProjectSettings/ProjectVersion.txt`, Git 2.45.1, Git LFS 3.5.1, 1465 archivos en Assets (~97,8MB), no hay `.git` propio/ancestro, no hay `.gitignore`/`.gitattributes` locales, Unity cerrado.
+- Los recursos originales de Trash Dash 2.0.0 (escenas, materiales, texturas, audio, personajes) **NO se suben** al repositorio público; el `.gitignore` los excluye. El usuario ya tiene su copia funcional y no hay que reinstalarla.
+- Script antiguo `tools/Preparar-GitUnity.ps1` inicializaba Git SIN el historial remoto. **No utilizarlo** para el flujo de repo único porque crea historia local separada y dificulta el primer `git pull`. La guía anterior `GIT_UNITY_PRIVADO.md` quedó desplazada por la decisión del usuario.
+
+## 3. Paso único de conexión inicial (después, Git pull)
+
+**Script nuevo:** `tools/Vincular-Runner-Existente.ps1` — publicado en GitHub y descargable desde un commit completo verificado.
+
+Con Unity cerrado, el usuario ejecuta **una sola vez** el bloque de descarga/ejecución proporcionado por ChatGPT. El script:
+
+1. Verifica que está en la carpeta Unity y que no hay Git previo ni `.gitignore` local que sobrescribir.
+2. Hace un clon **temporal, pequeño, del mismo repositorio público** y de la rama `feat/trash-dash-bootstrap`, sin bajar submódulos ni assets externos.
+3. Comprueba que el commit remoto coincide exactamente con el SHA proporcionado, y calcula SHA-256 de cada archivo Git que ya exista en la carpeta Unity.
+4. Si detecta **cualquier diferencia local**, aborta ANTES de copiar nada: hay que resolver por archivo y preservar el trabajo del usuario.
+5. Si coincide, copia exclusivamente los archivos propios o documentales que FALTAN; no sobrescribe ningún archivo.
+6. Traslada solamente la metadata Git (`.git`) del clon temporal a la carpeta Unity existente. Así los archivos propios quedan ligados al historial remoto correcto, con rama y `origin` configurados.
+7. Muestra `git status --short` y HEAD. La carpeta de clon temporal se elimina; **no es otro proyecto Unity ni otro repositorio permanente**.
+
+**Precaución:** El bootstrap no sube archivos ni realiza commits, reset, clean, checkout destructivos o force push; tampoco modifica `Main.unity`. Si aparecen diferencias `M`, `D` o `??`, enviarlas a ChatGPT antes del primer pull. No ejecutar de nuevo un bootstrap si ya existe `.git`.
+
+## 4. Uso diario, igual que en DASH
+
+Cuando se publique un cambio en la rama conectada y con Unity cerrado:
+
+```powershell
+cd 'C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY'
+git pull --ff-only
+git status
+git log -1 --oneline
+```
+
+**Quién hace qué:** ChatGPT lee los archivos versionados y prepara/implementa cambios propios en GitHub, corre tests, registra avance y verifica SHA remoto. El usuario solo ejecuta el pull, abre Unity y valida aspectos que requieren Editor o móvil. No crear un menú nuevo por cada arreglo. Si el usuario tiene ediciones locales que entren en conflicto con la actualización, detenerse y resolver conservadoramente.
+
+**Escenas originales como Main.unity:** La escena original de Trash Dash está **excluida** del Git público, por lo que ChatGPT no puede editarla directamente por `git pull`. Para modificaciones posteriores, versionaremos un **script propio de migración o configuración** que, cuando Unity abra el proyecto, aplicará el cambio de escena automáticamente tras comprobar el estado y crear un backup local. Así el procedimiento visible sigue siendo el mismo que DASH sin redistribuir la escena original ni agregar botones temporales. Esta automatización futura **aún no está implementada/validada**: no prometer que hoy `git pull` ya modifica Main.
+
+## 5. Ramas
+
+La primera vinculación apunta a `feat/trash-dash-bootstrap` porque allí están las herramientas y correcciones realizadas. La rama `main` permanece estable; no fusionar ramas ni publicar assets propietarios sin autorización. Para pasar a `main` más adelante, comprobar primero los cambios y realizar integración autorizada sin descartar nada. El usuario seguirá utilizando `git pull --ff-only` en la rama activa.
+
+## 6. Derechos y protección
+
+- Público es una condición decidida por el usuario. Mantener esa visibilidad sin más discusiones.
+- Los assets y escenas originales obtenidos de Unity Asset Store permanecen exclusivamente en la PC; **no se suben** al repo público. Esto no impide que el usuario construya el juego y lo use en su proyecto universitario.
+- Proteger archivos de firma Android, credenciales, claves, datos personales, temporales, Addressables construidos, APK y cachés.
+- Registrar en RCA qué código propio cambió y distinguir tests estáticos de las pruebas de Unity/Android.
