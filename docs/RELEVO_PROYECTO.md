@@ -4,6 +4,9 @@
 
 ## Estado VIGENTE al 28/11/2026 — consultar antes de notas históricas
 
+**Bloqueo Unity Safe Mode detectado y corregido en GitHub (pendiente de prueba local):** error de compilación CS0103 en `BiofitRunnerAndroidBuild.cs` por omitir `using UnityEditor.AddressableAssets;`, namespace donde se declara `AddressableAssetSettingsDefaultObject`. Se añade solo ese import, sin tocar Main, GUIDs ni firmware; el usuario debe cerrar Unity, ejecutar `git pull --ff-only`, abrir y comprobar que no hay errores rojos y puede usar Play. Warning CS0414 es inocuo. Ver RCA del 28/11/2026.
+
+
 **CONFIRMADO por salida PowerShell del usuario, 28/11/2026:** `VINCULACION COMPLETADA`, `origin=https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER.git`, rama `feat/trash-dash-bootstrap`, HEAD `53281c6c29ef10411bc18935c3bf6cf99e20cee1`; 36 archivos propios faltantes copiados y `git status --short` sin entradas en la salida. `Main.unity`, recursos Trash Dash y GUID locales conservados. `BiofitRunnerAndroidBuild.cs` actualizado con construcción de Addressables; backup local en `Backups/BIOFIT-RUNNER/Scripts/BiofitRunnerAndroidBuild_before_git_20261128_213340_422.cs`. No se subió nada al repo y no se creó otro. **Próximo paso:** realizar un `git pull --ff-only` de documentación con Unity cerrado, revisar `git status`, abrir Unity y comprobar ausencia de errores y funcionalidad de Main/Shop; NO atribuir aún nueva APK Android ni compilación verificada. El editor de migraciones automáticas de escenas originales sigue pendiente.
 
 

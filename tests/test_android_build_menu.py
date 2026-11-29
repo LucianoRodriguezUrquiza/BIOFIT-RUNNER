@@ -25,6 +25,15 @@ class AndroidBuildMenuContracts(unittest.TestCase):
         ]:
             self.assertIn(part,src)
 
+    def test_addressables_default_settings_namespace(self):
+        src=SOURCE.read_text(encoding="utf-8")
+        # AddressableAssetSettingsDefaultObject is in UnityEditor.AddressableAssets,
+        # not UnityEditor.AddressableAssets.Settings or .Build.
+        self.assertIn('using UnityEditor.AddressableAssets;',src)
+        self.assertIn('using UnityEditor.AddressableAssets.Build;',src)
+        self.assertIn('using UnityEditor.AddressableAssets.Settings;',src)
+        self.assertIn('AddressableAssetSettingsDefaultObject.Settings',src)
+
     def test_explicit_main_and_shop_not_promotional_start(self):
         src=SOURCE.read_text(encoding="utf-8")
         self.assertIn('SceneFolder + "Main.unity"',src)

@@ -170,6 +170,14 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Flujo desde ahora:** con Unity cerrado `cd 'C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY'; git pull --ff-only; git status; git log -1 --oneline`. No volver a ejecutar bootstrap ni diagnósticos. Mantener `main` estable hasta aprobación de consolidación.
 - **Pendiente de implementación:** ejecutor automático e idempotente para editar `Main.unity` local mediante migraciones de código versionado sin menús temporales. No afirmar que `git pull` modifica directamente escenas originales excluidas del repositorio.
 
+## 2026-11-28 — Unity Safe Mode: CS0103 AddressableAssetSettingsDefaultObject
+
+- **Evidencia del usuario:** tras primer `git pull --ff-only` al commit `3364a4f`, Unity 6000.3.28f1 abrió en Safe Mode; `Assets/BIOFIT-RUNNER/Editor/BiofitRunnerAndroidBuild.cs(99,43) error CS0103`: `AddressableAssetSettingsDefaultObject` no se reconoce. Warning `CS0414` en `BiofitRunnerInputBridge.cs` no bloquea Play.
+- **Causa verificada:** el compilador Android importa `UnityEditor.AddressableAssets.Build` y `.Settings`, pero no el espacio de nombres base `UnityEditor.AddressableAssets`, donde Unity documenta la clase `AddressableAssetSettingsDefaultObject`. La documentación oficial de Unity confirma el namespace en Addressables 2.x.
+- **Corrección:** añadir únicamente `using UnityEditor.AddressableAssets;` al script Editor; no modificar la reconstrucción de Addressables, BuildPipeline ni Scene List. Test estructural nuevo verifica los tres namespaces necesarios.
+- **Validación:** tests Python y CI de GitHub; corrección en Unity Editor y APK deben ser comprobadas por el usuario. No confundir con compilación real de Android. No se modifica `Main.unity`, GUIDs, BLE, firmware ni assets originales.
+- **Instalación:** cerrar Unity, `git pull --ff-only` en carpeta existente, abrir Unity y salir de Safe Mode si la consola deja de mostrar errores rojos. No repetir bootstrap. No compilar APK todavía.
+
 ### Plantilla para nuevas entradas
 
 ```markdown
