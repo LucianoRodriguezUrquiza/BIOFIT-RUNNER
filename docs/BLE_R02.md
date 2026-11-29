@@ -36,3 +36,6 @@ UniBlePlugin declara minSdk 29; el primer intento de APK del usuario falló por 
 
 
 **Primer enlace físico 29/11/2026:** GATT OK y FW231 ambos. Perfil 0 ambos; izquierda CAL/EJES NO y AXES0, derecha CAL/EJES OK y AXES416; STATUS/UP ambos. Sesión bloqueada, cero comandos; no se ha probado detección. Resolver calibración/mapa izquierdo y configurar BMD7 con la APK DASH existente, confirmar ambos antes de volver a Runner. El gato no recibe comandos en R0.2 por diseño.
+
+
+**Segunda prueba física tras reinicio:** CAL/EJES OK bilateral, AXES218/177, STATUS118/97, FW231 y GATT OK en ambos. BMD0 ambos, sesión bloqueada. No se requiere recalibración manual mientras se mantenga CAL/EJES OK. Aplicar BMD7 mediante DASH y comprobar de nuevo la sesión; no apagar placas entre aplicaciones. No se confirma causa del estado anterior ni clasificación de gestos.

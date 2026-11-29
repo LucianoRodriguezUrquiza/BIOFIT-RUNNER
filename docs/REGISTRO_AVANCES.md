@@ -273,6 +273,12 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Conclusión acotada:** primera evidencia real de conexión bilateral y recepción STATUS/UP en ambos, AXES solo derecho. No valida latencia, detección física ni integridad completa. El bloqueo es consistente con BMD0 en ambos y CAL/EJES NO/AXES0 izquierdo. La captura no separa los flags CAL, IMU y AXIS ni prueba por qué falló el izquierdo. 160 anclas no significa sincronización exacta.
 - **Próximo paso:** desconectar Runner; verificar por USB Monitor Serie izquierdo PLOT,0 y AXIS,SHOW; con montaje final estable, CAL si necesario y procedimiento AXIS,TILT/AXIS,APPLY si xyz=0; comprobar cal=1/xyz=1. En DASH Configuración > BMD, CONSULTAR y seleccionar 0,12 g + rearme supervisado + gravedad adaptativa, sin aislar LIFT TX; APLICAR AMBOS y confirmar perfil 7. No reflashear. Cerrar DASH, reconectar Runner sin reiniciar placas si es posible (confirmar perfil efectivo), probar comandos aislados. Sin cambios de código, firmware ni escena; conexión del personaje es otro lote pendiente.
 
+## 2026-11-29 — BLE R0.2: recuperación bilateral CAL/EJES tras reinicio
+
+- **Evidencia:** usuario reinició sensores y app. Segunda captura Android muestra GATT OK/FW231 y CAL/EJES OK en ambos. Izquierdo: BMD0, STATUS118, AXES218, UP0, descartes0, reloj118/8. Derecho: BMD0, STATUS97, AXES177, UP0, descartes0, reloj97/8. Aceleraciones mostradas cerca de cero (derecho Y=0.01g); sesión bloqueada, total comandos 0.
+- **Resultado:** se recuperó el estado CAL/EJES y recepción AXES izquierda sin reflasheo ni recalibración manual. No atribuir causa raíz al montaje/NVS sin más evidencia. Contadores de distintas sesiones no permiten inferir tasa, pérdida o latencia comparativa. Ambos perfiles siguen en 0, bloqueo explícito del gate R0.2 que exige 7. Anclas suficientes observadas, no prueba de sincronía exacta o frescura continua.
+- **Siguiente:** usar DASH existente para consultar y aplicar BMD7 a ambos (bits 1+2+4; bit8 OFF), desconectar/cerrar DASH y reconectar Runner sin apagar placas; confirmar perfil efectivo y sesión habilitada, luego probar comandos aislados. No usar Arduino IDE ni cambiar firmware si CAL/EJES permanece OK. Control real del gato sigue pendiente. No se modifican código ni firmware; actualización documental.
+
 ### Plantilla para nuevas entradas
 
 ```markdown

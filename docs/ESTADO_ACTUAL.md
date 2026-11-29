@@ -1,3 +1,5 @@
+> **29/11/2026 — Reinicio recuperó CAL/EJES bilateral:** segunda captura R0.2 con GATT OK, FW231 y CAL/EJES OK ambos; AXES izquierda218/derecha177, STATUS118/97. BMD0 bilateral mantiene gate bloqueado. Próximo paso: aplicar y confirmar perfil7 por DASH y reconectar Runner sin apagar placas; no recalibrar ni reflashear. Control del personaje aún pendiente.
+>
 > **29/11/2026 — BLE R0.2: primer enlace bilateral real en Android observado.** GATT OK/FW231 ambos; BMD0 ambos; izquierdo CAL/EJES NO, AXES0, derecho CAL/EJES OK, AXES416; STATUS y UP recibidos por ambos. Sesión bloqueada, 0 comandos. Resolver calibración/mapa anatómico izquierdo y confirmar perfil BMD7 bilateral; no reflashear. El personaje aún no conectado al bridge por diseño. Ver RCA y BLE_R02.md.
 >
 > **29/11/2026 — R0.2 APK compilada correctamente según usuario:** tras la corrección indicada de minSdk, reporta compilación exitosa. Instalación, ejecución Android, conexión BLE física y detección de gestos pendientes. El gato aún usa control original; el panel BIOFIT BLE permite validar comandos aislados. No se ha verificado log final ni hash del APK.
