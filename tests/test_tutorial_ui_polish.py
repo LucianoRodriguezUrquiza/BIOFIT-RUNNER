@@ -12,7 +12,7 @@ class TutorialPolishContracts(unittest.TestCase):
 
     def test_menu_and_idempotence(self):
         for term in (
-            'BIOFIT RUNNER/5. Mejorar pantalla pre-tutorial (backup previo)',
+            'public static void PolishTutorial()',
             'private static bool IsPolished(Found x)',
             'if (IsPolished(x))',
             'if (!IsPatched(x))',

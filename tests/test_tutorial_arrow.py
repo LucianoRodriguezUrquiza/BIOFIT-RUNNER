@@ -11,12 +11,12 @@ class TutorialArrowContracts(unittest.TestCase):
     def setUpClass(cls):
         cls.script = SCRIPT.read_text(encoding="utf-8")
         a = cls.script.index("public static void HideInitialTutorialArrow()")
-        b = cls.script.index("[MenuItem(\"BIOFIT RUNNER/3.",a)
+        b = cls.script.index("public static void Diagnose()",a)
         cls.body = cls.script[a:b]
 
     def test_menu_and_strict_target(self):
         for t in (
-            'BIOFIT RUNNER/6. Ocultar flecha pre-tutorial (backup previo)',
+            'public static void HideInitialTutorialArrow()',
             "if (!IsPolished(x))",
             'textGroup.Find("Image")',
             'arrow.GetComponent<Image>()',

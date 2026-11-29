@@ -13,7 +13,7 @@ using UnityEngine;
 namespace Biofit.Runner.Editor
 {
     /// <summary>
-    /// Compilación de la edición Trash Dash 2.0.0 IMPORTADA LOCALMENTE.
+    /// Acceso a Main y compilación Android de Trash Dash 2.0.0 local.
     /// No copia assets de terceros ni modifica el firmware o las escenas originales.
     /// Se instala una única vez en Assets/BIOFIT-RUNNER/Editor/.
     /// </summary>
@@ -27,23 +27,41 @@ namespace Biofit.Runner.Editor
             SceneFolder + "Shop.unity"
         };
 
-        [MenuItem("BIOFIT RUNNER/1. Verificar base Android")]
-        public static void VerifyAndroid()
+        // Abrir Main en Edit Mode; el usuario presiona Play manualmente.
+        [MenuItem("BIOFIT RUNNER/1. Abrir Main (luego Play)")]
+        public static void OpenMain()
         {
-            string error = CheckRequirements();
-            if (error != null)
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
             {
-                EditorUtility.DisplayDialog("BIOFIT RUNNER — verificar", error, "Aceptar");
-                Debug.LogError("[BIOFIT RUNNER] " + error);
+                EditorUtility.DisplayDialog("BIOFIT RUNNER — Main",
+                    "Detené Play antes de cambiar de escena.", "Aceptar");
                 return;
             }
 
-            Debug.Log("[BIOFIT RUNNER] Android activo, escenas Main/Shop presentes. " +
-                      "Sin cambios en la Scene List. No es una prueba de APK, Addressables ni BLE.");
-            EditorUtility.DisplayDialog("BIOFIT RUNNER — base verificada",
-                "Android activo y escenas Main/Shop encontradas. " +
-                "La comprobación no certifica que la APK funcione. " +
-                "Podés usar '2. Compilar APK Android'.", "Aceptar");
+            string main = GameScenes[0];
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(main) == null)
+            {
+                EditorUtility.DisplayDialog("BIOFIT RUNNER — Main",
+                    "No se encontró la escena Main en:\\n" + main +
+                    "\\nRevisá la importación local de Trash Dash.", "Aceptar");
+                return;
+            }
+
+            if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().path == main)
+            {
+                Debug.Log("[BIOFIT RUNNER] Main ya está abierta; presioná Play.");
+                return;
+            }
+
+            // Pedir autorización para guardar cambios antes de cerrar otra escena.
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            {
+                Debug.Log("[BIOFIT RUNNER] Apertura cancelada; no se cambió escena.");
+                return;
+            }
+
+            EditorSceneManager.OpenScene(main, OpenSceneMode.Single);
+            Debug.Log("[BIOFIT RUNNER] Escena Main abierta. Presioná Play.");
         }
 
         [MenuItem("BIOFIT RUNNER/2. Compilar APK Android (fecha y hora)")]

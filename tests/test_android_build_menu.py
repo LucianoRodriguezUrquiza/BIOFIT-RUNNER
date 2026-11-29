@@ -9,7 +9,7 @@ class AndroidBuildMenuContracts(unittest.TestCase):
     def test_custom_menu_and_dynamic_apk_file(self):
         src=SOURCE.read_text(encoding="utf-8")
         for part in [
-            '[MenuItem("BIOFIT RUNNER/1. Verificar base Android")]',
+            '[MenuItem("BIOFIT RUNNER/1. Abrir Main (luego Play)")]',
             '[MenuItem("BIOFIT RUNNER/2. Compilar APK Android (fecha y hora)")]',
             'DateTime.Now.ToString("yyyyMMdd_HHmmss")',
             'BuildPipeline.BuildPlayer(options)',
@@ -33,6 +33,21 @@ class AndroidBuildMenuContracts(unittest.TestCase):
         self.assertIn('using UnityEditor.AddressableAssets.Build;',src)
         self.assertIn('using UnityEditor.AddressableAssets.Settings;',src)
         self.assertIn('AddressableAssetSettingsDefaultObject.Settings',src)
+
+    def test_open_main_is_safe_and_menu_minimal(self):
+        src=SOURCE.read_text(encoding="utf-8")
+        self.assertEqual(src.count('[MenuItem('),2)
+        for token in (
+            'public static void OpenMain()',
+            'EditorApplication.isPlayingOrWillChangePlaymode',
+            'AssetDatabase.LoadAssetAtPath<SceneAsset>(main)',
+            'SceneManager.GetActiveScene().path == main',
+            'SaveCurrentModifiedScenesIfUserWantsTo()',
+            'EditorSceneManager.OpenScene(main, OpenSceneMode.Single)',
+        ):
+            self.assertIn(token,src)
+        self.assertNotIn('EditorApplication.isPlaying = true',src)
+        self.assertNotIn('1. Verificar base Android',src)
 
     def test_explicit_main_and_shop_not_promotional_start(self):
         src=SOURCE.read_text(encoding="utf-8")

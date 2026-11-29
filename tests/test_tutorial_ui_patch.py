@@ -11,8 +11,8 @@ class TutorialUiPatchContracts(unittest.TestCase):
 
     def test_diagnosis_and_patch_are_separate(self):
         for token in (
-            "BIOFIT RUNNER/3. Diagnosticar tutorial (sin cambios)",
-            "BIOFIT RUNNER/4. Corregir tutorial (backup previo)",
+            "public static void Diagnose()",
+            "public static void Apply()",
             "private static Found FindTargets(out string why)",
             'overlay.Find("TutorialText/Text")',
             'overlay.Find("BlockerTop")',
@@ -22,6 +22,11 @@ class TutorialUiPatchContracts(unittest.TestCase):
             "scaler.matchWidthOrHeight, 0f",
         ):
             self.assertIn(token, self.code)
+
+    def test_historical_patch_methods_hidden(self):
+        self.assertNotIn('[MenuItem(',self.code)
+        self.assertIn('public static void PolishTutorial()',self.code)
+        self.assertIn('public static void HideInitialTutorialArrow()',self.code)
 
     def test_backup_precedes_modification(self):
         self.assertIn("SaveCurrentModifiedScenesIfUserWantsTo()", self.code)

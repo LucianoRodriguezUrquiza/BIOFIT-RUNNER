@@ -10,6 +10,9 @@ using UnityEngine.UI;
 namespace Biofit.Runner.Editor
 {
     /// <summary>
+    /// Código histórico de parches R0.3/0.4/0.5; sin opciones de menú activas.
+    /// Los cambios ya guardados en Main.unity local NO se revierten.
+    /// Estos métodos NO se ejecutan automáticamente.
     /// Parche VISUAL del primer tutorial. No altera Run, PlayerData,
     /// deteccion de movimiento, BLE, fisica ni mecanicas.
     /// </summary>
@@ -30,7 +33,7 @@ namespace Biofit.Runner.Editor
 
         // Segunda etapa visual: elimina las franjas rectangulares sin desactivar
         // los bloqueadores. Permanecen sus raycasts y el flujo tutorial original.
-        [MenuItem("BIOFIT RUNNER/5. Mejorar pantalla pre-tutorial (backup previo)")]
+
         public static void PolishTutorial()
         {
             string why;
@@ -170,7 +173,7 @@ namespace Biofit.Runner.Editor
 
         // UI-R0.5. Oculta solamente la flecha animada del pre-tutorial.
         // No se desactiva TutorialText ni se toca el boton RUN!.
-        [MenuItem("BIOFIT RUNNER/6. Ocultar flecha pre-tutorial (backup previo)")]
+
         public static void HideInitialTutorialArrow()
         {
             string why;
@@ -281,7 +284,6 @@ namespace Biofit.Runner.Editor
                 done, "Aceptar");
         }
 
-        [MenuItem("BIOFIT RUNNER/3. Diagnosticar tutorial (sin cambios)")]
         public static void Diagnose()
         {
             string why;
@@ -304,7 +306,6 @@ namespace Biofit.Runner.Editor
             EditorUtility.DisplayDialog("BIOFIT RUNNER - diagnostico", report, "Aceptar");
         }
 
-        [MenuItem("BIOFIT RUNNER/4. Corregir tutorial (backup previo)")]
         public static void Apply()
         {
             string why;
