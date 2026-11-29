@@ -1,0 +1,229 @@
+# BIOFIT RUNNER — Registro continuo de avances (RCA)
+
+No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán identificar claramente qué fue **verificado** y qué sigue **pendiente**.
+
+## 2026-11-27 — Inicialización del método de desarrollo
+
+- **Petición:** tomar el modelo de trabajo de `BIOFIT-DASH` como referencia permanente para `BIOFIT-RUNNER`.
+- **Base observada:** repositorio RUNNER con `README.md` y `.gitignore` únicamente en `main`, sin proyecto Unity.
+- **Rama de propuesta documental:** `docs/modelo-trabajo-dash`; no cambiar `main` antes de aprobación.
+- **Alcance:** documentación de objetivo, estados, procedimiento incremental, seis principios, licencias y relevo.
+- **Archivos:** `README.md`, `docs/METODO_DE_TRABAJO.md`, `docs/RELEVO_PROYECTO.md`, `docs/REGISTRO_AVANCES.md`, `docs/RECURSOS_Y_LICENCIAS.md`, `.github/PULL_REQUEST_TEMPLATE.md`.
+- **Fuente:** metodología y registros de validación consultados directamente en BIOFIT-DASH (README, RELEVO, CRITERIOS, CONSOLIDACION, CONTEXTO_VIVO, CI).
+- **Pruebas:** lectura del repositorio; verificaciones de existencia de archivos y ramas. No se ejecutó Unity, Android ni BLE.
+- **No alterado:** juego DASH, firmware ESP32, parámetros de saltos, escenas, modelos, APK, recursos de terceros.
+- **Pendiente:** aprobación de la propuesta documental; importación real de Trash Dash en proyecto local independiente, confirmación de licencias y primeras pruebas en Editor.
+
+## 2026-11-28 — Preparación técnica de Trash Dash (R0.0)
+
+- **Objetivo:** iniciar montaje de Trash Dash en Runner conservando licencias y metodología DASH.
+- **Rama:** `feat/trash-dash-bootstrap`, base `docs/modelo-trabajo-dash`.
+- **Fuente original:** Unity-Technologies/EndlessRunnerSampleGame, commit fijado `8a11421d45637c1565508c55548b959a1a58ace8`, Git LFS, Unity 2019.3.
+- **Contenido:** git submodule como referencia, documentación de instalación de Asset Store 2.0.0, puente de entradas semánticas propio, metadatos Unity y comprobaciones estáticas.
+- **Resguardo legal:** upstream indica Asset Store EULA y fuente Luckiest Guy Apache 2.0. No se copió ni republicó el contenido original en Git público. `.gitignore` protege `Assets/` salvo código BIOFIT.
+- **Pruebas:** enlaces, SHA y archivos originales inspeccionados; código propio y CI publicados para comprobación estructural. No se ejecutó Unity ni se instaló paquete 2.0.0, no existe APK.
+- **Sin cambios:** Dash, firmware, BLE, algoritmos de salto, recursos locales del usuario y `main`.
+- **Pendiente:** inspección del paquete real desde la PC del usuario; vincular proyecto local preservándolo; asignar eventos al controlador real; generar primera APK después de Editor.
+
+## 2026-11-28 — Trash Dash 2.0.0 ejecutado en Unity Editor
+
+- **Evidencia:** capturas aportadas por el usuario de Unity 6.3: menú TRASH CAT / RUN!, carrera 3D iniciada, personaje y HUD visibles.
+- **Proyecto local:** `C:\\Users\\Capo\\Documents\\BIOFIT-RUNNER-UNITY`; plantilla Universal 3D URP, Unity 6000.3.28f1.
+- **Paquete instalado:** `Endless Runner | Mobile Sample Project` 2.0.0, My Assets, dependencias instaladas con Install/Upgrade, archivos importados con ajustes del paquete.
+- **Ejecución:** `Assets` contiene escenas Main, Start, Shop y SampleScene. `Start` mostró promoción a Unity Learn (no jugable); `Main` mostró menú del juego; RUN inició carrera.
+- **Observación:** rectángulo translúcido inicial desaparece al ejecutar RUN; no diagnosticar causa sin datos. Advertencia amarilla `Input Outline goes beyond the boundary of the Sprite rect` durante importación, sin error rojo aportado.
+- **Validación:** confirmada **ejecución básica del Editor**, no pruebas exhaustivas de comandos, guardado, tienda, cambios de carril o rendimiento.
+- **APK Android:** no compilada ni ejecutada; configuración de escenas y dependencias de Android pendiente.
+- **Repositorio GitHub:** archivos del paquete Asset Store no subidos (repositorio público); main no modificada; rama de trabajo `feat/trash-dash-bootstrap`.
+- **Próximo lote:** verificar Console, configurar Build Profiles para Android, generar APK original antes de conectar BLE.
+- **Firmware / DASH:** sin cambios.
+
+## 2026-11-28 — Botón de compilación Android reutilizable
+
+- **Solicitud:** replicar la compilación automática de BIOFIT DASH, con menú superior y archivo APK con fecha/hora.
+- **Referencia inspeccionada:** `BIOFIT-DASH/Assets/BIOFIT/GeomeTry/Editor/BiofitThreeModesBuild.cs`, que usa `MenuItem`, `BuildPipeline.BuildPlayer`, directorio `Builds` y marca temporal.
+- **Implementación en RUNNER:** `Assets/BIOFIT-RUNNER/Editor/BiofitRunnerAndroidBuild.cs`, menú `BIOFIT RUNNER`, verificación de Android/escenas y build de Main + Shop en APK `BIOFIT_RUNNER_yyyyMMdd_HHmmss.apk`.
+- **Protecciones:** no modifica lista de escenas ni assets externos, no toca firmware/BLE; configura de forma temporal `com.biofitgame.runner` para evitar reemplazar DASH y restaura ajustes tras build.
+- **Instalación local:** script y su archivo .meta se descargan una sola vez al proyecto local, ver `docs/BOTON_COMPILAR_ANDROID.md`. No reinstalar Trash Dash.
+- **Render:** el popup de Unity 6.3 propone `Use Render Graph` o `Keep Compatibility Mode`. Para la primera APK, se aconsejó conservar `Keep Compatibility Mode` sin migrar visuales, documentando la obsolescencia del modo.
+- **Pruebas:** contratos de estructura de código/documentación en `tests/test_android_build_menu.py`. **No hubo compilación del script en Unity, APK ni Android desde GitHub**; pendiente validación con el equipo del usuario.
+- **Trabajo separado:** rama `feat/trash-dash-bootstrap`; no cambio en `main`, DASH o firmware.
+
+## 2026-11-28 — Incidente APK Android: faltan personaje y entorno
+
+- **Evidencia:** dos capturas Android con menú `RUN!`, HUD y fondo, sin gato, pista ni obstáculos. En Editor el juego era visible y jugable.
+- **Causa candidata prioritaria:** Addressables no reconstruidos para Android antes de compilar el Player; basado en las instrucciones oficiales Trash Dash, documentación Unity Addressables 2.7 y caso de Unity Discussions resuelto con `Default Build Script`.
+- **Estado:** hipótesis sólida, NO confirmada por logs ni nueva APK.
+- **Solución manual prevista:** Android activo → Addressables Groups → Build > New Build > Default Build Script → revisar Console → Build APK → instalar/probar.
+- **Cambio de código preparado:** `BiofitRunnerAndroidBuild.cs` hace `AddressableAssetSettings.BuildPlayerContent` antes de `BuildPipeline.BuildPlayer`, aborta si hay error. Contratos CI actualizados.
+- **Pendientes:** verificar rutas locales/catalogo Addressables, comportamiento Android, interfaz portrait/Canvas y logs si persiste.
+- **No modificado:** firmware, DASH, render, gameplay, assets Trash Dash y `main`.
+
+## Confirmación Android R0.2 y escalado UI — 28/11/2026
+- El usuario reconstruyó Addressables para Android, compiló nueva APK y confirmó gato, pista, edificios, obstáculos, botones y jugabilidad.
+- Las cuatro capturas 691x1536 (aprox. 9:20) muestran que el título GAME OVER, las etiquetas inferiores del menú y el texto del tutorial se recortan lateralmente. Settings funciona, pero el panel ocupa casi toda la anchura.
+- El fondo oscuro del tutorial desaparece tras completar el entrenamiento, comportamiento coherente con el código histórico de LoadoutState.cs que utiliza tutorialBlocker condicionado a tutorialDone. No tratarlo como error.
+- Hallazgo HISTÓRICO: el Main.unity de Unity-Technologies/EndlessRunnerSampleGame tiene cuatro CanvasScaler; tres usan resolución 720x1280 y Match=1 (Height), otro 600x800 y Match=1. Esa configuración provoca recorte lateral en 9:20. No se ha inspeccionado el paquete local 2.0.0; validar primero.
+- Siguiente paso: previsualizar Game View 9:20 y comprobar los Canvas Scaler reales, probar Match Width=0 solamente donde corresponda, ajustar anclajes/textos, y luego una única APK de validación.
+- No se modificaron assets de Unity 2.0.0, firmware, DASH, mecánicas ni la rama main.
+
+## 2026-11-28 — R0.3: corrección visual automatizada de tutorial
+- **Commits de la entrega:** script inicial `e42b53c3e399a1d5ffec894c8d5eb18c3ccac8b5`; pruebas, guia y relevo `dc0a235aa226b1268b7f13623b246977250d3954`.
+- **Solicitud:** solucionar superposición de CLICK TO START TUTORIAL con RUN! y suavizar bandas oscuras, mediante GitHub + PowerShell, respetando metodología ICC/DIPL/RFD/BRO/FLM/RCA.
+- **Fuente histórica inspeccionada:** Unity-Technologies/EndlessRunnerSampleGame, escena Main y LoadoutState; tutorial visual controlado por tutorialDone. La versión 2.0.0 instalada localmente no está accesible desde GitHub.
+- **Cambio realizado en GitHub:** Assets/BIOFIT-RUNNER/Editor/BiofitRunnerTutorialUiPatch.cs, .meta, tests/test_tutorial_ui_patch.py, docs/TUTORIAL_UI_R03.md; README y relevo.
+- **Solución:** menú de diagnóstico sin cambios y menú de aplicación que guarda copia local de Main.unity antes de mover/reducir texto y bajar opacidad de los bloqueadores. Aborta si estructura distinta, no modifica datos del tutorial.
+- **Invariantes ICC:** sin cambios en BLE, ESP32/QMI8658, física, posicionamiento de carriles, botones de gameplay, PlayerData ni otros ajustes manuales de UI.
+- **Pruebas:** solo tests estáticos y revisión de fuente; Unity Editor, APK y Android pendientes de pruebas del usuario. No declarar validación física todavía.
+- **DIPL:** actualizar solo un script nuevo sin importar ni sobrescribir el proyecto completo. **BRO:** assets de terceros se mantienen locales; **FLM:** no aplica al texto de tutorial.
+- **Siguiente:** instalar script con Unity cerrado, diagnóstico, parche con copia, validar en 9:16 y 9:20 y después APK.
+
+## 2026-11-28 — Validación visual real del tutorial y protocolo de automatización máxima
+
+- **Solicitud:** documentar todos los ajustes y adoptar el flujo de BIOFIT DASH: implementación/publicación/pruebas/documentación por asistente, intervención humana mínima y específica mediante PowerShell + Unity.
+- **Evidencia de instalación:** el usuario ejecutó el bloque PowerShell y mostró `BIOFIT RUNNER: parche instalado correctamente.`; esto confirma copia de archivos, no compilación Android.
+- **Diagnóstico real Unity Editor:** menú `BIOFIT RUNNER > 3. Diagnosticar tutorial` informó texto `Click to Start tutorial`, fuente 64, anclaje `(0,0)`, posición `(0,-519.50)`, tamaño `(698.80,141.00)`, opacidades superior `0.63` e inferior `0.87` y `No se modifico ningun archivo`.
+- **Aplicación del parche:** el usuario confirmó ejecutar `BIOFIT RUNNER > 4. Corregir tutorial (backup previo)` y presentó captura tras Play. Texto `CLICK TO START TUTORIAL` se ve completo, centrado en zona libre superior al botón RUN!, sin solapamiento; oscurecimiento guía más suave. Persisten franjas visuales por diseño intencional.
+- **Valores configurados por el script** (esperados, no medidos nuevamente en diálogo): fuente 32, rectángulo 540×100, posición relativa `(0,-100)`, opacidades máximas 0.50/0.65. La ruta de backup se genera automáticamente, pero aún no se inspeccionó físicamente el archivo.
+- **Ajustes manuales previos ya aceptados en Editor:** Loadout Canvas Scaler `Match=0` (Width); LEADERBOARD Text `Width=200`, `Font Size=26`; GAME OVER Text `Width=600`, `Font Size=80`. El usuario informó que ambos textos quedaron corregidos.
+- **Validación:** UI del menú/título/tutorial visualizada por el usuario en Editor. **Pendientes:** comprobar flujo tutorial completo hasta menú normal y funcionamiento Android de una APK compilada con las correcciones.
+- **Implementación DIPL futura:** publicado `tools/Actualizar-BiofitRunner.ps1` como sincronizador selectivo de `.cs`/`.meta`, commit inmutable, SHA-256, preflight de conflictos y backups; nueva guía `docs/FLUJO_AUTOMATIZADO.md`. **No probado aún en PowerShell Windows del usuario.**
+- **ICC/BRO/FLM:** no modificar ni distribuir recursos de Trash Dash, firmware, BLE, algoritmos de movimientos o geometría/colisiones con cambios de UI.
+- **Política operativa:** el asistente prepara y entrega los cambios y comandos; **no puede ejecutar directamente PowerShell en la PC**. El usuario solo cierra/abre Unity, ejecuta un comando de actualización y verifica una prueba dirigida.
+- **Git:** cambios en rama `feat/trash-dash-bootstrap`, no fusionados a main; CI estructural, no una prueba Unity/APK.
+
+## 2026-11-28 — UI-R0.4 propuesta: pantalla de primer tutorial sin oscurecimiento rectangular
+
+- **Commits publicados:** código `7149d2f10081806fdc7c201633135516709a2eb6`; pruebas `211764966d293b4b25ebe0136a1edb0d3c4c9ed7`; guía `b68a357c392ec2c24b1e21e23153776cc31e2da9`; relevo y README `fdfbec0f80002023a8ffa86534d76d928dc85eaa`.
+
+- **Solicitud:** automatizar mejora estética residual observada en captura de usuario: banda superior oscura sobre gato y banda inferior oscura sobre botones, mensaje pequeño. Usuario pregunta si debe descargar algo.
+- **Diagnóstico:** UI-R0.3 solucionó solapamiento pero dejó activos `BlockerTop` y `BlockerBottom` con alfa 0.50/0.65. Su función original es bloquear la navegación lateral durante primer tutorial; la geometría del render permanece en 9:20.
+- **Cambio propio:** se amplió `Assets/BIOFIT-RUNNER/Editor/BiofitRunnerTutorialUiPatch.cs` con `BIOFIT RUNNER > 5. Mejorar pantalla pre-tutorial (backup previo)`; usa validación de escena/estados, exige primer parche aplicado, idempotencia y backup Main.unity.
+- **Parámetros previstos:** `Text = TAP RUN! TO START\nTUTORIAL`, Font Size 38, rect 560×104, pos (0,-145), Outline para contraste. `BlockerTop/BlockerBottom` alfa 0, sin desactivar GameObjects ni modificar raycastTarget. RUN, flecha, progreso, juego y firmware intactos.
+- **Razón de preservar raycasts:** en Unity uGUI `Image` alfa=0 visual no implica que deje de recibir eventos; la interacción protegida se comprobará realmente en Editor (documentación Unity Image alphaHitTestMinimumThreshold).
+- **Distribución:** para instalar solo se actualizará el mismo archivo `.cs` propio en el proyecto Unity existente, comprobando previamente coincidencia con la versión instalada y haciendo backup de código. No cambia `.meta`, Trash Dash, Addressables ni `main`.
+- **Pruebas estructurales:** `tests/test_tutorial_ui_polish.py` junto al resto de tests CI; registrar resultado final del commit. **Unity Editor no probado; APK Android no probada.**
+- **Siguiente paso:** con Unity cerrado, ejecutar un único comando PowerShell de actualización selectiva; Unity > Main > BIOFIT RUNNER > 5; validar visual, RUN, bloqueo de otros botones, transiciones y 9:16/9:20. Compilar APK luego de validar Editor.
+- **Licencias:** no se copian assets ni escenas originales a GitHub, solo script propio del Editor.
+
+## 2026-11-28 — UI-R0.5: ocultación de flecha animada del pre-tutorial
+
+- **Solicitado:** eliminar flecha redundante de la pantalla inicial de tutorial, automatizando la modificación desde GitHub y PowerShell, sin desactivar RUN! ni modificar el juego.
+- **Evidencia:** captura del usuario tras aplicar UI-R0.4 muestra gato, botón RUN!, texto de dos líneas y botones inferiores con colores normales, sin bandas oscuras. Persistía la flecha naranja animada sobre la selección DAY/RUN!.
+- **Fuente RFD:** `Unity-Technologies/EndlessRunnerSampleGame/Assets/Scenes/Main.unity` histórico: TutorialOverlay/TutorialText/Image es un elemento `Image` con `Animator`; su hermano `Text` es la instrucción. Confirmación definitiva del objeto de edición 2.0.0 se hace al ejecutar el parche, que se niega a modificar si no coincide.
+- **Código modificado:** `Assets/BIOFIT-RUNNER/Editor/BiofitRunnerTutorialUiPatch.cs`, menú `6. Ocultar flecha pre-tutorial (backup previo)`. Se limita a `Image.enabled=false` y `Animator.enabled=false`, preservando el GameObject y las referencias; no toca texto, RUN, bloqueadores ni detectores. Sólo actúa tras reconocer UI-R0.4.
+- **Protección DIPL:** requiere Main activa y Play detenido, idempotente, crea backup físico `Backups/BIOFIT-RUNNER/Tutorial/Main_SinFlecha_*.unity` antes del cambio y guarda la escena. PowerShell actualiza solo un `.cs` con comprobación SHA-256 y copia previa; no se modifican recursos del Asset Store en GitHub.
+- **Documentación:** `docs/TUTORIAL_UI_R05.md`, `README.md`, `docs/RELEVO_PROYECTO.md`, pruebas estáticas `tests/test_tutorial_arrow.py`.
+- **ICC/BRO:** no se altera firmware, BLE, movimiento/IMU, físicas, colisiones ni los scripts de gameplay. No se redistribuyen recursos externos.
+- **Validación real:** UI-R0.4 confirmada visualmente en Editor por el usuario. UI-R0.5 aún no instalada ni ejecutada en su Unity, nueva APK no compilada. Pruebas CI estáticas no equivalen a pruebas Unity/Android.
+- **Siguiente paso:** PowerShell (Unity cerrado, verificar versión R0.4 y backup), abrir Unity, opción 6 y probar ausencia de flecha, RUN y secuencia completa de tutorial.
+
+## 2026-11-28 — Migración propuesta al flujo Git directo de BIOFIT DASH
+
+- **Petición del usuario:** dejar de crear menús temporales por cada parche y editar escenas/scripts directamente en GitHub; actualizar la misma carpeta Unity con `git pull --ff-only`.
+- **Situación:** `BIOFIT-RUNNER` es público y su `.gitignore` excluye las escenas Asset Store; no está verificado si el proyecto Unity local tiene una carpeta `.git` y qué remoto usa. No se modifica ni hace push a un repositorio público de los recursos fuente licenciados.
+- **Implementación GitHub:** `tools/Diagnosticar-GitUnity.ps1`, herramienta de solo lectura que valida estructura Unity, Git, LFS, tamaño y ficheros muy grandes, y `docs/GIT_UNITY_PRIVADO.md` con plan para repositorio privado `BIOFIT-RUNNER-UNITY`, vacío e independiente del repo público.
+- **Secuencia obligatoria:** obtener salida de diagnóstico antes de ejecutar `git init`, modificar `.gitignore`, `git add` o push. Si ya hay Git, conservar remoto/historia local. Si no hay Git, inicializar con seguridad tras conocer volumen, exclusiones y derechos de activos.
+- **Pruebas:** inspección estructural del script; no ejecutado en la PC del usuario, no se creó repo privado, no se realizó push, Unity y APK sin cambios.
+- **ICC/DIPL/BRO/RCA:** conservar el proyecto Unity local y sus recursos, no cambiar firmware/BLE, no subir Assets a GitHub público, no ejecutar operaciones destructivas.
+
+## 2026-11-28 — Decisión definitiva: un solo repositorio PÚBLICO, flujo DASH
+
+- **Orden expresa del usuario:** no crear otro repositorio y no poner BIOFIT-RUNNER privado. Reproducir la misma experiencia `git pull --ff-only` de BIOFIT DASH y abandonar menús de Unity por parche.
+- **Revisión de fuente directa:** `BIOFIT-DASH/docs/CRITERIOS_DE_TRABAJO_BIOFIT_GAME.md`, `docs/RELEVO_PROYECTO.md` y `.gitignore`: Git de código propio, recursos originales mantenidos solo en instalación local, descargas incrementales con Unity cerrado.
+- **Dato ya validado de RUNNER:** `BIOFIT-RUNNER` público; rama de código `feat/trash-dash-bootstrap`, main estable; proyecto Unity en `C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY` sin `.git` (diagnóstico del usuario), 1465 archivos de assets, 97.8 MB, Git/LFS instalados.
+- **Código:** `tools/Vincular-Runner-Existente.ps1`. Verifica commit exacto y colisiones por SHA-256 antes de copiar, no sobreescribe nada, solo copia archivos Git faltantes y mueve metadata `.git` de un clon temporal del MISMO repositorio (no baja el Asset Store). No crea commits ni push. Si hay diferencias, aborta.
+- **Protección BRO/ICC:** `.gitignore` excluye Assets de terceros y ahora Packages/ProjectSettings; preservar Main.unity local, no subir recursos del Asset Store. Scripts propios sí se versionan, no tocar firmware/BLE/físicas.
+- **Estado:** GitHub publicado con tests estructurales; primer bootstrap Windows pendiente. NO hubo `git pull` exitoso desde la carpeta local ni se probó la nueva automatización Unity. El script `Preparar-GitUnity.ps1` anterior está obsoleto para esta estrategia porque iniciaba un historial separado.
+- **Siguiente:** usuario descarga y ejecuta UNA VEZ el nuevo script por PowerShell con Unity cerrado, informa `git status --short`. Tras conectar sin conflictos, Git pull cotidiano. Para editar escenas locales sin menús extra, implementar ejecutor de migraciones propio y probarlo como próximo lote.
+
+## 2026-11-28 — Primer bootstrap Git: preflight detecta tres diferencias y aborta de forma segura
+
+- **Salida aportada por el usuario:** el script descargó un clon temporal público con éxito y encontró colisiones en `Assets/BIOFIT-RUNNER.meta`, `Assets/BIOFIT-RUNNER/Editor.meta`, `Assets/BIOFIT-RUNNER/Editor/BiofitRunnerAndroidBuild.cs`. Emitió `Comparacion detenida`; no copió archivos ni enlazó Git (etapa de preflight).
+- **Diagnóstico:** un conflicto no demuestra corrupción: refleja diferencias de contenido. Los `.meta` de Unity contienen GUIDs y nunca deben ser reemplazados a ciegas; el `.cs` local se usó en el entorno donde la APK ha funcionado, así que hay que examinar diferencias antes de reconciliar.
+- **Código publicado:** `tools/Diagnosticar-DiferenciasRunner.ps1` compara esos tres archivos locales con el commit remoto fijado, informa GUIDs de metadatos, igualdad del resto normalizado y `git diff --no-index` del C# (máximo 150 líneas). No escribe ni sube contenido local, salvo descarga y borrado de temporales.
+- **Pruebas:** `tests/test_local_conflict_diagnosis.py` prueba estática de rutas y ausencia de operaciones destructivas. La ejecución real en PowerShell y la resolución de conflictos siguen pendientes.
+- **Próxima acción:** usuario ejecuta diagnóstico read-only y comparte el reporte. Asistente prepara conciliación conservadora en el mismo repo público, sin cambiar políticas de visibilidad ni crear un segundo repo. No pedir `git init`, `git pull`, `git add`, ni sobrescribir `.meta`/compilador Android.
+
+## 2026-11-28 — Diagnóstico de colisiones: aviso Git LF/CRLF interrumpe PowerShell
+
+- **Salida real:** ambos `.meta` muestran GUID locales diferentes de los presentes en GitHub; la comprobación de igualdad de YAML restante informó `NO`, pero aún no es diagnóstico definitivo porque la normalización de saltos podía fallar.
+- **Error:** la comparación `git diff --no-index` produjo la advertencia `LF will be replaced by CRLF` en stderr. En Windows PowerShell 5.1 con `$ErrorActionPreference=Stop`, esa advertencia se convirtió en `NativeCommandError` e interrumpió el script antes de mostrar las diferencias del compilador Android.
+- **Corrección publicada:** `tools/Diagnosticar-DiferenciasRunner.ps1` usa `System.Diagnostics.ProcessStartInfo` con salida y errores capturados, `git -c core.autocrlf=false`, y normalización más estricta de YAML excluyendo exclusivamente GUID/CRLF/saltos finales. Muestra además líneas YAML adicionales con signo de origen.
+- **Garantía:** solo lectura sobre carpeta Unity. No hace `git init`, `git pull`, `git reset`, `git add`, ni reemplaza `.meta` o `BiofitRunnerAndroidBuild.cs`.
+- **Estado:** scripts y pruebas estructurales publicados; falta ejecución local de la versión corregida para obtener diff exacto y diseñar conciliación segura. Repo único sigue público.
+
+## 2026-11-28 — Reconcilación del primer enlace Git sin alterar recursos
+
+- **Evidencia:** diff local del usuario confirmó que el script Android previo carecía únicamente de los imports y llamada BuildPlayerContent para Addressables. Los dos GUID de `.meta` de carpetas locales difieren de los originales generados para el repo, sin alterar el proyecto.
+- **GitHub:** se retiran del tracking solo `Assets/BIOFIT-RUNNER.meta` y `Assets/BIOFIT-RUNNER/Editor.meta` y se ignoran. Se preservan los GUID locales y no se publica ningún asset original de Trash Dash.
+- **PowerShell:** bootstrap revisado reconoce estrictamente el C# Android original quitando los imports y bloque Addressables del C# remoto, comprueba el texto normalizado, crea backup y copia la versión remota con compilación previa de Addressables; después incorpora los archivos propios faltantes y vincula la metadata Git. Aborta por discrepancias desconocidas.
+- **Pruebas:** nuevos contratos estructurales; GitHub Actions y Windows Unity/Android se registran por separado. El enlace desde la PC no ha sido validado aún.
+- **Rama main:** sin modificaciones. Un único repositorio público BIOFIT-RUNNER.
+
+## 2026-11-28 — Git público único conectado exitosamente en el proyecto local Unity
+
+- **Salida real recibida:** script `Vincular-Runner-Existente.ps1` ejecutado en `C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY`; mensaje `VINCULACION COMPLETADA`, remoto `https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER.git`, rama `feat/trash-dash-bootstrap`, HEAD local `53281c6c29ef10411bc18935c3bf6cf99e20cee1`.
+- **Operaciones verificadas:** clon temporal ligero de repositorio público, 36 archivos propios faltantes copiados, GUID locales y contenidos originales de Trash Dash conservados, script Android local actualizado para reconstruir Addressables antes de APK. Copia local anterior confirmada en `Backups/BIOFIT-RUNNER/Scripts/BiofitRunnerAndroidBuild_before_git_20261128_213340_422.cs`.
+- **Estado Git:** `git status --short` fue ejecutado por el bootstrap y no imprimió modificaciones; ningún archivo local se subió a GitHub. No existe segundo repositorio.
+- **Validación:** éxito de PowerShell en Windows confirmado por el usuario. Nuevas compilaciones Unity Editor/Android y `git pull --ff-only` cotidiano aún requieren prueba separada. Tests GitHub CI estructurales no prueban editor ni APK.
+- **Flujo desde ahora:** con Unity cerrado `cd 'C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY'; git pull --ff-only; git status; git log -1 --oneline`. No volver a ejecutar bootstrap ni diagnósticos. Mantener `main` estable hasta aprobación de consolidación.
+- **Pendiente de implementación:** ejecutor automático e idempotente para editar `Main.unity` local mediante migraciones de código versionado sin menús temporales. No afirmar que `git pull` modifica directamente escenas originales excluidas del repositorio.
+
+## 2026-11-28 — Unity Safe Mode: CS0103 AddressableAssetSettingsDefaultObject
+
+- **Evidencia del usuario:** tras primer `git pull --ff-only` al commit `3364a4f`, Unity 6000.3.28f1 abrió en Safe Mode; `Assets/BIOFIT-RUNNER/Editor/BiofitRunnerAndroidBuild.cs(99,43) error CS0103`: `AddressableAssetSettingsDefaultObject` no se reconoce. Warning `CS0414` en `BiofitRunnerInputBridge.cs` no bloquea Play.
+- **Causa verificada:** el compilador Android importa `UnityEditor.AddressableAssets.Build` y `.Settings`, pero no el espacio de nombres base `UnityEditor.AddressableAssets`, donde Unity documenta la clase `AddressableAssetSettingsDefaultObject`. La documentación oficial de Unity confirma el namespace en Addressables 2.x.
+- **Corrección:** añadir únicamente `using UnityEditor.AddressableAssets;` al script Editor; no modificar la reconstrucción de Addressables, BuildPipeline ni Scene List. Test estructural nuevo verifica los tres namespaces necesarios.
+- **Validación:** tests Python y CI de GitHub; corrección en Unity Editor y APK deben ser comprobadas por el usuario. No confundir con compilación real de Android. No se modifica `Main.unity`, GUIDs, BLE, firmware ni assets originales.
+- **Instalación:** cerrar Unity, `git pull --ff-only` en carpeta existente, abrir Unity y salir de Safe Mode si la consola deja de mostrar errores rojos. No repetir bootstrap. No compilar APK todavía.
+
+## 2026-11-28 — Menú mínimo Main/Play + contexto maestro de continuidad
+
+- **Petición y captura:** la barra de Unity `BIOFIT RUNNER` mostraba seis opciones: 1 Verificar base Android, 2 Compilar APK, 3 Diagnosticar tutorial, 4 Corregir tutorial, 5 Mejorar pantalla pre-tutorial, 6 Ocultar flecha. El usuario pidió un acceso directo a `Main` para luego pulsar Play, retirar opciones innecesarias y documentar exhaustivamente el repositorio para continuar en otra conversación.
+- **Decisión:** conservar exactamente dos elementos: `1. Abrir Main (luego Play)` y `2. Compilar APK Android (fecha y hora)`. La nueva opción 1 verifica que Play esté detenido, existencia local de la escena, detecta si ya está activa y protege trabajo no guardado con `EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()` antes de `OpenScene(..., OpenSceneMode.Single)`. **No ejecuta Play automáticamente.**
+- **Código:** `Assets/BIOFIT-RUNNER/Editor/BiofitRunnerAndroidBuild.cs` reemplaza menú redundante Verificar por Abrir Main; conserva build Android con Addressables. `BiofitRunnerTutorialUiPatch.cs` conserva métodos históricos R0.3–R0.5, pero **retira cuatro atributos `[MenuItem]`**, sin reejecutar parches ni modificar `Main.unity` local. No se tocó firmware, BLE, física, escenas o Asset Store original.
+- **Documentación principal:** nuevo `docs/INICIO_NUEVA_CONVERSACION.md` con decisiones del usuario, repositorio único público, ruta local, Git validado, Safe Mode CS0103 resuelto, ajustes UI, recursos locales, estado Android/BLE, código y roadmap. `README.md` reescrito como índice vigente, `RELEVO_PROYECTO.md` con bloque actual antes del historial, `FLUJO_UNICO_PUBLICO.md` y `BOTON_COMPILAR_ANDROID.md` actualizados al Git directo. `METODO_DE_TRABAJO.md` actualizado; documentos antiguos de parches/instalación marcados como históricos.
+- **Git probado previamente por el usuario:** repo `LucianoRodriguezUrquiza/BIOFIT-RUNNER`, rama `feat/trash-dash-bootstrap`, primer `git pull --ff-only` sin conflicto, `working tree clean`, Main y los GUID locales conservados. En esta entrega se actualiza únicamente código propio y documentación, no escena original.
+- **Pruebas CI:** añadido `tests/test_menu_minimal.py`, actualizados tests Android/tutorial/contratos de Git. GitHub Actions `repository-contracts` pasó **42 tests Python** en commit `ec321c496727ad5e0ae5ec9ebd2dd2e21f24ca2c` (run `46209833761`); no equivale a Unity compilado ni Android real.
+- **Estado de aceptación:** el nuevo menú **aún no fue observado en Unity Editor del usuario**; falta `git pull --ff-only`, comprobar exactamente dos opciones, abrir Main y Play con juego visible y sin errores rojos. El nuevo botón APK (Addressables) tampoco fue probado en Android. El usuario ya confirmó Unity normal sin Safe Mode tras corrección del namespace Addressables en lote anterior.
+- **Siguiente acción:** usuario guarda/cierra Unity → `cd 'C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY'` → `git pull --ff-only` → `git status` y `git log -1 --oneline` → reabre Unity → `BIOFIT RUNNER > 1. Abrir Main (luego Play)` → Play. Si funciona, registrar su aceptación; evitar APK nueva solo por el menú.
+- **Siguientes lotes, no implementados:** migraciones de escenas locales con backups e idempotencia sin menús temporales; integración de locomoción caminando/corriendo en sitio como comando de avance único independientemente de cadencia, laterales, salto y slide; validar primero QMI8658/BLE con datos reales.
+
+## 2026-11-28 — Aceptación general positiva del juego en Unity y norma obligatoria de reporte
+
+- **Comunicación del usuario:** «revisé todo y anda todo perfectamente. Al menos en su mayoría», después de actualizar Unity/GitHub y revisar el menú simplificado y el videojuego.
+- **Estado aceptado:** **validación funcional general positiva en Unity Editor** de esta versión de desarrollo. No es una aceptación exhaustiva de cada función ni una prueba física de todos los escenarios. No se reportó un error concreto pendiente en esta confirmación.
+- **Implementado previamente:** menú BIOFIT RUNNER con únicamente **1. Abrir Main (luego Play)** y **2. Compilar APK Android (fecha y hora)**; antiguas opciones 3–6 y Verificar Android retiradas del menú, código de tutorial conservado. Los ajustes verticales y UI-R0.5 siguen en Main.unity local.
+- **Git y procedimiento validado previamente:** único repositorio público BIOFIT-RUNNER, carpeta Unity vinculada, PowerShell `git pull --ff-only` funcionando; Safe Mode CS0103 resuelto.
+- **No validado / pendiente:** compilación e instalación de APK nueva con el botón actual, exhaustividad del tutorial y de todas las mecánicas, receptor BLE/QMI8658, detección caminar/correr, gestos físicos y automatizador general de migraciones de escenas.
+- **Nueva decisión obligatoria:** cada paso posterior debe quedar informado explícitamente: archivos y objetivo, commit, pruebas, estado de validación y próximos pasos. Se creó `docs/ESTADO_ACTUAL.md` (matriz y punto de partida) y `docs/PROTOCOLO_DE_AVANCES.md` (informe fijo por lote); README/contexto maestro/relevo/flujo se actualizan.
+- **Automatización de control:** `tools/check_progress_report.py` en GitHub Actions exige que cambios de código/tests/herramientas incluyan tanto RCA como ESTADO_ACTUAL en el mismo push/PR. Control formal de presencia, no validación semántica ni test de Unity.
+- **Pruebas de este lote:** **GitHub Actions aprobada, 48 pruebas Python**, para el commit de código/documentación `d9b32cf0e368e763ceebf0ef22c0974a9ed59cf8`; ejecuciones [46211133247](https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER/actions/runs/46211133247) y [46211136694](https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER/actions/runs/46211136694). Esto comprueba también que el nuevo control de registro obligatorio se ejecutó correctamente. No son pruebas Unity/Android ni se ejecutaron en la PC del usuario. `main` y recursos Asset Store originales siguen intactos.
+- **Próximo paso:** NO repetir la prueba general recién completada; usar nuevo lote funcional cuando el usuario lo solicite, registrar cada nueva implementación con el protocolo y probar únicamente lo que corresponda.
+
+## 2026-11-29 — APK de la etapa anterior VALIDADA en Android por el usuario
+
+- **Evidencia:** tras usar la opción `BIOFIT RUNNER > 2. Compilar APK Android (fecha y hora)`, el usuario afirma «estuve probando la aplicación y anda bien». Se acepta como validación funcional general de la **APK anterior al modo de movimiento corporal**, no como prueba formal de todas las pantallas.
+- **Resultado:** el compilador Addressables/APK deja de estar completamente «sin probar»; ya hay prueba real del usuario en Android. No se reportó hash del APK, logcat, dispositivo, ni pruebas exhaustivas. El menú mínimo y Unity Editor estaban aceptados previamente.
+- **Sin validación:** sensores QMI8658/BLE en RUNNER, detección de gestos, alternancia física, control de avance por pasos, desplazamientos, saltos, lunge/slide.
+- **Siguiente fase solicitada:** nueva rama de movimiento en el mismo repositorio público, clonando de esta base; tres ajustes BMD (piso UP 0.12g, rearme supervisado, gravedad adaptativa), sin Lift FX; locomoción, laterales y lunge. Desarrollar detector/contratos/replay primero, sin afirmar enlace BLE/físicas validado y sin alterar firmware ni Main.unity local.
+- **Flujo inalterado:** GitHub código propio + RCA/estado por lote → usuario cierra Unity → `git pull --ff-only` (rama nueva necesita cambiar explícitamente rama una única vez) → Unity/Android y reportes.
+
+### Plantilla para nuevas entradas
+
+```markdown
+## AAAA-MM-DD — Hito / cambio
+- Solicitud y objetivo:
+- Rama / commit base / commit final:
+- Archivos modificados:
+- Comportamiento anterior / nuevo:
+- Invariantes preservados (firmware, BLE, control, assets):
+- Pruebas host/CI:
+- Prueba Unity Editor:
+- Prueba APK Android:
+- Prueba BLE/IMU física:
+- Riesgos y recursos/licencias:
+- Aceptación del usuario:
+- Pendientes y próxima acción:
+```

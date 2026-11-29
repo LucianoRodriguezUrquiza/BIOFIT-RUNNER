@@ -1,0 +1,59 @@
+# BIOFIT RUNNER — Estado actual de desarrollo
+
+**Actualizado: 29/11/2026. Versión de desarrollo actual: VALIDADA FUNCIONALMENTE EN UNITY EDITOR (evaluación general, no exhaustiva).**
+
+Este documento es el resumen operativo para cualquier conversación nueva. Complementa [INICIO_NUEVA_CONVERSACION.md](INICIO_NUEVA_CONVERSACION.md) y [REGISTRO_AVANCES.md](REGISTRO_AVANCES.md).
+
+**NUEVA VALIDACIÓN ANDROID (29/11/2026):** El usuario ejecutó la compilación con `BIOFIT RUNNER > 2. Compilar APK Android (fecha y hora)` y reportó «estuve probando la aplicación y anda bien». Por tanto, se considera **validada funcionalmente en Android la APK de la etapa anterior**, dentro del alcance de la prueba informada; no se dispone de hash del APK, registro de logcat, matriz exhaustiva, ni verificación de BLE/sensores/movimientos. No se atribuye esta validación a la próxima rama de movimiento.
+
+## Confirmación del usuario
+
+Después de actualizar el proyecto desde GitHub y revisar el nuevo menú y el juego en Unity, el usuario informó: **«revisé todo y anda todo perfectamente. Al menos en su mayoría»**. Por lo tanto, se registra una **aceptación general positiva en Unity Editor** de la versión de desarrollo actual. No equivale a un ensayo exhaustivo de todas las mecánicas, botones o escenas, ni a probar el compilador APK actual o los sensores BLE. El usuario no señaló un fallo concreto en esta confirmación.
+
+**Identidad de la versión:** Unity 6000.3.28f1, Trash Dash / Endless Runner 2.0.0 local, interfaz vertical Android 9:20, tutorial visual UI-R0.5 y menú mínimo. Rama `feat/trash-dash-bootstrap`; `main` permanece sin fusionar. No se creó una etiqueta release nueva.
+
+## Matriz de implementación y validación
+
+| Funcionalidad | Implementación | Evidencia / verificación |
+|---|---|---|
+| Base 3D Trash Dash y jugabilidad | Presente localmente | **Validación general positiva del juego en Unity Editor por el usuario** |
+| Repositorio único PÚBLICO GitHub + carpeta Unity local | Vinculados | **Validado:** `git pull --ff-only`, `working tree clean`, rama/remoto correcto |
+| Menú `BIOFIT RUNNER`: dos opciones | Implementado, actualizado localmente | **Validación general positiva en Editor**; no se documentó prueba exhaustiva individual de ambos botones |
+| `1. Abrir Main (luego Play)` | Implementado | Incluido en la aceptación general; permite abrir `Main.unity` sin navegar carpetas |
+| `2. Compilar APK Android (fecha y hora)` | Implementado con Addressables | **VALIDADA en Android por reporte del usuario del 29/11/2026**, sin hash de binario ni matriz exhaustiva |
+| Corrección Safe Mode CS0103 de Addressables | Implementada | **Validada:** Editor inició normalmente, sin errores rojos en captura anterior |
+| Ajustes verticales y tutorial UI-R0.3/R0.4/R0.5 | Aplicados localmente en `Main.unity` con backups | Observados en Editor; faltan pruebas exhaustivas del tutorial y una APK actual |
+| APK original Android tras Build Addressables manual | Previamente generada | **Jugable según usuario**, distinta de la versión nueva del botón |
+| Puente semántico `LEFT/RIGHT/JUMP/SLIDE` | Código propio existe | No conectado/validado contra controlador de Trash Dash 2.0.0 |
+| BLE y QMI8658 en tobillos; STEP/WALK/RUN | Pendiente | Sin integración ni evidencia de sensor físico en RUNNER |
+| Migrador automático de escenas originales | Pendiente | No se implementó; `Main.unity` permanece local/ignorada |
+
+## Menú actual y flujo obligado
+
+El menú superior **BIOFIT RUNNER** tiene dos comandos propios:
+- `1. Abrir Main (luego Play)`: abre la escena local `Assets/UnityTechnologies/Endless Runner/Scenes/Main.unity`; el usuario pulsa Play.
+- `2. Compilar APK Android (fecha y hora)`: construye Addressables y genera una APK, pendiente de validación de este botón.
+
+Se ocultaron los botones temporales 3–6 del tutorial y `Verificar base Android`; se conserva su código histórico sin reejecutarlo.
+
+**Repositorio único público**: https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER. Proyecto local único: `C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY`.
+
+Con Unity cerrado, la actualización diaria es solamente:
+
+```powershell
+cd "C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY"
+git pull --ff-only
+git status
+git log -1 --oneline
+```
+
+Después Unity → `BIOFIT RUNNER > 1. Abrir Main (luego Play)` → Play. No ejecutar instaladores de bootstrap, crear otro repositorio ni publicar recursos originales Trash Dash en Git público.
+
+## Próximos pasos reales
+
+1. **Conservar esta versión Editor como base funcional aprobada en términos generales**; no rehacer el menú mínimo ni reinstalar el paquete.
+2. Antes de tocar `Main.unity` para nuevos diseños, diseñar migración local respaldada e idempotente; no crear más menús por parche.
+3. Fase exergaming: dos IMU QMI8658 en tobillos, validar detección real y BLE; caminar y correr en el lugar deben generar **el mismo comando de avance independientemente de cadencia**; después lateral, salto y slide.
+4. Probar nueva APK y Addressables mediante el botón solo cuando el próximo lote funcional requiera validación Android.
+
+**Protocolo de entrega obligatorio:** [PROTOCOLO_DE_AVANCES.md](PROTOCOLO_DE_AVANCES.md): por cada avance registrar cambios, pruebas, evidencia/estado y próximo paso en RCA y este archivo, además de informe al usuario. No afirmar «validado al 100 %» a partir de esta confirmación.

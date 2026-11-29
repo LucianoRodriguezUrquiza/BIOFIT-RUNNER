@@ -1,2 +1,67 @@
-# BIOFIT-RUNNER
-Videojuego de exergaming tipo Endless Runner desarrollado en Unity para Android, controlado mediante movimientos corporales con trackers ESP32-S3, IMU QMI8658 y Bluetooth Low Energy.
+# BIOFIT RUNNER — Unity 6.3 · Trash Dash 2.0.0 · Android
+
+**Estado al 28/11/2026: VALIDACIÓN GENERAL POSITIVA EN UNITY EDITOR POR EL USUARIO.** Un único repositorio público y proyecto local vinculados, rama `feat/trash-dash-bootstrap`, `main` estable. Proyecto independiente de BIOFIT DASH.
+
+> **Nueva conversación o relevo:** leer [INICIO_NUEVA_CONVERSACION.md](docs/INICIO_NUEVA_CONVERSACION.md) primero. Ahí está el contexto maestro verificado, los límites, incidencias, menú actual, comandos Git y próximos pasos. No seguir instrucciones históricas que pidan instalar scripts individuales o crear más repositorios.
+
+**NUEVA VALIDACIÓN ANDROID (29/11/2026):** El usuario ejecutó la compilación con `BIOFIT RUNNER > 2. Compilar APK Android (fecha y hora)` y reportó «estuve probando la aplicación y anda bien». Por tanto, se considera **validada funcionalmente en Android la APK de la etapa anterior**, dentro del alcance de la prueba informada; no se dispone de hash del APK, registro de logcat, matriz exhaustiva, ni verificación de BLE/sensores/movimientos. No se atribuye esta validación a la próxima rama de movimiento.
+
+## Estado operativo verificado
+
+- Unity **6000.3.28f1**, **Trash Dash / Endless Runner Mobile Sample Project 2.0.0**, carpeta única `C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY`.
+- El juego ha funcionado en Editor y una APK Android previa fue **jugable después de construir Addressables**. **La compilación automática ya fue probada en el teléfono según el usuario** (alcance general, sin hash del binario).
+- Interfaz vertical 9:20 ajustada localmente; parches de tutorial **UI-R0.3, UI-R0.4, UI-R0.5** aplicados en `Main.unity` con backups, sin subir el paquete original a GitHub.
+- Git local **vinculado** y primer `git pull --ff-only` **confirmado sin conflictos**. Safe Mode **CS0103** de Unity corregido con import de Addressables: usuario confirmó Editor sin errores rojos.
+- **Menú mínimo publicado y aceptado en la revisión general del usuario en Editor (no prueba exhaustiva):** `BIOFIT RUNNER > 1. Abrir Main (luego Play)` y `2. Compilar APK Android (fecha y hora)`. Las antiguas opciones 3–6 y `Verificar base Android` ya no se muestran.
+- BLE, sensores y detección caminar/correr en el lugar NO están implementados en RUNNER. Objetivo: caminar y correr en el lugar emitirán el mismo comando de avance, independientemente de cadencia.
+
+**Estado resumido actual:** [ESTADO_ACTUAL.md](docs/ESTADO_ACTUAL.md). **Regla permanente de documentar e informar CADA avance:** [PROTOCOLO_DE_AVANCES.md](docs/PROTOCOLO_DE_AVANCES.md). La APK previa del flujo actualizado quedó validada en términos generales en Android; **BLE y movimientos físicos siguen pendientes**.
+
+## Actualizar igual que en BIOFIT DASH
+
+Con Unity **cerrado**:
+
+```powershell
+cd "C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY"
+git pull --ff-only
+git status
+git log -1 --oneline
+```
+
+Después abrir Unity → menú `BIOFIT RUNNER > 1. Abrir Main (luego Play)` → presionar **Play**. No ejecutar nuevamente bootstrap, diagnósticos, sincronizadores selectivos ni reinstalar Trash Dash. Ante conflicto de Git, detenerse, preservar el proyecto y revisar diferencias; no reset/clean destructivos.
+
+## Estructura relevante
+
+```text
+Assets/BIOFIT-RUNNER/
+├── Editor/
+│   ├── BiofitRunnerAndroidBuild.cs       # abre Main y compila APK
+│   └── BiofitRunnerTutorialUiPatch.cs    # código histórico, menús ocultos
+└── Scripts/
+    └── BiofitRunnerInputBridge.cs        # puente semántico experimental
+docs/                                      # contexto, relevo y avances
+tests/                                     # pruebas estructurales Python
+.github/workflows/runner-preflight.yml     # CI (no compila Unity)
+tools/                                     # diagnósticos/bootstrap históricos
+ThirdParty/TrashDash-Upstream/              # submódulo histórico Unity 2019.3
+```
+
+**Los recursos de Trash Dash están solo en la PC**, bajo `Assets/UnityTechnologies/`: escenas `Main` y `Shop`, prefabs, modelos, texturas y sonido **no están versionados** por restricciones del Asset Store. Por ello Git pull no puede modificar directamente `Main.unity`; migraciones locales automáticas son una **tarea pendiente**, no una capacidad ya probada.
+
+## Documentación de continuidad
+
+- **[ESTADO_ACTUAL.md](docs/ESTADO_ACTUAL.md)** — validación general del juego en Unity y matriz de pendientes.
+- **[PROTOCOLO_DE_AVANCES.md](docs/PROTOCOLO_DE_AVANCES.md)** — informe explícito por lote, RCA obligatorio y control CI.
+
+- **[INICIO_NUEVA_CONVERSACION.md](docs/INICIO_NUEVA_CONVERSACION.md)** — fuente principal para reanudar proyecto.
+- [RELEVO_PROYECTO.md](docs/RELEVO_PROYECTO.md) — estado vivo y antecedentes.
+- [REGISTRO_AVANCES.md](docs/REGISTRO_AVANCES.md) — bitácora RCA.
+- [FLUJO_UNICO_PUBLICO.md](docs/FLUJO_UNICO_PUBLICO.md) — Git/Unity/PowerShell definitivo.
+- [METODO_DE_TRABAJO.md](docs/METODO_DE_TRABAJO.md) — ICC, DIPL, RFD, BRO, FLM y RCA.
+- [BOTON_COMPILAR_ANDROID.md](docs/BOTON_COMPILAR_ANDROID.md) — menú y proceso Addressables/APK.
+- [UI_ANDROID_R02.md](docs/UI_ANDROID_R02.md) — historial de UI vertical.
+- [TUTORIAL_UI_R03.md](docs/TUTORIAL_UI_R03.md), [TUTORIAL_UI_R04.md](docs/TUTORIAL_UI_R04.md), [TUTORIAL_UI_R05.md](docs/TUTORIAL_UI_R05.md) — historial de parches visuales.
+- [BASE_TRASH_DASH.md](docs/BASE_TRASH_DASH.md) — origen local de Trash Dash.
+- [RECURSOS_Y_LICENCIAS.md](docs/RECURSOS_Y_LICENCIAS.md) — política de repo público.
+
+**Validación:** CI/Python analiza estructuras, no ejecuta Unity en el ordenador del usuario, no genera APK ni valida BLE/QMI8658. No confundir código publicado con prueba funcional.
