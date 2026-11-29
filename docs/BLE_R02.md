@@ -25,3 +25,8 @@ Se portó el estimador de reloj de DASH (ventana 32 s, 8 STATUS recientes, offse
 CI del commit de implementación `21fa74913d66c9ca7dd7a79b5994e2d683ad3c67`: [run 46293851252](https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER/actions/runs/46293851252) aprobada con **52 tests Python, 40 aserciones C#** y comprobación RCA, verificados en log del job 141443263061. **CI final del código:** [GitHub Actions 46294075988](https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER/actions/runs/46294075988), commit `4f241c767d890708b00d6d19460335b1372b4148`, exitosa; tests Python, compilación/replay .NET 8 y control RCA aprobados. Sin ejecución real de Unity, PowerShell Windows, APK ni BLE físico. Unity/Android/BLE real siguen sin probar.
 
 Fuentes: BIOFIT DASH/main Assets/BIOFIT/Scripts/BiofitBLEMonitor.cs, BiofitBmdProtocol.cs, BiofitClockAligner.cs, BiofitTrackerReadiness.cs, BiofitEventGate.cs; firmware candidato FW231 58372c5927c75792395a68606ff9f40fd061fc5b; MOVIMIENTOS_R01.md. No se modifica DASH ni firmware.
+
+
+## Incidencia de compilación local — 29/11/2026
+
+UniBlePlugin declara minSdk 29; el primer intento de APK del usuario falló por minSdk 25. Antes de compilar, configurar Edit > Project Settings > Player > Android > Other Settings > Identification > Minimum API Level = Android 10/API 29 o superior. Conservar Target API Level. No usar overrideLibrary ni alterar el manifest de UniBLE. La APK R0.2 queda pendiente hasta confirmar nueva compilación. La APK anterior permanece conservada.

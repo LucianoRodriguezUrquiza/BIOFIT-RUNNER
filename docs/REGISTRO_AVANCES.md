@@ -255,6 +255,12 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - Preparador PowerShell usa reemplazo con backup explícito e incluye declaraciones C# sin modificador de acceso en inventario local; no altera fuentes ni escenas originales.
 - CI del commit de implementación aprobada (52 Python/40 C#). **CI final del código:** [GitHub Actions 46294075988](https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER/actions/runs/46294075988), commit `4f241c767d890708b00d6d19460335b1372b4148`, exitosa; tests Python, compilación/replay .NET 8 y control RCA aprobados. Sin ejecución real de Unity, PowerShell Windows, APK ni BLE físico. Estos ajustes de UI/PowerShell no están cubiertos por replay ni probados en Windows/Android. No se modifica el motor, firmware, perfil o control original.
 
+## 2026-11-29 — BLE R0.2: primer intento de APK bloqueado por minSdk
+
+- **Instalación local:** usuario aportó salida de PowerShell con fast-forward a `11c0605`, UniBLE agregado, backup de manifest generado e inventario API local de Trash Dash. Working tree clean. API observada: CharacterInputController expone Jump(), Slide(), ChangeLane(int), StartMoving()/StopMoving(); TrackManager expone StartMove(bool isRestart=true), StopMove(), speed (getter). No se infiere semántica de reanudación sin revisar implementación.
+- **Incidencia:** captura del usuario muestra Manifest merger failed: uses-sdk:minSdkVersion 25 cannot be smaller than version 29 declared in library [:UniBlePlugin]. Se confirmó en el código del compilador propio que no establece minSdk. Solución indicada: Edit > Project Settings > Player > Android > Other Settings > Identification > Minimum API Level = Android 10/API 29 (o superior). Mantener Target API y no forzar tools:overrideLibrary. ProjectSettings local permanece ignorado. Compatibilidad mínima nueva: Android 10.
+- **Estado:** primer build R0.2 falló; no se ha confirmado APK válida ni BLE físico. CI de host anterior no cubre Gradle, Unity o Android. No cambiar firmware, código, escenas ni ramas anteriores. Recompilar con botón habitual después de cambiar el ajuste local; verificar resultado antes de dar por solucionado. Este registro solo modifica documentación, sin nuevas pruebas de código.
+
 ### Plantilla para nuevas entradas
 
 ```markdown
