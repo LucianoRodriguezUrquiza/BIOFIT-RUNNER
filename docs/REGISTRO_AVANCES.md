@@ -161,6 +161,15 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Pruebas:** nuevos contratos estructurales; GitHub Actions y Windows Unity/Android se registran por separado. El enlace desde la PC no ha sido validado aún.
 - **Rama main:** sin modificaciones. Un único repositorio público BIOFIT-RUNNER.
 
+## 2026-11-28 — Git público único conectado exitosamente en el proyecto local Unity
+
+- **Salida real recibida:** script `Vincular-Runner-Existente.ps1` ejecutado en `C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY`; mensaje `VINCULACION COMPLETADA`, remoto `https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER.git`, rama `feat/trash-dash-bootstrap`, HEAD local `53281c6c29ef10411bc18935c3bf6cf99e20cee1`.
+- **Operaciones verificadas:** clon temporal ligero de repositorio público, 36 archivos propios faltantes copiados, GUID locales y contenidos originales de Trash Dash conservados, script Android local actualizado para reconstruir Addressables antes de APK. Copia local anterior confirmada en `Backups/BIOFIT-RUNNER/Scripts/BiofitRunnerAndroidBuild_before_git_20261128_213340_422.cs`.
+- **Estado Git:** `git status --short` fue ejecutado por el bootstrap y no imprimió modificaciones; ningún archivo local se subió a GitHub. No existe segundo repositorio.
+- **Validación:** éxito de PowerShell en Windows confirmado por el usuario. Nuevas compilaciones Unity Editor/Android y `git pull --ff-only` cotidiano aún requieren prueba separada. Tests GitHub CI estructurales no prueban editor ni APK.
+- **Flujo desde ahora:** con Unity cerrado `cd 'C:\Users\Capo\Documents\BIOFIT-RUNNER-UNITY'; git pull --ff-only; git status; git log -1 --oneline`. No volver a ejecutar bootstrap ni diagnósticos. Mantener `main` estable hasta aprobación de consolidación.
+- **Pendiente de implementación:** ejecutor automático e idempotente para editar `Main.unity` local mediante migraciones de código versionado sin menús temporales. No afirmar que `git pull` modifica directamente escenas originales excluidas del repositorio.
+
 ### Plantilla para nuevas entradas
 
 ```markdown

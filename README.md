@@ -1,6 +1,6 @@
 # BIOFIT RUNNER — Endless Runner para Android (BIOFIT GAME)
 
-**Estado 28/11/2026: R0.2 APK Android jugable confirmada; UI-R0.5 aplicada visualmente en Editor; vinculación Git local pendiente.** Se mantiene independiente de BIOFIT DASH y del firmware ESP32. El videojuego elegido es **Trash Dash**, de Unity Technologies.
+**Estado 28/11/2026: proyecto Unity local vinculado exitosamente a BIOFIT-RUNNER público (`feat/trash-dash-bootstrap`), según salida PowerShell del usuario.** R0.2 APK Android previamente jugable; UI-R0.5 visualmente aprobada en Editor. La nueva compilación Android con Addressables aún requiere prueba. Se mantiene independiente de BIOFIT DASH y del firmware ESP32. El videojuego elegido es **Trash Dash**, de Unity Technologies.
 
 ## ¿Dónde está el juego?
 
