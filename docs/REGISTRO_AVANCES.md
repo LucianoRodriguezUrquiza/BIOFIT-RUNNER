@@ -230,6 +230,16 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Pruebas reales de CI tras el port:** [GitHub Actions 46289139019](https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER/actions/runs/46289139019), commit `d95d8f69fa0a3ab5a3d3faa3747eeedfa4d20a97`, **APROBADA**: 52 tests Python y replay C# .NET 8 con 25 aserciones, incluyendo regresiones del salto/pares. No son pruebas Unity Editor ni físicas; aún falta comprobación Android/BLE en esta rama.
 - **Pendiente:** BLE real, identificación de perfil mask7 y controlador TrackManager todavía no vinculados.
 
+## 2026-11-29 — Movimiento R0.1: cambio de rama y validación general en Unity Editor
+
+- **Base probada:** `de1c3d31e2752e867d383edeaaca40b0d160c6a9`, rama `biofit-runner-movimiento`.
+- **Incidencia Git local:** `git fetch origin` no trajo la nueva referencia (`fatal: invalid reference: origin/biofit-runner-movimiento`). Se corrigió con `git remote set-branches --add origin biofit-runner-movimiento`, `git fetch origin` y `git switch --track -c biofit-runner-movimiento origin/biofit-runner-movimiento`. La salida aportada confirmó HEAD `de1c3d3`, upstream correcto y `working tree clean`. La rama local anterior queda intacta (behind 3 no impide trabajar en la nueva rama). Desde ahora, usar `git pull --ff-only` habitual.
+- **Evidencia del usuario:** abrió Unity, ejecutó el juego y reportó que se ve bien y el personaje se mueve bien, al menos en Unity. Se registra aceptación funcional general positiva de R0.1 en Editor, sin regresiones visibles reportadas; no constituye auditoría exhaustiva ni confirmación independiente de toda la consola.
+- **CI previa:** [46289232020](https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER/actions/runs/46289232020) exitosa; 52 tests Python y 25 aserciones C# de replay sintético según registro anterior. Este lote únicamente registra evidencia; no cambia código ni ejecuta pruebas locales.
+- **Android:** APK de etapa anterior validada; nueva APK R0.1 no probada. Se recomienda diferir una nueva compilación hasta un lote de integración que permita comprobar BLE/acciones reales, salvo necesidad de smoke test Android.
+- **Pendientes:** confirmar firmware/perfil BMD7 de ambos trackers, recepción BLE y sincronización, enlace con controlador Trash Dash y validación física. No se modifican firmware, escenas, mecánicas ni ramas anteriores.
+- **Próximo paso:** integración BLE y comprobación de sesión, luego enlace de comandos al personaje. No repetir cambio de rama ni exigir nueva APK por esta actualización documental.
+
 ### Plantilla para nuevas entradas
 
 ```markdown
