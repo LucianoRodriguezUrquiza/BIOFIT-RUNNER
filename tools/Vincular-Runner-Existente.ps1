@@ -7,7 +7,9 @@
   compara todos los archivos rastreados con los locales, y solo si ninguno
   difiere, copia los archivos faltantes y traslada metadata .git.
   NUNCA edita escenas ni recursos originales de Trash Dash.
-  No hace commit, push, reset, clean, git add ni sobrescribe un archivo local.
+  Preserva los .meta de carpetas y solo actualiza el compilador Android
+  cuando verifica que es exactamente la version anterior sin Addressables,
+  previa copia de seguridad. No hace commit, push, reset, clean ni git add.
 .NOTES
   Si existe una discrepancia, aborta ANTES de realizar cambios.
 #>
@@ -29,6 +31,28 @@ function Hash([string] $path) {
 }
 function Check-GitExit([string] $step) {
     if ($LASTEXITCODE -ne 0) { Stop-Bootstrap "$step fallo. No se modifican archivos locales." }
+}
+function Normalize-Text([string] $value) {
+    $s = $value.Replace("`r`n", "`n").Replace("`r", "`n")
+    return $s.TrimStart([char]0xFEFF).TrimEnd([char[]]@(13,10))
+}
+function Is-KnownAndroidBuildVersion([string] $localFile, [string] $remoteFile) {
+    $remoteText = Normalize-Text ([System.IO.File]::ReadAllText($remoteFile))
+    $localText = Normalize-Text ([System.IO.File]::ReadAllText($localFile))
+    if ($remoteText -ceq $localText) { return $true }
+    # Comparar solo contra el script anterior, que necesitaba reconstruir
+    # Addressables a mano antes de compilar Android.
+    $imports = "using UnityEditor.AddressableAssets.Build;`nusing UnityEditor.AddressableAssets.Settings;`n"
+    if (!$remoteText.Contains($imports)) { return $false }
+    $expectedOld = $remoteText.Replace($imports, "")
+    $startMarker = "                // Importante: en Editor los Addressables pueden cargarse desde el"
+    $endMarker = "                BuildReport report = BuildPipeline.BuildPlayer(options);"
+    $start = $expectedOld.IndexOf($startMarker, [System.StringComparison]::Ordinal)
+    if ($start -lt 0) { return $false }
+    $end = $expectedOld.IndexOf($endMarker, $start, [System.StringComparison]::Ordinal)
+    if ($end -lt 0) { return $false }
+    $expectedOld = $expectedOld.Substring(0, $start) + $expectedOld.Substring($end)
+    return ($expectedOld -ceq $localText)
 }
 
 $repoUrl = "https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER.git"
@@ -81,6 +105,8 @@ try {
     Check-GitExit "Listado de archivos"
     $copyPlan = New-Object 'System.Collections.Generic.List[Object]'
     $collisions = New-Object 'System.Collections.Generic.List[string]'
+    $androidUpgrade = $null
+    $androidPath = "Assets/BIOFIT-RUNNER/Editor/BiofitRunnerAndroidBuild.cs"
     foreach ($p in $tracked) {
         if ([string]::IsNullOrWhiteSpace($p)) { continue }
         $relative = $p.Replace("/", [string][System.IO.Path]::DirectorySeparatorChar)
@@ -106,7 +132,15 @@ try {
         }
         elseif (Test-Path -LiteralPath $target -PathType Leaf) {
             if ((Hash $source) -ne (Hash $target)) {
-                $collisions.Add("Contenido distinto: $p")
+                if ($p -eq $androidPath -and (Is-KnownAndroidBuildVersion $target $source)) {
+                    $androidUpgrade = [pscustomobject]@{
+                        From = $source
+                        To = $target
+                    }
+                }
+                else {
+                    $collisions.Add("Contenido distinto (no autorizado): $p")
+                }
             }
         }
         else {
@@ -122,9 +156,31 @@ try {
 
     Write-Host ("Commit remoto verificado: " + $sha)
     Write-Host ("Archivos de codigo/docs faltantes para copiar: " + $copyPlan.Count)
-    Write-Host "Ningun archivo existente sera reemplazado."
-    # Copiamos exclusivamente archivos antes inexistentes; los recursos de
-    # Unity Asset Store en Assets/UnityTechnologies nunca se incluyen.
+    Write-Host "GUID locales en los .meta de carpetas: se conservaran, sin cambios."
+    $backupAndroid = $null
+    if ($null -ne $androidUpgrade) {
+        $backupDir = Join-Path $root "Backups\BIOFIT-RUNNER\Scripts"
+        [void](New-Item -ItemType Directory -Force -Path $backupDir)
+        $backupAndroid = Join-Path $backupDir (
+          "BiofitRunnerAndroidBuild_before_git_" + (Get-Date -Format "yyyyMMdd_HHmmss_fff") + ".cs")
+        if (Test-Path -LiteralPath $backupAndroid) {
+            Stop-Bootstrap "Ya existe la copia de seguridad del compilador."
+        }
+        Copy-Item -LiteralPath $androidUpgrade.To -Destination $backupAndroid -ErrorAction Stop
+        if ((Hash $androidUpgrade.To) -ne (Hash $backupAndroid)) {
+            Stop-Bootstrap "No pudo verificarse el respaldo del compilador."
+        }
+        Copy-Item -LiteralPath $androidUpgrade.From -Destination $androidUpgrade.To -ErrorAction Stop
+        if ((Hash $androidUpgrade.From) -ne (Hash $androidUpgrade.To)) {
+            Copy-Item -LiteralPath $backupAndroid -Destination $androidUpgrade.To -ErrorAction Stop
+            Stop-Bootstrap "No se verifico la actualizacion Android. Se restauro el respaldo."
+        }
+        Write-Host "Compilador Android actualizado con reconstruccion de Addressables."
+        Write-Host ("Respaldo del compilador anterior: " + $backupAndroid)
+    }
+    # Copiar solo archivos antes inexistentes; la actualizacion Android,
+    # verificada previamente, fue respaldada con copia fisica.
+    # Nunca se incluyen recursos de Unity Asset Store.
     foreach($item in $copyPlan) {
         $parent = Split-Path -Parent $item.To
         if (!(Test-Path -LiteralPath $parent -PathType Container)) {
@@ -146,6 +202,9 @@ try {
     # correctos. No hace checkout ni modifica escenas.
     Move-Item -LiteralPath (Join-Path $staging ".git") -Destination (Join-Path $root ".git") -ErrorAction Stop
     $metadataMoved = $true
+    # Mantener LF en el codigo propio y evitar diferencias falsas de Windows.
+    & git -C $root config core.autocrlf false
+    Check-GitExit "Configurar finales de linea de Git"
 
     $installed = (& git -C $root rev-parse HEAD).Trim()
     Check-GitExit "Verificacion final de HEAD"
@@ -164,6 +223,7 @@ try {
     Write-Host ("Rama: " + $branch)
     Write-Host ("HEAD: " + $installed)
     Write-Host "Tus escenas y recursos de Trash Dash no se modificaron."
+    Write-Host "GUID originales de Unity conservados. No se subio ningun archivo."
     Write-Host ""
     & git -C $root status --short
     Write-Host "Si aparecen M, D o ??, NO ejecutar pull antes de revisar."

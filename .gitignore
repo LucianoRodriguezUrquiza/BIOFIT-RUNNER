@@ -143,7 +143,9 @@ crashlytics-build.properties
 # Solo los scripts propios de BIOFIT van en Assets/BIOFIT-RUNNER/
 /Assets/*
 !/Assets/BIOFIT-RUNNER/
-!/Assets/BIOFIT-RUNNER.meta
+# Los GUID de estas carpetas permanecen solo en la instalacion Unity local.
+/Assets/BIOFIT-RUNNER.meta
+/Assets/BIOFIT-RUNNER/Editor.meta
 
 # Backups locales del sincronizador y de escenas (no publicar).
 /Backups/
