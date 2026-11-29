@@ -13,3 +13,6 @@
 3. Probar comandos aislados solo en diagnóstico. El control real del gato y selector clásico/corporal permanecen pendientes del siguiente lote; no asumir StartMove/StopMove sin cuerpos locales. No afirmar detección física por CI.
 
 Revisión preventiva antes de publicar: gate adicional profilesConfirmed solo tras negociación bilateral completa, cambio de objeto de sesión por reinicio bloquea negociación, validación de MAC, restauración de listener/etiqueta si se abandona escena, estados de desconexión explicativos. Sin prueba local Unity ni Android de R0.3.
+
+
+**CI verificada:** CI del código `ef991cc5599bbe219154fbeecd7fab185df16f69`: [run 46300965312](https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER/actions/runs/46300965312) aprobada; 57 pruebas Python, 47 aserciones C# .NET 8, control RCA aprobado (job 141465538621). No incluye ejecución Unity/Android ni pruebas físicas de R0.3.
