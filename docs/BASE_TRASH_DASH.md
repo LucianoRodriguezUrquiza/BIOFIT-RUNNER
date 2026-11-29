@@ -1,3 +1,5 @@
+> **HISTÓRICO — primera instalación ya completada.** El usuario ya tiene Trash Dash 2.0.0 y Git enlazado. No clonar/reimportar/inicializar Git. Consultar [INICIO_NUEVA_CONVERSACION.md](INICIO_NUEVA_CONVERSACION.md).
+
 # BIOFIT RUNNER — Incorporación de Trash Dash (28/11/2026)
 
 ## Qué se verificó

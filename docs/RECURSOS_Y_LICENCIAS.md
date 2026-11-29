@@ -1,3 +1,5 @@
+> **ESTADO VIGENTE:** Trash Dash 2.0.0 ya está importado en la carpeta Unity del usuario; los archivos originales siguen excluidos de GitHub público. La ficha de abajo conserva algunos pasos iniciales como historial, no tareas pendientes actuales. No proponer cambio de visibilidad ni repositorio adicional: el usuario exige un solo repo público. Ver [contexto maestro](INICIO_NUEVA_CONVERSACION.md).
+
 # BIOFIT RUNNER — Procedencia de recursos y licencias
 
 ## Fuentes iniciales

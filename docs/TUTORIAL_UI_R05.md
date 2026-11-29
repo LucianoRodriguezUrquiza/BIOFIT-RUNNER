@@ -1,3 +1,5 @@
+> **HISTÓRICO UI-R0.5:** este parche ya fue aplicado en la escena Main del proyecto local. Los comandos 3–6 del menú BIOFIT RUNNER fueron retirados; se conserva solo el código de referencia, sin reejecución. No reinstalar este parche. El flujo vigente es [INICIO_NUEVA_CONVERSACION.md](INICIO_NUEVA_CONVERSACION.md).
+
 # BIOFIT RUNNER — UI-R0.5: ocultar flecha animada del pre-tutorial
 
 **Fecha 2026-11-28. Implementación publicada en rama `feat/trash-dash-bootstrap`, pendiente de instalación y prueba real en Unity/Android.** La etiqueta UI-R0.5 es visual, no el hito de exergaming R0.5.

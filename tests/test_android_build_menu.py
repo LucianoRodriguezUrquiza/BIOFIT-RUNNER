@@ -66,11 +66,13 @@ class AndroidBuildMenuContracts(unittest.TestCase):
         self.assertNotIn('EditorUserBuildSettings.SwitchActiveBuildTarget',src)
         self.assertNotIn('AssetDatabase.DeleteAsset',src)
 
-    def test_documented_once_only_install(self):
+    def test_documented_git_workflow_and_build(self):
         guide=(ROOT/"docs/BOTON_COMPILAR_ANDROID.md").read_text(encoding="utf-8")
         self.assertIn("C:\\Users\\Capo\\Documents\\BIOFIT-RUNNER-UNITY",guide)
         self.assertIn("Invoke-WebRequest",guide)
-        self.assertIn("No sobreescribir.",guide)
+        self.assertIn("No sobreescribir la instalación local",guide)
+        self.assertIn("1. Abrir Main (luego Play)",guide)
+        self.assertIn("2. Compilar APK Android (fecha y hora)",guide)
 
 if __name__=="__main__":
     unittest.main()

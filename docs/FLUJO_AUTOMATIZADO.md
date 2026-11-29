@@ -1,3 +1,5 @@
+> **DOCUMENTO HISTÓRICO (flujo anterior).** El proyecto Unity ya está vinculado al repositorio público. La actualización habitual es `git pull --ff-only`; seguir [FLUJO_UNICO_PUBLICO.md](FLUJO_UNICO_PUBLICO.md) y [INICIO_NUEVA_CONVERSACION.md](INICIO_NUEVA_CONVERSACION.md). No ejecutar nuevamente los sincronizadores individuales.
+
 # BIOFIT RUNNER — Flujo operativo automatizado y mínimo trabajo manual
 
 **Decisión del usuario (28/11/2026):** desarrollar siguiendo BIOFIT DASH, con seis principios ICC, DIPL, RFD, BRO, FLM y RCA. El asistente investiga, implementa, publica, verifica y documenta. El usuario interviene solo cuando hace falta acceso a Windows/Unity/Android, autorización o una prueba física.

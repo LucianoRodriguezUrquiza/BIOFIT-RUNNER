@@ -1,3 +1,5 @@
+> **HISTÓRICO UI-R0.3:** este parche ya fue aplicado en la escena Main del proyecto local. Los comandos 3–6 del menú BIOFIT RUNNER fueron retirados; se conserva solo el código de referencia, sin reejecución. No reinstalar este parche. El flujo vigente es [INICIO_NUEVA_CONVERSACION.md](INICIO_NUEVA_CONVERSACION.md).
+
 # BIOFIT RUNNER R0.3 — Parche visual del primer tutorial
 
 **Fecha:** 2026-11-28. **Estado:** script **instalado y aplicado por el usuario** en Unity Editor, resultado visual preliminar satisfactorio (texto ya no solapa RUN!). No se ha probado una APK nueva ni se confirmó el ciclo completo de tutorial tras el parche.

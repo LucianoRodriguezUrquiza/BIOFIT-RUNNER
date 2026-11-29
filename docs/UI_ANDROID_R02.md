@@ -1,3 +1,5 @@
+> **HISTÓRICO R0.2:** estos análisis preceden ajustes de Canvas/texto y tutorial R0.3–R0.5 que ya fueron realizados localmente. El estado actual está en [INICIO_NUEVA_CONVERSACION.md](INICIO_NUEVA_CONVERSACION.md). No aplicar de nuevo pruebas correctivas ni crear APK solo por esto.
+
 # BIOFIT RUNNER — Análisis de interfaz vertical Android R0.2
 
 ## Evidencia del 28/11/2026

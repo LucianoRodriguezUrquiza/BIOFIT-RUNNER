@@ -40,7 +40,9 @@ class PowerShellUpdaterContracts(unittest.TestCase):
         for item in ("PowerShell", "mínimo", "SHA-256", "Backups",
                      "no ejecuta PowerShell", "Unity", "Android"):
             self.assertIn(item, doc)
-        self.assertIn("FLUJO_AUTOMATIZADO.md",
+        self.assertIn("FLUJO_UNICO_PUBLICO.md",
+            (ROOT/"README.md").read_text(encoding="utf-8"))
+        self.assertIn("INICIO_NUEVA_CONVERSACION.md",
             (ROOT/"README.md").read_text(encoding="utf-8"))
 
 if __name__ == "__main__":

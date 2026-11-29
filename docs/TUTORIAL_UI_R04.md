@@ -1,3 +1,5 @@
+> **HISTÓRICO UI-R0.4:** este parche ya fue aplicado en la escena Main del proyecto local. Los comandos 3–6 del menú BIOFIT RUNNER fueron retirados; se conserva solo el código de referencia, sin reejecución. No reinstalar este parche. El flujo vigente es [INICIO_NUEVA_CONVERSACION.md](INICIO_NUEVA_CONVERSACION.md).
+
 # BIOFIT RUNNER — UI-R0.4: pre-tutorial sin franjas rectangulares
 
 **28/11/2026. Publicado, instalado y aplicado por el usuario: aspecto visual confirmado en Unity Editor; Android aún pendiente.** `UI-R0.4` es una etiqueta de interfaz: no equivale al futuro hito R0.4 de clasificación de movimiento/BLE.
