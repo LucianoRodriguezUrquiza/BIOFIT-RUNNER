@@ -72,6 +72,8 @@ namespace Biofit.Runner.Motion
         private int alternatingCount;
         private double lastGaitEvidence = double.NegativeInfinity;
         private double lastJump = double.NegativeInfinity;
+        private BiofitRunnerBilateralJumpDetector jumpDetector =
+            new BiofitRunnerBilateralJumpDetector();
         private bool advancing;
 
         public bool Advancing { get { return advancing; } }
@@ -99,6 +101,7 @@ namespace Biofit.Runner.Motion
             SetAdvancing(false);
             ResetFoot(left);
             ResetFoot(right);
+            jumpDetector = new BiofitRunnerBilateralJumpDetector();
             side = SidePhase.Armed;
             slideLocked = false;
             sideLeader = slideFoot = 0;
@@ -293,36 +296,19 @@ namespace Biofit.Runner.Motion
             }
         }
 
-        // Firmware evento tipo3: UP_IMPULSE. Un UP no es un salto por sí solo.
+        // Mismo detector de DASH: preserva orden temporal, pendientes por pie,
+        // umbral, ventana, refractario, cooldown y rollback de pares rechazados.
+        // Los tiempos de los dos ESP32 deben estar alineados al reloj Android.
         public bool FeedUp(byte foot, double alignedSeconds, float verticalG)
         {
-            if ((foot != LeftFoot && foot != RightFoot) ||
-                !Finite(alignedSeconds) || !Finite(verticalG) ||
-                verticalG < BilateralUpFloorG)
-                return false;
             if (side != SidePhase.Armed || slideLocked) return false;
-            FootState f = Foot(foot);
-            FootState other = Other(foot);
-            if (alignedSeconds - f.LastUp < SameFootRefractorySeconds)
+            if (!jumpDetector.ProcessImpulse(foot, alignedSeconds, verticalG,
+                                             false, false))
                 return false;
-            f.LastUp = alignedSeconds;
-
-            // Se permite cada par solo si ambas señales superan el piso,
-            // y sus relojes ya están alineados ANTES de llegar a esta capa.
-            if (Finite(other.PendingUp) &&
-                Math.Abs(alignedSeconds - other.PendingUp) <= PairWindowSeconds)
-            {
-                double pairTime = Math.Max(alignedSeconds, other.PendingUp);
-                f.PendingUp = other.PendingUp = double.NegativeInfinity;
-                if (pairTime - lastJump < PairCooldownSeconds)
-                    return false;
-                lastJump = pairTime;
-                CancelGait();
-                Fire(MotionAction.Jump);
-                return true;
-            }
-            f.PendingUp = alignedSeconds;
-            return false;
+            lastJump = jumpDetector.LastPairedSeconds;
+            CancelGait();
+            Fire(MotionAction.Jump);
+            return true;
         }
 
         public void Tick(double now)
