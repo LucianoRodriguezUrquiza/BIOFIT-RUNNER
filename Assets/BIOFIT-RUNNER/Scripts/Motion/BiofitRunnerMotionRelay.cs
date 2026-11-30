@@ -17,7 +17,7 @@ namespace Biofit.Runner.Motion
         [SerializeField] private bool verboseDiagnostic;
         private readonly object gate = new object();
         private readonly Queue<Packet> packets = new Queue<Packet>();
-        private readonly BiofitRunnerMovementCore classifier = new BiofitRunnerMovementCore();
+        private readonly BiofitRunnerMovementCoreR06 classifier = new BiofitRunnerMovementCoreR06();
         private bool validatedSession;
 
         private struct Packet
@@ -29,6 +29,12 @@ namespace Biofit.Runner.Motion
 
         public event Action<string,double,double,byte,byte[],string,string> Observation;
         public string ClassifierState=>classifier.StateSnapshot;
+        public BiofitRunnerMovementCoreR06.FilterProfile Filter=>classifier.Profile;
+        public void SelectFilter(BiofitRunnerMovementCoreR06.FilterProfile profile)
+        {
+            SetValidatedMotionSession(false);
+            classifier.SetProfile(profile);
+        }
         public bool ValidatedSession { get { return validatedSession; } }
 
         private void Awake()

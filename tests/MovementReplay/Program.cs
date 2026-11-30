@@ -394,10 +394,181 @@ internal static class Replay
         Check(c.StateSnapshot.Contains("slide=True")&&c.StateSnapshot.Contains("return=False"),"Expone estocada bloqueada sin retorno");
     }
 
-    public static int Main()
+
+    // R0.6 tests exercise the exact class wired into the runtime, not the historical core.
+    private static List<MotionAction> ListenR06(BiofitRunnerMovementCoreR06 c)
+    {
+        var result=new List<MotionAction>();c.ActionEmitted+=result.Add;return result;
+    }
+    private static void FrameR06(BiofitRunnerMovementCoreR06 c,double t,
+        float lx=0,float ly=0,float lz=0,float lg=0,float rx=0,float ry=0,float rz=0,float rg=0)
+    {
+        c.FeedAxes(Axis(1,t,lx,ly,lz,lg));c.FeedAxes(Axis(2,t+.002,rx,ry,rz,rg));c.Tick(t+.003);
+    }
+    private static void RestR06(BiofitRunnerMovementCoreR06 c,double start,double end,float lx=0,float ly=0,float rx=0,float ry=0)
+    {
+        for(int n=0;start+n*.05<=end+1e-8;n++)FrameR06(c,start+n*.05,lx:lx,ly:ly,rx:rx,ry:ry);
+    }
+    private static void MoveR06(BiofitRunnerMovementCoreR06 c,double start,byte id,float x,float y)
+    {
+        for(int n=0;n<5;n++)
+        {
+            double t=start+n*.05;
+            if(id==1)FrameR06(c,t,lx:x,ly:y,lg:100);
+            else FrameR06(c,t,rx:x,ry:y,rg:100);
+        }
+    }
+    private static void JumpR06(BiofitRunnerMovementCoreR06 c,double t)
+    {
+        c.FeedUp(1,t,.30f);c.FeedUp(2,t+.01,.28f);
+        FrameR06(c,t+.04,lz:1.4f,lg:100,rz:1.3f,rg:100);
+        FrameR06(c,t+.09,lz:.3f,lg:100,rz:.25f,rg:100);
+        FrameR06(c,t+.14,lz:-.8f,lg:80,rz:-.9f,rg:80);
+    }
+    private static void R06LateralRecovery()
+    {
+        var c=new BiofitRunnerMovementCoreR06();var log=ListenR06(c);
+        RestR06(c,0,.50);
+        MoveR06(c,.60,1,0,.85f);
+        Check(Count(log,MotionAction.Left)==1&&Count(log,MotionAction.Right)==0,"R06 lateral lider antes de acompanante");
+        MoveR06(c,.90,2,0,.80f);
+        Check(Count(log,MotionAction.Left)==1&&Count(log,MotionAction.Right)==0&&c.StateSnapshot.Contains("follower=True"),"R06 acompanante rearma sin duplicar");
+        RestR06(c,1.15,1.60);
+        MoveR06(c,1.65,2,0,-.85f);
+        Check(Count(log,MotionAction.Right)==1,"R06 retorno es nueva orden contraria");
+        // Missing follower cannot block jumps or another real lateral forever.
+        RestR06(c,1.90,2.50);
+        JumpR06(c,2.55);
+        Check(Count(log,MotionAction.Jump)==1,"R06 lateral sin seguidor no bloquea salto");
+        RestR06(c,2.75,3.80);
+        MoveR06(c,3.85,1,0,.90f);
+        Check(Count(log,MotionAction.Left)==2,"R06 recuperacion acotada sin seguidor");
+        RestR06(c,4.10,6.0);
+        Check(Count(log,MotionAction.Left)==2&&Count(log,MotionAction.Right)==1,"R06 timeout no inventa gesto");
+    }
+    private static void R06LungeWithResidual()
+    {
+        foreach(byte foot in new byte[]{1,2})
+        {
+            var c=new BiofitRunnerMovementCoreR06();var log=ListenR06(c);
+            RestR06(c,0,.90,lx:.04f,ly:-.26f,rx:.06f,ry:.35f);
+            for(int rep=0;rep<3;rep++)
+            {
+                double t=1+rep*2;
+                // Stable contralateral foot with nonzero bias; unilateral movement.
+                for(int n=0;n<5;n++)
+                    if(foot==1)FrameR06(c,t+n*.05,lx:-.8f,ly:-.26f,lg:100,rx:.06f,ry:.35f);
+                    else FrameR06(c,t+n*.05,lx:.04f,ly:-.26f,rx:-.8f,ry:.35f,rg:100);
+                RestR06(c,t+.25,t+.80,lx:.04f,ly:-.26f,rx:.06f,ry:.35f);
+                Check(Count(log,MotionAction.Slide)==rep+1,"R06 estocada repetida pie "+foot+" rep "+rep);
+                for(int n=0;n<5;n++)
+                    if(foot==1)FrameR06(c,t+.90+n*.05,lx:.80f,ly:-.26f,lg:100,rx:.06f,ry:.35f);
+                    else FrameR06(c,t+.90+n*.05,lx:.04f,ly:-.26f,rx:.80f,ry:.35f,rg:100);
+                RestR06(c,t+1.15,t+1.90,lx:.04f,ly:-.26f,rx:.06f,ry:.35f);
+                Check(Count(log,MotionAction.Slide)==rep+1,"R06 retorno no duplica estocada pie "+foot+" rep "+rep);
+            }
+            Check(Count(log,MotionAction.Left)+Count(log,MotionAction.Right)+Count(log,MotionAction.AdvanceOn)==0,"R06 apoyo residual no genera lateral ni marcha");
+        }
+        var c2=new BiofitRunnerMovementCoreR06();var l2=ListenR06(c2);
+        RestR06(c2,0,.60);MoveR06(c2,.65,1,-.8f,0);
+        MoveR06(c2,.95,2,0,0.65f);
+        RestR06(c2,1.20,1.50);
+        Check(Count(l2,MotionAction.Slide)==0,"R06 actividad contralateral veta falsa estocada");
+        // A candidate must never complete from a wall-clock timeout without packets.
+        var c3=new BiofitRunnerMovementCoreR06();var l3=ListenR06(c3);
+        RestR06(c3,0,.60);MoveR06(c3,.65,1,-.9f,0);
+        c3.Tick(3);
+        Check(Count(l3,MotionAction.Slide)==0,"R06 sin datos no despacha candidato pendiente");
+    }
+    private static void R06GaitJumpAndStale()
+    {
+        var c=new BiofitRunnerMovementCoreR06();var log=ListenR06(c);
+        RestR06(c,0,.60);
+        c.FeedUp(1,.61,.9f);
+        RestR06(c,.65,1.0);c.FeedUp(2,1.01,1.1f);
+        Check(!c.Advancing,"R06 dos impulsos no inician marcha");
+        RestR06(c,1.05,1.4);c.FeedUp(1,1.41,1.2f);
+        Check(c.Advancing&&Count(log,MotionAction.AdvanceOn)==1,"R06 tres pasos alternados habilitan marcha");
+        RestR06(c,1.45,1.8);c.FeedUp(2,1.81,.9f);
+        RestR06(c,1.85,2.5);c.FeedUp(2,2.51,.95f);
+        Check(c.Advancing&&Count(log,MotionAction.AdvanceOn)==1,"R06 tolera un paso perdido sin acelerar");
+        RestR06(c,2.55,3.8);
+        Check(!c.Advancing&&Count(log,MotionAction.AdvanceOff)==1,"R06 parada sin evidencia antes de nueva marcha");
+        JumpR06(c,4.0);
+        Check(Count(log,MotionAction.Jump)==1&&!c.Advancing,"R06 salto confirma fase sin avanzar");
+        c.FeedUp(1,4.40,1.2f);c.FeedUp(2,4.42,1.4f);
+        RestR06(c,4.45,5.0);
+        Check(Count(log,MotionAction.Jump)==1&&!c.Advancing,"R06 aterrizaje no duplica salto");
+        JumpR06(c,5.1);
+        Check(Count(log,MotionAction.Jump)==2,"R06 segundo salto se rearma");
+        RestR06(c,5.3,6.1);
+        c.FeedUp(1,6.11,1f);RestR06(c,6.15,6.5);c.FeedUp(2,6.51,1f);
+        RestR06(c,6.55,6.9);c.FeedUp(1,6.91,1f);
+        Check(c.Advancing,"R06 reanuda marcha despues de saltos");
+        c.Tick(7.5);Check(!c.Advancing,"R06 perdida AXES frena antes de timeout de pasos");
+        Check(!c.FeedAxes(Axis(1,6.8)),"R06 muestra desordenada rechazada");
+        Check(!c.FeedAxes(Axis(2,8,ready:false))&&!c.Advancing,"R06 calibracion invalida resetea");
+        // Weak bilateral UP alone and unilateral negative Z are insufficient.
+        RestR06(c,9,9.60);c.FeedUp(1,9.61,.3f);c.FeedUp(2,9.62,.3f);
+        FrameR06(c,9.65,lz:1.2f,lg:100,rz:1.2f,rg:100);
+        FrameR06(c,9.75,lz:-.8f,lg:90,rz:0,rg:20);
+        RestR06(c,9.8,10.4);
+        Check(Count(log,MotionAction.Jump)==2,"R06 pares UP o fase unilateral no bastan");
+        c.SetProfile(BiofitRunnerMovementCoreR06.FilterProfile.Sensible);
+        Check(c.Profile==BiofitRunnerMovementCoreR06.FilterProfile.Sensible&&!c.Advancing&&c.StateSnapshot.Contains("profile=Sensible"),"R06 seleccion perfil limpia estado");
+        c.SetProfile((BiofitRunnerMovementCoreR06.FilterProfile)99);
+        Check(c.Profile==BiofitRunnerMovementCoreR06.FilterProfile.Equilibrado,"R06 perfil invalido restaura equilibrado");
+    }
+
+    private static int ReplayR06Csv(string path,string profile)
+    {
+        if(!BiofitRunnerLabFile.Verify(path))throw new System.IO.InvalidDataException("CSV privado no verificado");
+        var c=new BiofitRunnerMovementCoreR06();
+        if(!Enum.TryParse<BiofitRunnerMovementCoreR06.FilterProfile>(profile,true,out var p)||
+            !Enum.IsDefined(typeof(BiofitRunnerMovementCoreR06.FilterProfile),p))
+            throw new ArgumentException("Perfil: Equilibrado, Sensible o Estable");
+        c.SetProfile(p);
+        var actions=new List<Tuple<double,MotionAction>>();
+        var labels=new List<Tuple<double,string>>();
+        c.ActionEmitted+=a=>actions.Add(Tuple.Create(c.EventTime,a));
+        var inv=System.Globalization.CultureInfo.InvariantCulture;
+        int axes=0,ups=0;
+        foreach(string line in System.IO.File.ReadLines(path))
+        {
+            if(line.StartsWith("#")||line.StartsWith("session_id;"))continue;
+            string[] f=line.Split(';');
+            if(f[1]=="LABEL_START"){labels.Add(Tuple.Create(double.Parse(f[3],inv)/1000,f[6]));continue;}
+            if(f[1]!="CORE_AXES"&&f[1]!="CORE_EVENT")continue;
+            double t=double.Parse(f[5],inv)/1000;
+            byte[] bytes=Convert.FromHexString(f[21]);
+            if(f[1]=="CORE_AXES"&&BiofitRunnerPacketDecoder.TryAxes(bytes,t,out var sample,out _,out _))
+            {c.FeedAxes(sample);axes++;}
+            if(f[1]=="CORE_EVENT"&&BiofitRunnerPacketDecoder.TryUp(bytes,out byte foot,out _,out _,out float g))
+            {c.FeedUp(foot,t,g);ups++;}
+            // CSV has no exact frame boundaries. This is a causal approximation
+            // using recorded processing time, not an Android/Unity simulation.
+            c.Tick(double.Parse(f[2],inv)/1000);
+        }
+        c.Tick(c.EventTime+2);
+        Console.WriteLine("R06 "+p+" AXES "+axes+" UP "+ups);
+        var counts=new SortedDictionary<string,int>();
+        foreach(var a in actions)
+        {
+            string label="SIN_ETIQUETA";
+            foreach(var l in labels)if(l.Item1<=a.Item1)label=l.Item2;else break;
+            string key=label+" "+a.Item2;
+            counts[key]=counts.TryGetValue(key,out int n)?n+1:1;
+            Console.WriteLine(a.Item1.ToString("F3",inv)+" "+key);
+        }
+        foreach(var pair in counts)Console.WriteLine(pair.Key+": "+pair.Value);
+        return 0;
+    }
+
+    public static int Main(string[] args)
     {
         try
         {
+            if(args.Length>=2&&args[0]=="--csv")return ReplayR06Csv(args[1],args.Length>=3?args[2]:"Equilibrado");
             LateralRequiresFollowerAndRearm();
             RightLane();
             JumpBilateral();
@@ -410,7 +581,10 @@ internal static class Replay
             NativeGameplayGate();
             R04PhysicalGestureContracts();
             LabRecordingAndRecovery();
-            LabDiagnosesLatchWithoutChangingThreshold();
+            LabDiagnosesLatchWithoutChangingThreshold(); // historical R0.5 regression
+            R06LateralRecovery();
+            R06LungeWithResidual();
+            R06GaitJumpAndStale();
             Console.WriteLine("BIOFIT RUNNER motion replay OK: "+passed+" assertions");
             return 0;
         }

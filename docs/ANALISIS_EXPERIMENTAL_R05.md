@@ -30,3 +30,6 @@ En CORE_EVENT por bloque completo I/D: caminar20/16, trotar16/16, lateral I39/36
 5. Lateral: líder produce comando una sola vez; acompañante sirve para rearme; retorno al centro produce orden opuesta si es un nuevo ciclo real; estudiar orientación y secuencia Y, no bloquear otros gestos por acompañante omitido.
 6. Estocada: unilateralidad, trayectoria temporal de X/gyro y apoyo del contralateral; rearme por estabilidad relativa o retorno con timeout, no exigir quietud absoluta. Evitar falso SLIDE por ajuste al comienzo de caminar.
 7. Replay cronológico de señales reales (no usar etiquetas como entrada), métricas por bloques/acciones y regresión de bloqueo de 187s; casos sin reposo, mezcla, desconexión, repetición. Necesaria segunda sesión independiente y prueba en juego (diagnóstico comando emitido/aceptado/rechazado por controlador) antes de declarar resuelto. No modificar firmware ni escena. No publicar datos personales.
+
+
+**R0.6:** rediseño autorizado e implementado en motor nuevo; modelo retrospectivo y perfiles documentados en [CLASIFICADOR_R06.md](CLASIFICADOR_R06.md). La causa histórica se conserva como evidencia. No se ha confirmado todavía el rendimiento físico de R0.6.

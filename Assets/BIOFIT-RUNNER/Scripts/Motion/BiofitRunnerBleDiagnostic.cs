@@ -66,7 +66,7 @@ namespace Biofit.Runner.Motion
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
-            var go=new GameObject("BIOFIT RUNNER R0.5");
+            var go=new GameObject("BIOFIT RUNNER R0.6");
             DontDestroyOnLoad(go);
             go.AddComponent<BiofitRunnerInputBridge>();
             go.AddComponent<BiofitRunnerMotionRelay>();
@@ -81,10 +81,25 @@ namespace Biofit.Runner.Motion
             left=PlayerPrefs.GetString("BiofitRunner.LeftMac",left);
             right=PlayerPrefs.GetString("BiofitRunner.RightMac",right);
             native=new BiofitRunnerNativeAdapter();
+            relay.SelectFilter((BiofitRunnerMovementCoreR06.FilterProfile)PlayerPrefs.GetInt("BiofitRunner.FilterR06",0));
             settingsUi=new BiofitRunnerBleSettingsUi(this);
         }
         private void Start() { if(!Application.isEditor) Connect(); }
         private static double TicksToSeconds(long ticks) => ticks/(double)System.Diagnostics.Stopwatch.Frequency;
+        private int gameAccepted,gameRejected;
+        private string lastGameCommand="—";
+        internal string GameCommandSummary=>lastGameCommand+" | OK "+gameAccepted+" / RECH "+gameRejected;
+        internal bool CanChangeFilter=>CanChangeMode&&!LabBusy&&!busy;
+        internal string FilterName=>relay.Filter.ToString().ToUpperInvariant();
+        internal int FilterIndex=>(int)relay.Filter;
+        internal void SelectFilter(int index)
+        {
+            if(!CanChangeFilter||index<0||index>2)return;
+            native?.SetSession(false);
+            relay.SelectFilter((BiofitRunnerMovementCoreR06.FilterProfile)index);
+            PlayerPrefs.SetInt("BiofitRunner.FilterR06",index);PlayerPrefs.Save();
+            relay.SetValidatedMotionSession(ReadyAfterReset());
+        }
         private void OnAction(string action)
         {
             lastAction=action;actions++;
@@ -96,8 +111,13 @@ namespace Biofit.Runner.Motion
                     delivered=native.Dispatch(action,nativeEpoch);
             }
             if(Lab.Recording)Lab.Note("COMMAND",BiofitRunnerLabCapture.Now,action+(delivered?" GAME_ACCEPTED":" NOT_DISPATCHED"),relay.ClassifierState);
+            if(!Lab.Recording&&native!=null&&native.Active&&native.Body)
+            {
+                if(delivered)gameAccepted++;else gameRejected++;
+                lastGameCommand=action+(delivered?" [JUEGO]":" [RECHAZADO]");
+            }
             lastAction=action+(delivered?" [JUEGO]":" [DETECTADO]");
-            Debug.Log("[BIOFIT RUNNER R0.4] "+lastAction);
+            Debug.Log("[BIOFIT RUNNER R0.6] "+lastAction);
         }
         private void SyncGameplayBoundary()
         {
@@ -147,7 +167,7 @@ namespace Biofit.Runner.Motion
             {
                 relay.Observation+=OnLabObservation;
                 Lab.Note("SESSION",BiofitRunnerLabCapture.Now,"START_READY="+Ready,relay.ClassifierState);
-                Lab.Note("CONFIG_SNAPSHOT",BiofitRunnerLabCapture.Now,FootSummary(1,true)+" | "+FootSummary(2,true));
+                Lab.Note("CONFIG_SNAPSHOT",BiofitRunnerLabCapture.Now,"R0.6 FILTER="+FilterName+" | "+FootSummary(1,true)+" | "+FootSummary(2,true),relay.ClassifierState);
                 labReady=Ready;
             }
         }

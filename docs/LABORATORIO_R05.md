@@ -22,3 +22,6 @@ Host: pruebas C# archivo, etiquetado, recuperación, corrupción y latches; prue
 
 
 **Validación Android y experimento:** grabación y exportación verificadas por CSV completo del usuario. Ver [ANALISIS_EXPERIMENTAL_R05.md](ANALISIS_EXPERIMENTAL_R05.md). R0.6 aún no implementada.
+
+
+**R0.6:** el laboratorio conserva formato y exportación, registra perfil elegido y snapshots del nuevo motor. Ver [CLASIFICADOR_R06.md](CLASIFICADOR_R06.md).
