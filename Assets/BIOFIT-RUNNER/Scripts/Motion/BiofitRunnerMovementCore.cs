@@ -76,6 +76,8 @@ namespace Biofit.Runner.Motion
             new BiofitRunnerBilateralJumpDetector();
         private bool advancing;
 
+        public string LastUpReason {get;private set;}="NONE";
+        public string StateSnapshot=>"side="+side+"|leader="+sideLeader+"|slide="+slideLocked+"|slideFoot="+slideFoot+"|return="+(slideFoot!=0&&Foot(slideFoot).ReturnForward)+"|quietL="+left.Quiet+"|quietR="+right.Quiet+"|steps="+alternatingCount+"|advance="+advancing+"|lastUP="+LastUpReason;
         public bool Advancing { get { return advancing; } }
         public bool WaitingForLateralFollower { get { return side == SidePhase.AwaitFollower; } }
         public int AlternatingCount { get { return alternatingCount; } }
@@ -102,6 +104,7 @@ namespace Biofit.Runner.Motion
             ResetFoot(left);
             ResetFoot(right);
             jumpDetector = new BiofitRunnerBilateralJumpDetector();
+            LastUpReason="RESET";
             side = SidePhase.Armed;
             slideLocked = false;
             sideLeader = slideFoot = 0;
@@ -300,10 +303,10 @@ namespace Biofit.Runner.Motion
         // Los tiempos de los dos ESP32 deben estar alineados al reloj Android.
         public bool FeedUp(byte foot, double alignedSeconds, float verticalG)
         {
-            if (side != SidePhase.Armed || slideLocked) return false;
-            if (!jumpDetector.ProcessImpulse(foot, alignedSeconds, verticalG,
-                                             false, false))
-                return false;
+            if (side != SidePhase.Armed || slideLocked){LastUpReason="UP_BLOCKED_BY_GESTURE";return false;}
+            bool paired=jumpDetector.ProcessImpulse(foot, alignedSeconds, verticalG,false,false);
+            LastUpReason=jumpDetector.LastDecision.ToString();
+            if(!paired)return false;
             lastJump = jumpDetector.LastPairedSeconds;
             Fire(MotionAction.Jump);
             return true;

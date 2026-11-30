@@ -15,6 +15,7 @@
     <Compile Include="../../Assets/BIOFIT-RUNNER/Scripts/Motion/BiofitRunnerBmdNegotiation.cs" Link="BiofitRunnerBmdNegotiation.cs" />
     <Compile Include="../../tools/native/BiofitRunnerNativeMotion.cs.txt" Link="BiofitRunnerNativeMotion.cs" />
     <Compile Include="NativeMotionMocks.cs" />
+    <Compile Include="../../Assets/BIOFIT-RUNNER/Scripts/Motion/BiofitRunnerLabCapture.cs" Link="BiofitRunnerLabCapture.cs" />
     <Compile Include="Program.cs" />
   </ItemGroup>
 </Project>

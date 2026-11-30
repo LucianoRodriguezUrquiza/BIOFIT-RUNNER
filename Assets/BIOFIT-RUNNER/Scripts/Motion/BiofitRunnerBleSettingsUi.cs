@@ -11,7 +11,10 @@ namespace Biofit.Runner.Motion
     internal sealed class BiofitRunnerBleSettingsUi : IDisposable
     {
         private readonly BiofitRunnerBleDiagnostic owner;
-        private Button about, connect, apply, disconnect, mode;
+        private Button about, connect, apply, disconnect, mode, testsButton, labStart, labStop, labExport, labArchive, labRecover, labSaf, labClose;
+        private readonly List<Button> labMoves=new List<Button>();
+        private Text labState,labInfo,labFile;
+        private bool labPage;
         private Text aboutLabel, status, footL, footR, command;
         private RectTransform panel;
         private GameObject page;
@@ -79,7 +82,25 @@ namespace Biofit.Runner.Motion
             about.onClick=new Button.ButtonClickedEvent();
             about.onClick.AddListener(Open);
             aboutLabel.text="BLE";
+            AddTestsButton();
             Debug.Log("[BIOFIT RUNNER BLE] Settings > ABOUT sustituido por BLE: "+panel.name);
+        }
+        private void AddTestsButton()
+        {
+            var source=(RectTransform)about.transform;
+            // Same sibling, anchors, size and appearance as the existing BLE button.
+            testsButton=UnityEngine.Object.Instantiate(about,source.parent,false);
+            testsButton.name="BIOFIT PRUEBAS";
+            testsButton.onClick=new Button.ButtonClickedEvent();
+            testsButton.onClick.AddListener(()=>OpenPage(true));
+            var rect=(RectTransform)testsButton.transform;
+            rect.anchoredPosition=source.anchoredPosition+new Vector2(source.rect.width+12f,0);
+            var layout=testsButton.GetComponent<LayoutElement>();
+            if(layout==null)layout=testsButton.gameObject.AddComponent<LayoutElement>();
+            layout.ignoreLayout=true;
+            var text=testsButton.GetComponentInChildren<Text>(true);
+            if(text!=null){text.text="PRUEBAS";text.resizeTextForBestFit=true;text.resizeTextMinSize=12;text.resizeTextMaxSize=aboutLabel.fontSize;}
+            testsButton.gameObject.SetActive(about.gameObject.activeSelf);
         }
         public void Tick()
         {
@@ -94,6 +115,7 @@ namespace Biofit.Runner.Motion
                 nextFind=Time.unscaledTime+0.75f;
                 TryBind(scene);
             }
+            if(testsButton!=null&&page==null)testsButton.interactable=owner.CanChangeMode;
             if(page!=null && (panel==null || !panel.gameObject.activeInHierarchy))
             {
                 Close(); return;
@@ -184,7 +206,8 @@ namespace Biofit.Runner.Motion
         {
             if(macL!=null&&macR!=null) owner.SetAddresses(macL.text,macR.text);
         }
-        private void Open()
+        private void Open()=>OpenPage(false);
+        private void OpenPage(bool lab)
         {
             if(page!=null || panel==null) return;
             hidden.Clear();previous.Clear();
@@ -193,7 +216,7 @@ namespace Biofit.Runner.Motion
                 var obj=panel.GetChild(i).gameObject;
                 hidden.Add(obj);previous.Add(obj.activeSelf);
             }
-            advanced=false;
+            advanced=false;labPage=lab;
             BuildPage();
             foreach(var obj in hidden) if(obj!=null) obj.SetActive(false);
             page.transform.SetAsLastSibling();
@@ -202,11 +225,13 @@ namespace Biofit.Runner.Motion
         {
             if(page!=null) {page.SetActive(false);UnityEngine.Object.Destroy(page);}
             macL=null;macR=null;connect=null;apply=null;disconnect=null;mode=null;
+            labMoves.Clear();labStart=null;labStop=null;labExport=null;labArchive=null;labRecover=null;labSaf=null;labClose=null;labState=null;labInfo=null;labFile=null;
             page=new GameObject("BIOFIT BLE Settings",typeof(RectTransform),typeof(Image));
             page.transform.SetParent(panel,false);
             Place((RectTransform)page.transform,0,0,1,1);
             CopyImage(originalBackground,page.GetComponent<Image>());
             page.GetComponent<Image>().raycastTarget=true;
+            if(labPage){BuildLab();return;}
             NativeButton("X",.035f,.86f,.16f,.97f,Close);
             Label(advanced?"BLE - DIAGNOSTICO":"BLE",.19f,.86f,.94f,.97f,42,true);
             if(!advanced)
@@ -236,8 +261,59 @@ namespace Biofit.Runner.Motion
             }
             Refresh();
         }
+        private void BuildLab()
+        {
+            // Taller than Settings, same native skin, enough room for four rows.
+            Place((RectTransform)page.transform,0,-.30f,1,1.30f);
+            labClose=NativeButton("X",.035f,.91f,.16f,.98f,Close);
+            Label("PRUEBAS",.19f,.91f,.94f,.98f,42,true);
+            labInfo=Label("",.06f,.85f,.94f,.91f,25);
+            labStart=NativeButton("INICIAR GRABACION",.06f,.77f,.94f,.84f,owner.StartLab);
+            labStop=NativeButton("FINALIZAR",.06f,.69f,.49f,.76f,owner.FinishLab);
+            labExport=NativeButton("EXPORTAR CSV",.51f,.69f,.94f,.76f,()=>owner.ExportLab(false));
+            var bg=new GameObject("Estado de grabacion",typeof(RectTransform),typeof(Image));
+            bg.transform.SetParent(page.transform,false);Place((RectTransform)bg.transform,.06f,.51f,.94f,.68f);
+            bg.GetComponent<Image>().color=new Color32(47,51,53,255);
+            bg.GetComponent<Image>().raycastTarget=false;
+            labState=Label("",.08f,.515f,.92f,.675f,28);labState.color=Color.white;
+            string[] names={"CAMINAR","TROTAR","LATERAL IZQ.","LATERAL DER.","ESTOCADA IZQ.","ESTOCADA DER.","SALTAR","REPOSO"};
+            for(int i=0;i<names.Length;i++)
+            {
+                string value=BiofitRunnerLabCapture.Labels[i];float x=i%2==0?.06f:.51f;float y=.425f-(i/2)*.085f;
+                labMoves.Add(NativeButton(names[i],x,y,x+.43f,y+.075f,()=>owner.LabelLab(value)));
+            }
+            labArchive=NativeButton("HISTORIAL / SIGUIENTE",.06f,.10f,.94f,.165f,owner.CycleArchive);
+            labRecover=NativeButton("RECUPERAR",.06f,.028f,.49f,.093f,owner.RecoverLab);
+            labSaf=NativeButton("GUARDAR COMO",.51f,.028f,.94f,.093f,()=>owner.ExportLab(true));
+            labFile=Label("",.06f,.001f,.94f,.027f,14);
+            RefreshLab();
+        }
+        private void RefreshLab()
+        {
+            bool rec=owner.Lab.Recording;
+            labInfo.text=(owner.Ready?"2/2 TRACKERS LISTOS":"SESION NO LISTA")+" | filas "+owner.Lab.Rows;
+            labState.text=(rec?"GRABANDO":owner.Lab.Saving?"GUARDANDO":owner.LabMessage)+
+                "\nMOVIMIENTO: "+(rec?owner.Lab.Label:"—")+
+                "\nTIEMPO: "+TimeSpan.FromSeconds(owner.Lab.SegmentTime).ToString(@"mm\:ss\.ff")+" | TOTAL "+TimeSpan.FromSeconds(owner.Lab.Total).ToString(@"mm\:ss");
+            labFile.text=owner.SelectedArchive;
+            labStart.interactable=owner.LabCanStart;labStop.interactable=rec;
+            labExport.interactable=owner.CanArchive&&owner.HasArchive&&!owner.ArchivePartial;
+            labSaf.interactable=labExport.interactable;
+            labArchive.interactable=owner.CanArchive;labRecover.interactable=owner.CanArchive&&owner.ArchivePartial;
+            labClose.interactable=!owner.LabBusy;
+            for(int i=0;i<labMoves.Count;i++)
+            {
+                var b=labMoves[i];b.interactable=rec;
+                var graphic=b.targetGraphic;
+                if(graphic!=null)graphic.color=rec&&owner.Lab.Label==BiofitRunnerLabCapture.Labels[i]?new Color32(145,145,145,255):about.targetGraphic.color;
+                // Selectable color tint can otherwise wash out the latched indication.
+                var t=b.GetComponentInChildren<Text>(true);
+                if(t!=null)t.color=rec&&owner.Lab.Label==BiofitRunnerLabCapture.Labels[i]?new Color32(45,45,45,255):aboutLabel.color;
+            }
+        }
         private void Refresh()
         {
+            if(labPage){RefreshLab();return;}
             if(status==null) return;
             status.text=owner.Status+" | "+owner.GameplayStatus;
             if(mode!=null){mode.interactable=owner.CanChangeMode;var mt=mode.GetComponentInChildren<Text>(true);if(mt!=null)mt.text=owner.BodyMode?"CONTROL: BIOFIT":"CONTROL: CLASICO";}
@@ -252,14 +328,16 @@ namespace Biofit.Runner.Motion
         }
         private void Close()
         {
+            if(labPage&&owner.Lab.Recording)owner.FinishLab();
             SaveMacs();
             if(page!=null) {page.SetActive(false);UnityEngine.Object.Destroy(page);page=null;}
             for(int i=0;i<hidden.Count;i++) if(hidden[i]!=null) hidden[i].SetActive(previous[i]);
-            hidden.Clear();previous.Clear();macL=null;macR=null;
+            hidden.Clear();previous.Clear();macL=null;macR=null;labPage=false;
         }
         public void Dispose()
         {
             Close();
+            if(testsButton!=null){testsButton.gameObject.SetActive(false);UnityEngine.Object.Destroy(testsButton.gameObject);testsButton=null;}
             if(about!=null && originalClick!=null) about.onClick=originalClick;
             if(aboutLabel!=null && originalLabel!=null) aboutLabel.text=originalLabel;
             originalClick=null;originalLabel=null;about=null;aboutLabel=null;panel=null;originalTitle=null;originalBackground=null;

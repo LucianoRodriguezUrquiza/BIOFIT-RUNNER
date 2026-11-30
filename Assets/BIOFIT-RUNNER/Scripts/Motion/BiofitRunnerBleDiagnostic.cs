@@ -2,6 +2,9 @@
 using System;
 using System.Collections.Concurrent;
 using System.Text;
+using System.IO;
+using System.Linq;
+using UnityEngine.Scripting;
 using System.Threading;
 using System.Threading.Tasks;
 using UniBLE;
@@ -45,13 +48,25 @@ namespace Biofit.Runner.Motion
         private int nativeEpoch=-1;
         private bool editorAdvance;
         private int actions;
+        internal readonly BiofitRunnerLabCapture Lab=new BiofitRunnerLabCapture();
+        private bool labExport,labRecovery,labReady;
+        private double labStartedAt;
+        private string labMessage="",selectedArchive="";
+        private string LabDirectory=>Path.Combine(Application.persistentDataPath,"RunnerLab");
+        internal bool LabBusy=>Lab.Recording||Lab.Saving||labExport||labRecovery;
+        internal bool LabCanStart=>!LabBusy&&!busy&&Ready&&CanChangeMode&&!Application.isEditor;
+        internal string LabMessage=>string.IsNullOrEmpty(labMessage)?Lab.Message:labMessage;
+        internal string SelectedArchive=>string.IsNullOrEmpty(selectedArchive)?"Sin archivo seleccionado":Path.GetFileName(selectedArchive);
+        internal bool HasArchive=>!string.IsNullOrEmpty(selectedArchive);
+        internal bool ArchivePartial=>HasArchive&&selectedArchive.EndsWith(".partial",StringComparison.Ordinal);
+        internal bool CanArchive=>!LabBusy;
         // Known tracker addresses from the user's DASH configuration; editable locally.
         private string left="80:45:6B:35:DE:61", right="28:84:85:55:6B:B9";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
-            var go=new GameObject("BIOFIT RUNNER R0.4");
+            var go=new GameObject("BIOFIT RUNNER R0.5");
             DontDestroyOnLoad(go);
             go.AddComponent<BiofitRunnerInputBridge>();
             go.AddComponent<BiofitRunnerMotionRelay>();
@@ -74,12 +89,13 @@ namespace Biofit.Runner.Motion
         {
             lastAction=action;actions++;
             bool delivered=false;
-            if(native!=null&&native.Available)
+            if(!Lab.Recording&&native!=null&&native.Available)
             {
                 // Reject a command emitted before a new round/pause boundary.
                 if(nativeEpoch==native.Epoch && (Ready||Application.isEditor||action=="ADVANCE_OFF"))
                     delivered=native.Dispatch(action,nativeEpoch);
             }
+            if(Lab.Recording)Lab.Note("COMMAND",BiofitRunnerLabCapture.Now,action+(delivered?" GAME_ACCEPTED":" NOT_DISPATCHED"),relay.ClassifierState);
             lastAction=action+(delivered?" [JUEGO]":" [DETECTADO]");
             Debug.Log("[BIOFIT RUNNER R0.4] "+lastAction);
         }
@@ -94,7 +110,7 @@ namespace Biofit.Runner.Motion
                 relay.SetValidatedMotionSession(false);
             }
             // Relay's validation remains independent for diagnostics outside gameplay.
-            native.SetSession(!paused&&native.Active&&(Application.isEditor||Ready));
+            native.SetSession(!Lab.Recording&&!paused&&native.Active&&(Application.isEditor||Ready));
         }
         private void EditorControls()
         {
@@ -112,15 +128,99 @@ namespace Biofit.Runner.Motion
             if(l)bridge.SendLeft();if(r)bridge.SendRight();if(j)bridge.SendJump();if(s)bridge.SendSlide();
 #endif
         }
+        private static string PacketKind(byte kind)=>kind==1?"STATUS":kind==2?"TRANSPORT":kind==3?"EVENT":kind==4?"AXES":"CONFIG";
+        private void OnLabObservation(string kind,double aligned,double receipt,byte foot,byte[] bytes,string decision,string state)
+        {
+            double now=BiofitRunnerLabCapture.Now;
+            if(double.IsNaN(receipt))receipt=now;
+            Lab.Evaluation("CORE_"+kind,now,receipt,foot,bytes,aligned-timeBase,foot==0?-1:session.Get(foot).Profile,decision,state);
+        }
+        internal void StartLab()
+        {
+            if(!LabCanStart)return;
+            // Reset once per entire session, NEVER on label change; capture recurring latch failures.
+            relay.SetValidatedMotionSession(false);
+            relay.SetValidatedMotionSession(ReadyAfterReset());
+            selectedArchive="";labMessage="";
+            labStartedAt=BiofitRunnerLabCapture.Now;
+            if(Lab.Start(LabDirectory,labStartedAt))
+            {
+                relay.Observation+=OnLabObservation;
+                Lab.Note("SESSION",BiofitRunnerLabCapture.Now,"START_READY="+Ready,relay.ClassifierState);
+                Lab.Note("CONFIG_SNAPSHOT",BiofitRunnerLabCapture.Now,FootSummary(1,true)+" | "+FootSummary(2,true));
+                labReady=Ready;
+            }
+        }
+        private bool ReadyAfterReset()=>connected&&!busy&&profilesConfirmed&&session.Ready(Time.realtimeSinceStartupAsDouble);
+        internal void LabelLab(string label)=>Lab.Select(label,BiofitRunnerLabCapture.Now);
+        internal async void FinishLab()
+        {
+            if(!Lab.Recording)return;
+            await FinishLabTask("USER_STOP");
+        }
+        private async Task FinishLabTask(string reason)
+        {
+            if(!Lab.Recording)return;
+            relay.Observation-=OnLabObservation;
+            await Lab.Finish(BiofitRunnerLabCapture.Now,reason);
+            selectedArchive=string.IsNullOrEmpty(Lab.SavedPath)?Lab.PartialPath:Lab.SavedPath;
+            labMessage=reason=="USER_STOP"?"":Lab.Message+" | "+reason;
+        }
+        internal void CycleArchive()
+        {
+            if(!CanArchive)return;
+            try
+            {
+                var files=Directory.Exists(LabDirectory)?Directory.GetFiles(LabDirectory,"BIOFIT_RUNNER_*").Where(p=>p.EndsWith(".csv",StringComparison.Ordinal)||p.EndsWith(".csv.partial",StringComparison.Ordinal)).OrderByDescending(File.GetLastWriteTimeUtc).ToArray():Array.Empty<string>();
+                if(files.Length==0){selectedArchive="";labMessage="No hay archivos privados";return;}
+                int index=Array.IndexOf(files,selectedArchive);
+                selectedArchive=files[(index+1)%files.Length];labMessage="Archivo seleccionado";
+            }
+            catch(Exception e){labMessage="Historial: "+e.Message;}
+        }
+        internal async void RecoverLab()
+        {
+            if(!CanArchive||!ArchivePartial)return;
+            labRecovery=true;labMessage="Recuperando parcial...";
+            try{string source=selectedArchive;selectedArchive=await Task.Run(()=>BiofitRunnerLabFile.Recover(source));labMessage="Recuperado; original parcial conservado";}
+            catch(Exception e){labMessage="No se recupero: "+e.Message;}
+            finally{labRecovery=false;}
+        }
+        internal async void ExportLab(bool alternate)
+        {
+            if(!CanArchive||!HasArchive||ArchivePartial)return;
+            labExport=true;labMessage="Verificando CSV privado...";
+            string source=selectedArchive;
+            try
+            {
+                if(!await Task.Run(()=>BiofitRunnerLabFile.Verify(source)))throw new IOException("CSV incompleto o SHA256 incorrecto");
+                if(Application.isEditor){labMessage="CSV privado: "+source;labExport=false;return;}
+                using(var player=new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                using(var activity=player.GetStatic<AndroidJavaObject>("currentActivity"))
+                using(var exporter=new AndroidJavaClass("com.biofit.runner.export.BiofitRunnerExportBridge"))
+                    exporter.CallStatic(alternate?"startSaf":"startDownloads",activity,new string[]{source},gameObject.name);
+                labMessage=alternate?"Elegir destino Android":"Exportando a Descargas...";
+            }
+            catch(Exception e){labExport=false;labMessage="Error exportacion: "+e.Message+"; privado conservado";}
+        }
+        [Preserve] public void OnBiofitRunnerExportResult(string value)
+        {
+            if(!labExport)return;
+            labMessage=(value??"").Replace('|',' ');
+            if(value!=null&&(value.StartsWith("DONE|",StringComparison.Ordinal)||value.StartsWith("ERROR|",StringComparison.Ordinal)||value.StartsWith("CANCEL|",StringComparison.Ordinal)))
+            {labExport=false;labMessage+=value.StartsWith("DONE|",StringComparison.Ordinal)?" - copia verificada":" - privado conservado";}
+        }
         private void Push(byte id, byte kind, byte[] data,int epoch)
         {
             if (data==null || epoch!=Volatile.Read(ref generation)) return;
+            long ticks=System.Diagnostics.Stopwatch.GetTimestamp();
+            Lab.Packet("RAW_"+PacketKind(kind),TicksToSeconds(ticks),id,data);
             if (Interlocked.Increment(ref queued)>512)
             {
                 Interlocked.Decrement(ref queued); Interlocked.Exchange(ref overflow,1); return;
             }
             queue.Enqueue(new Packet { Id=id,Kind=kind,Generation=epoch,
-                Ticks=System.Diagnostics.Stopwatch.GetTimestamp(),Bytes=(byte[])data.Clone() });
+                Ticks=ticks,Bytes=(byte[])data.Clone() });
         }
         private static void ConfigReply(Link link,byte[] data)
         {
@@ -174,7 +274,7 @@ namespace Biofit.Runner.Motion
                 await tx.SubscribeAsync(b=>Push(link.Id,2,b,epoch),ct);
                 await ev.SubscribeAsync(b=>Push(link.Id,3,b,epoch),ct);
                 await ax.SubscribeAsync(b=>Push(link.Id,4,b,epoch),ct);
-                await link.Config.SubscribeAsync(b=>{ if(epoch==Volatile.Read(ref generation)) ConfigReply(link,b); },ct);
+                await link.Config.SubscribeAsync(b=>{ if(epoch==Volatile.Read(ref generation)){Lab.Packet("RAW_CONFIG",BiofitRunnerLabCapture.Now,link.Id,b);ConfigReply(link,b);} },ct);
                 // Initial read for diagnostic; bilateral automatic application follows GATT preflight.
                 try
                 {
@@ -192,7 +292,7 @@ namespace Biofit.Runner.Motion
         internal async void Connect()
         {
             if(Application.isEditor) { status="Vista previa Unity: BLE real en Android"; return; }
-            if (busy || destroying || paused) return;
+            if (busy || destroying || paused || LabBusy) return;
             if (string.IsNullOrWhiteSpace(left) || string.IsNullOrWhiteSpace(right) ||
                 string.Equals(left.Trim(),right.Trim(),StringComparison.OrdinalIgnoreCase))
             { status="Direcciones de ambos tobillos deben ser distintas"; return; }
@@ -290,7 +390,7 @@ namespace Biofit.Runner.Motion
         internal async void RetryProfile()
         {
             if(Application.isEditor){status="Vista previa Unity: BLE real en Android";return;}
-            if(busy||destroying||paused)return;
+            if(busy||destroying||paused||LabBusy)return;
             if(!connected){Connect();return;}
             busy=true;connectCancel=new CancellationTokenSource();
             try{await ConfigureProfiles(connectCancel.Token);connectCancel.Token.ThrowIfCancellationRequested();}
@@ -341,6 +441,7 @@ namespace Biofit.Runner.Motion
         }
         private void Invalidate()
         {
+            if(Lab.Recording)Lab.Note("BLE_LINK",BiofitRunnerLabCapture.Now,"INVALIDATE",relay.ClassifierState);
             connected=false; profilesConfirmed=false; Interlocked.Increment(ref generation);
             native?.SetSession(false);
             if(relay!=null) relay.SetValidatedMotionSession(false);
@@ -389,20 +490,22 @@ namespace Biofit.Runner.Motion
         private void Update()
         {
             SyncGameplayBoundary();
+            if(Lab.Faulted)_=FinishLabTask("WRITER_ERROR");
+            if(Lab.Recording&&native!=null&&native.RunExists)_=FinishLabTask("GAME_STARTED");
             settingsUi?.Tick();
             if(Interlocked.Exchange(ref overflow,0)!=0)
-            { Stop("Cola saturada; desconectar y reconectar"); return; }
+            { Lab.Note("OVERFLOW",BiofitRunnerLabCapture.Now,"BLE_QUEUE_OVERFLOW"); _=FinishLabTask("BLE_QUEUE_OVERFLOW"); Stop("Cola saturada; desconectar y reconectar"); return; }
             if(connected)
             {
                 foreach(var l in links)
                     if(l.Device==null || l.Device.ConnectionState!=BleConnectionState.Connected)
-                    { Stop("Enlace perdido; buscar y conectar"); return; }
+                    { Lab.Note("BLE_LINK",BiofitRunnerLabCapture.Now,"LINK_LOST"); _=FinishLabTask("LINK_LOST"); Stop("Enlace perdido; buscar y conectar"); return; }
             }
             double now=Time.realtimeSinceStartupAsDouble;
             for(int n=0;n<128 && queue.TryDequeue(out Packet p);n++)
             {
                 Interlocked.Decrement(ref queued);
-                if(p.Generation!=Volatile.Read(ref generation)) continue;
+                if(p.Generation!=Volatile.Read(ref generation)){Lab.Note("BLE_DROP",BiofitRunnerLabCapture.Now,"OLD_GENERATION");continue;}
                 double cb=timeBase+TicksToSeconds(p.Ticks); double aligned=0;
                 // Stopwatch and Unity epochs are bridged at Awake. Clamp tiny rounding
                 // error only; never replace sensor time with frame arrival.
@@ -410,27 +513,30 @@ namespace Biofit.Runner.Motion
                 bool eligible=false;
                 switch(p.Kind)
                 {
-                    case 1: session.ObserveStatus(p.Id,p.Bytes,cb,now); break;
-                    case 2: if(now>=cb && now-cb<=BiofitRunnerBleSession.MaxAge) session.ObserveTransport(p.Id,p.Bytes); break;
+                    case 1: eligible=session.ObserveStatus(p.Id,p.Bytes,cb,now); break;
+                    case 2: if(now>=cb && now-cb<=BiofitRunnerBleSession.MaxAge) eligible=session.ObserveTransport(p.Id,p.Bytes); break;
                     case 3: eligible=session.ObserveUp(p.Id,p.Bytes,cb,now,out aligned); break;
                     case 4: eligible=session.ObserveAxes(p.Id,p.Bytes,cb,now,out aligned); break;
                 }
                 bool ready=connected && !busy && session.Ready(now) && profilesConfirmed;
                 if(ready!=relay.ValidatedSession) relay.SetValidatedMotionSession(ready);
-                if(eligible && ready)
+                if(Lab.Recording)Lab.Evaluation("BLE_"+PacketKind(p.Kind),BiofitRunnerLabCapture.Now,TicksToSeconds(p.Ticks),p.Id,p.Bytes,eligible&&p.Kind>=3?aligned-timeBase:double.NaN,session.Get(p.Id).Profile,(eligible?"ELIGIBLE":"REJECTED_OR_NON_UP")+(ready?"|READY":"|GATE_BLOCKED"),relay.ClassifierState);
+                if(eligible && ready && p.Kind>=3 && (!Lab.Recording || TicksToSeconds(p.Ticks)>=labStartedAt))
                 {
-                    bool accepted=p.Kind==4 ? relay.EnqueueAxesPacket(p.Bytes,aligned) : relay.EnqueueEventPacket(p.Bytes,aligned);
-                    if(!accepted) { Stop("Cola del clasificador saturada; reconectar"); return; }
+                    bool accepted=p.Kind==4 ? relay.EnqueueAxesPacket(p.Bytes,aligned,TicksToSeconds(p.Ticks)) : relay.EnqueueEventPacket(p.Bytes,aligned,TicksToSeconds(p.Ticks));
+                    if(!accepted) { Lab.Note("OVERFLOW",BiofitRunnerLabCapture.Now,"RELAY_QUEUE_OVERFLOW"); _=FinishLabTask("RELAY_QUEUE_OVERFLOW"); Stop("Cola del clasificador saturada; reconectar"); return; }
                 }
             }
             bool current=connected && !busy && session.Ready(now) && profilesConfirmed;
             if(current!=relay.ValidatedSession) relay.SetValidatedMotionSession(current);
+            if(Lab.Recording&&current!=labReady){labReady=current;Lab.Note("SESSION",BiofitRunnerLabCapture.Now,current?"READY":"BLOCKED",relay.ClassifierState);}
             SyncGameplayBoundary();
             EditorControls();
         }
         private void OnApplicationPause(bool value)
         {
             paused=value;
+            if(value&&Lab.Recording)_=FinishLabTask("APP_PAUSE");
             if(value){native?.SetSession(false);relay.SetValidatedMotionSession(false);editorAdvance=false;}
             // Do not cancel the permission dialog itself; no GATT is open then.
             if(value && (connected||links[0].Device!=null||links[1].Device!=null)) Disconnect();
@@ -438,6 +544,8 @@ namespace Biofit.Runner.Motion
         private void OnDestroy()
         {
             destroying=true;
+            if(Lab.Recording)_=FinishLabTask("DESTROY");
+            if(relay!=null)relay.Observation-=OnLabObservation;
             native?.SetSession(false);
             settingsUi?.Dispose();
             if(bridge!=null) bridge.ActionDispatched-=OnAction;

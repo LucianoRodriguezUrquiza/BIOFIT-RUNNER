@@ -321,6 +321,79 @@ internal static class Replay
         Check(!gait.Advancing&&Count(logG,MotionAction.AdvanceOff)==1,"Gesto no prolonga avance sin pasos");
     }
 
+
+    private static void LabRecordingAndRecovery()
+    {
+        var root=System.IO.Path.Combine(System.IO.Path.GetTempPath(),"biofit-lab-"+Guid.NewGuid().ToString("N"));
+        System.IO.Directory.CreateDirectory(root);
+        try
+        {
+            var lab=new BiofitRunnerLabCapture();
+            double at=BiofitRunnerLabCapture.Now;
+            Check(BiofitRunnerLabCapture.Labels.Length==8&&Array.IndexOf(BiofitRunnerLabCapture.Labels,"CORRER")==-1,"8 etiquetas; TROTAR unifica correr; REPOSO explicito");
+            Check(lab.Start(root,at)&&System.IO.File.Exists(lab.PartialPath),"Parcial creado antes de grabar");
+            Check(!lab.Start(root,at),"No sobrescribir sesion abierta");
+            var raw=new byte[20];raw[0]=2;raw[1]=1;raw[2]=5;raw[4]=42;raw[8]=100;raw[10]=200;raw[12]=44;raw[14]=10;raw[16]=20;raw[18]=30;
+            lab.Select("CAMINAR",at+1);
+            lab.Packet("RAW_AXES",at+1.1,1,raw);
+            lab.Select("CAMINAR",at+2);
+            Check(lab.Recording&&lab.Label=="SIN_ETIQUETA","Doble toque cierra etiqueta, no grabacion");
+            lab.Select("TROTAR",at+3);
+            lab.Evaluation("BLE_AXES",at+3.2,at+1.1,1,raw,at+1.05,7,"ELIGIBLE");
+            lab.Packet("RAW_AXES",at+3.3,2,raw);
+            lab.Select("LATERAL_IZQUIERDO",at+4);
+            lab.Packet("RAW_AXES",at+4.1,1,raw);
+            lab.Select("REPOSO",at+5);
+            Check(lab.Label=="REPOSO"&&lab.Recording,"Reposo explicito conserva captura");
+            lab.Select("REPOSO",at+5.5);
+            Check(lab.Label=="SIN_ETIQUETA"&&lab.Recording,"Reposo tambien se puede deseleccionar");
+            lab.Finish(at+6,"USER_STOP").GetAwaiter().GetResult();
+            string path=lab.SavedPath;
+            Check(!lab.Recording&&!lab.Saving&&BiofitRunnerLabFile.Verify(path),"Cierre, recuento y SHA verificados");
+            var lines=System.IO.File.ReadAllLines(path);
+            var samples=Array.FindAll(lines,x=>x.Contains(";RAW_AXES;"));
+            Check(samples.Length==3,"Se conservaron paquetes de toda la sesion");
+            Check(samples[0].Split(';')[6]=="CAMINAR"&&samples[1].Split(';')[6]=="TROTAR"&&samples[2].Split(';')[6]=="LATERAL_IZQUIERDO","Etiquetas por instante de recepcion");
+            string[] evaluation=Array.Find(lines,x=>x.Contains(";BLE_AXES;")).Split(';');
+            Check(evaluation[6]=="CAMINAR"&&evaluation[18]=="7"&&evaluation[13]=="1.000"&&evaluation[14]=="2.000"&&evaluation[15]=="3.000","Evaluacion tardia mantiene etiqueta y gyro XYZ");
+            Check(Array.Exists(lines,x=>x.Contains(";LABEL_START;")&&x.Contains(";REPOSO;"))&&Array.Exists(lines,x=>x.Contains(";REC_END;")),"Marcadores de segmentos y cierre");
+            string bad=System.IO.Path.Combine(root,"bad.csv");
+            System.IO.File.WriteAllText(bad,System.IO.File.ReadAllText(path).Replace("RAW_AXES","RAW_FAKE"));
+            Check(!BiofitRunnerLabFile.Verify(bad),"Corrupcion rechazada");
+            System.IO.File.WriteAllText(bad,System.IO.File.ReadAllText(path).Replace("\n","\r\n"));
+            Check(!BiofitRunnerLabFile.Verify(bad),"Alteracion de bytes CRLF rechazada");
+            System.IO.File.WriteAllText(bad,System.IO.File.ReadAllText(path).TrimEnd('\n'));
+            Check(!BiofitRunnerLabFile.Verify(bad),"Footer truncado rechazado");
+            string partial=System.IO.Path.Combine(root,"BIOFIT_RUNNER_interrupted.csv.partial");
+            System.IO.File.WriteAllText(partial,BiofitRunnerLabFile.Header+"\n"+samples[0]+"\n"+samples[1]+"\n"+"truncated");
+            string recovered=BiofitRunnerLabFile.Recover(partial).GetAwaiter().GetResult();
+            Check(System.IO.File.Exists(partial)&&BiofitRunnerLabFile.Verify(recovered),"Recuperacion crea otra copia y conserva parcial");
+            Check(System.IO.File.ReadAllText(recovered).Contains("REC_RECOVERED")&&System.IO.File.ReadAllText(recovered).Contains(samples[1]),"Recuperacion marcada conserva filas completas");
+            string previous=path;
+            Check(lab.Start(root,at+10),"Nueva sesion independiente");
+            lab.Finish(at+11,"USER_STOP").GetAwaiter().GetResult();
+            Check(previous!=lab.SavedPath&&BiofitRunnerLabFile.Verify(previous),"Grabacion anterior no sobrescrita");
+            var invalid=new BiofitRunnerLabFile(System.IO.Path.Combine(root,"invalid.csv"));
+            invalid.Add("malformed");
+            invalid.Finish().GetAwaiter().GetResult();
+            Check(invalid.Error.Length>0&&System.IO.File.Exists(invalid.Partial)&&!System.IO.File.Exists(invalid.Path),"Archivo invalido no publicado y parcial conservado");
+        }
+        finally{System.IO.Directory.Delete(root,true);}
+    }
+    private static void LabDiagnosesLatchWithoutChangingThreshold()
+    {
+        var c=new BiofitRunnerMovementCore();var log=Listen(c);
+        c.FeedAxes(Axis(1,0));c.FeedAxes(Axis(2,.01));
+        c.FeedAxes(Axis(1,.10,y:.25f));
+        c.FeedAxes(Axis(1,2.2));c.FeedAxes(Axis(2,2.21));
+        Check(c.StateSnapshot.Contains("side=Locked")&&Count(log,MotionAction.Left)==1,"Reproduce lateral sin acompanante que queda bloqueado");
+        Check(!c.FeedUp(1,2.3,.2f)&&c.LastUpReason=="UP_BLOCKED_BY_GESTURE","Expone rechazo UP por bloqueo cruzado");
+        c.Reset();
+        c.FeedAxes(Axis(1,0));c.FeedAxes(Axis(2,.01));c.FeedAxes(Axis(2,.1,x:-.25f));
+        c.FeedAxes(Axis(2,.3));c.FeedAxes(Axis(1,.31));
+        Check(c.StateSnapshot.Contains("slide=True")&&c.StateSnapshot.Contains("return=False"),"Expone estocada bloqueada sin retorno");
+    }
+
     public static int Main()
     {
         try
@@ -336,6 +409,8 @@ internal static class Replay
             BmdHandshake();
             NativeGameplayGate();
             R04PhysicalGestureContracts();
+            LabRecordingAndRecovery();
+            LabDiagnosesLatchWithoutChangingThreshold();
             Console.WriteLine("BIOFIT RUNNER motion replay OK: "+passed+" assertions");
             return 0;
         }

@@ -1,3 +1,5 @@
+> **R0.5:** ensayo físico inicial revela fallos repetidos; ver [LABORATORIO_R05.md](LABORATORIO_R05.md). R0.4 queda sin cambios de mecánica hasta obtener señales reales.
+>
 # BIOFIT RUNNER — Control corporal R0.4
 
 29/11/2026. Rama biofit-runner-movimiento. Conecta los seis comandos semánticos al controlador de Trash Dash. Base R0.3: menú BLE integrado visualmente en Editor; nueva APK/BMD7 real aún pendiente del reporte del usuario.

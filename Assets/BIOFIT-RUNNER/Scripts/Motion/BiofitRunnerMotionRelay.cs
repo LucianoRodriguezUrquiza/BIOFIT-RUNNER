@@ -23,10 +23,12 @@ namespace Biofit.Runner.Motion
         private struct Packet
         {
             public byte[] Data;
-            public double AlignedSeconds;
+            public double AlignedSeconds,ReceiptSeconds;
             public bool Axes;
         }
 
+        public event Action<string,double,double,byte,byte[],string,string> Observation;
+        public string ClassifierState=>classifier.StateSnapshot;
         public bool ValidatedSession { get { return validatedSession; } }
 
         private void Awake()
@@ -41,7 +43,9 @@ namespace Biofit.Runner.Motion
         // BLE haya confirmado FW/perfil y ambas identidades izquierda/derecha.
         public void SetValidatedMotionSession(bool ready)
         {
+            bool previous=validatedSession;
             validatedSession = ready && inputBridge != null;
+            if(previous!=validatedSession)Observation?.Invoke("GATE",Time.realtimeSinceStartupAsDouble,double.NaN,0,null,validatedSession?"READY":"BLOCKED",classifier.StateSnapshot);
             if (!validatedSession)
             {
                 lock (gate) packets.Clear();
@@ -52,15 +56,15 @@ namespace Biofit.Runner.Motion
 
         // El proveedor BLE puede encolar desde un callback NO-Unity.
         // No acceder a objetos Unity desde dicho callback.
-        public bool EnqueueAxesPacket(byte[] data, double alignedUnitySeconds)
+        public bool EnqueueAxesPacket(byte[] data, double alignedUnitySeconds,double receiptSeconds=double.NaN)
         {
-            return Enqueue(data, alignedUnitySeconds, true);
+            return Enqueue(data, alignedUnitySeconds, true,receiptSeconds);
         }
-        public bool EnqueueEventPacket(byte[] data, double alignedUnitySeconds)
+        public bool EnqueueEventPacket(byte[] data, double alignedUnitySeconds,double receiptSeconds=double.NaN)
         {
-            return Enqueue(data, alignedUnitySeconds, false);
+            return Enqueue(data, alignedUnitySeconds, false,receiptSeconds);
         }
-        private bool Enqueue(byte[] data, double time, bool axes)
+        private bool Enqueue(byte[] data, double time, bool axes,double receiptSeconds)
         {
             if (data == null || double.IsNaN(time) || double.IsInfinity(time))
                 return false;
@@ -73,7 +77,7 @@ namespace Biofit.Runner.Motion
                     return false;
                 }
                 packets.Enqueue(new Packet { Data = copy,
-                    AlignedSeconds = time, Axes = axes });
+                    AlignedSeconds = time, Axes = axes,ReceiptSeconds=receiptSeconds });
             }
             return true;
         }
@@ -96,14 +100,20 @@ namespace Biofit.Runner.Motion
                     uint sensorMs;
                     if (BiofitRunnerPacketDecoder.TryAxes(packet.Data,
                         packet.AlignedSeconds, out sample, out sequence, out sensorMs))
-                        classifier.FeedAxes(sample);
+                    {
+                        bool ok=classifier.FeedAxes(sample);
+                        Observation?.Invoke("AXES",packet.AlignedSeconds,packet.ReceiptSeconds,sample.Foot,packet.Data,ok?"FEED_OK":"FEED_REJECTED",classifier.StateSnapshot);
+                    }
                 }
                 else
                 {
                     byte foot; uint sensorMs; ushort sequence; float upG;
                     if (BiofitRunnerPacketDecoder.TryUp(packet.Data,
                         out foot, out sensorMs, out sequence, out upG))
-                        classifier.FeedUp(foot, packet.AlignedSeconds, upG);
+                    {
+                        bool ok=classifier.FeedUp(foot, packet.AlignedSeconds, upG);
+                        Observation?.Invoke("EVENT",packet.AlignedSeconds,packet.ReceiptSeconds,foot,packet.Data,ok?"PAIR_ACCEPTED":classifier.LastUpReason,classifier.StateSnapshot);
+                    }
                 }
             }
             classifier.Tick(Time.realtimeSinceStartupAsDouble);
@@ -124,6 +134,7 @@ namespace Biofit.Runner.Motion
         }
         private void OnDiagnostic(string s)
         {
+            Observation?.Invoke("DIAGNOSTIC",Time.realtimeSinceStartupAsDouble,double.NaN,0,null,s,classifier.StateSnapshot);
             if (verboseDiagnostic) Debug.Log("[BIOFIT RUNNER MOTION] "+s,this);
         }
         private void OnDisable()
