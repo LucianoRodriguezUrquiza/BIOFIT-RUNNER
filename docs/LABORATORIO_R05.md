@@ -16,3 +16,6 @@ Fuentes propias de DASH main commit 97afe78ffbabd91a7c7c26bf63d405f6e43e4874: As
 
 ## Validación
 Host: pruebas C# archivo, etiquetado, recuperación, corrupción y latches; pruebas Python estructurales; migración R0.4 permanece. No ejecuta Unity ni Android real. Primero Unity Editor: Settings > BLE/PRUEBAS, botones no solapados, navegación sin errores. Luego compilar APK API29+ y mini captura de 10–15 s, finalizar, exportar Descargas, abrir archivo real y comprobar; fallback Guardar como si falla. Solo después sesión completa. Enviar CSV completo, no captura de pantalla de filas. No se ha corregido detector sin datos; R0.6 analiza y ajusta según evidencia.
+
+
+**CI verificada:** CI del código `02c16f31e2ad309910598f981ba51a147e2a9cdc`: [run 46357984208](https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER/actions/runs/46357984208) aprobada (3/3 jobs); 69 pruebas Python, 94 aserciones C# .NET 8 (22 nuevas), migración Windows R0.4 sintética y compilación Java contra Android SDK con UnitySendMessage simulado. Logs verificados: jobs 141646449092, 141646449400 y 141646449564. No equivale a Unity/Gradle/IL2CPP real, prueba de MediaStore/SAF en Android ni adquisición BLE física.
