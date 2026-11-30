@@ -11,6 +11,18 @@ namespace Biofit.Runner.Motion
         private Type type;
         private MethodInfo getBody,getEpoch,getActive,getExists,getAdvancing,setBody,setSession,submit;
         private bool fault;
+        private Type practiceType;
+        private MethodInfo practiceAllowed,practiceGet,practicePlaying,practiceQuit,practiceSnapshot;
+        public bool PracticeAvailable=>practiceType!=null&&!fault;
+        public bool Practice=>PracticeAvailable&&Read(practiceGet,false);
+        public bool PracticePlaying=>PracticeAvailable&&Read(practicePlaying,false);
+        public string Snapshot()=>PracticeAvailable?Read(practiceSnapshot,"NO_NATIVE_SNAPSHOT"):"NO_R07_HOOK";
+        public bool QuitPractice()=>PracticeAvailable&&Read(practiceQuit,false);
+        public void AllowPractice(bool allowed)
+        {
+            if(!PracticeAvailable)return;
+            try{practiceAllowed.Invoke(null,new object[]{allowed});}catch(Exception e){Fail(e);}
+        }
         public bool Available=>type!=null&&!fault;
         public string Error {get;private set;}
         public BiofitRunnerNativeAdapter()
@@ -33,10 +45,27 @@ namespace Biofit.Runner.Motion
                 setBody=Find("TrySetBodyMode",typeof(bool),typeof(bool));
                 setSession=Find("SetSession",typeof(void),typeof(bool));
                 submit=Find("Submit",typeof(bool),typeof(string),typeof(int));
+                foreach(var assembly in AppDomain.CurrentDomain.GetAssemblies())
+                {
+                    var found=assembly.GetType("BiofitRunnerPracticeNative",false);
+                    if(found==null)continue;
+                    if(practiceType!=null)throw new InvalidOperationException("Hook R0.7 duplicado");
+                    practiceType=found;
+                }
+                if(practiceType==null)throw new InvalidOperationException("Falta aplicar tools/Aplicar-PracticeR07.ps1");
+                practiceAllowed=PracticeMethod("SetAllowed",typeof(void),typeof(bool));
+                practiceGet=PracticeMethod("GetPractice",typeof(bool));practicePlaying=PracticeMethod("GetPlaying",typeof(bool));
+                practiceQuit=PracticeMethod("QuitPractice",typeof(bool));practiceSnapshot=PracticeMethod("Snapshot",typeof(string));
                 SetSession(false);
                 SetBody(PlayerPrefs.GetInt("BiofitRunner.BodyMode",1)!=0);
             }
             catch(Exception e){Fail(e);}
+        }
+        private MethodInfo PracticeMethod(string name,Type result,params Type[] args)
+        {
+            var m=practiceType.GetMethod(name,BindingFlags.Public|BindingFlags.Static,null,args,null);
+            if(m==null||m.ReturnType!=result)throw new MissingMethodException(practiceType.FullName,name);
+            return m;
         }
         private MethodInfo Find(string name,Type result,params Type[] args)
         {

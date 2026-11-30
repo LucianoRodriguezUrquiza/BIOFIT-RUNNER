@@ -30,6 +30,7 @@ namespace Biofit.Runner.Motion
         public string Error=>Volatile.Read(ref error);
         public int Rejected=>Volatile.Read(ref rejected);
         public int Rows=>Volatile.Read(ref rows);
+        public int Pending=>queue.Count;
         public Task Completion=>worker;
         public BiofitRunnerLabFile(string path,int capacity=8192)
         {
@@ -203,12 +204,18 @@ namespace Biofit.Runner.Motion
         public double Total{get{lock(gate)return start==0?0:Math.Max(0,(recording?Now:stop)-start);}}
         public double SegmentTime{get{lock(gate)return start==0?0:Math.Max(0,(recording?Now:stop)-segmentStart);}}
         public int Rows{get{lock(gate)return file==null?0:file.Rows;}}
+        public int Pending{get{lock(gate)return file==null?0:file.Pending;}}
         public bool Faulted{get{lock(gate)return recording&&file!=null&&file.Error.Length!=0;}}
         private static string N(double x)=>double.IsNaN(x)||double.IsInfinity(x)?"":x.ToString("0.000",Inv);
         private static string Safe(string s)=>(s??"").Replace(';',',').Replace('"','\'').Replace('\r',' ').Replace('\n',' ');
         private static int U16(byte[] b,int i)=>b[i]|b[i+1]<<8;
         private static uint U32(byte[] b,int i)=>(uint)b[i]|(uint)b[i+1]<<8|(uint)b[i+2]<<16|(uint)b[i+3]<<24;
         private static short I16(byte[] b,int i)=>unchecked((short)U16(b,i));
+        public static long AvailableBytes(string directory)
+        {
+            try{return new DriveInfo(System.IO.Path.GetPathRoot(System.IO.Path.GetFullPath(directory))).AvailableFreeSpace;}
+            catch{return -1;}
+        }
         public bool Start(string directory,double at)
         {
             lock(gate)
@@ -216,12 +223,18 @@ namespace Biofit.Runner.Motion
                 if(recording||saving)return false;
                 try
                 {
+                    Directory.CreateDirectory(directory);
+                    // Refuse a known low-space volume before exercise; Android may not expose DriveInfo.
+#if !UNITY_ANDROID
+                    long free=AvailableBytes(directory);
+                    if(free>=0&&free<128L*1024*1024){message="Espacio libre insuficiente (128 MB requeridos)";return false;}
+#endif
                     id=DateTime.UtcNow.ToString("yyyyMMdd_HHmmss",Inv)+"_"+Guid.NewGuid().ToString("N");
                     file=new BiofitRunnerLabFile(System.IO.Path.Combine(directory,"BIOFIT_RUNNER_"+id+".csv"));
                     SavedPath="";PartialPath=file.Partial;start=segmentStart=at;stop=at;segment=0;label="SIN_ETIQUETA";
                     timeline.Clear();timeline.Add(Tuple.Create(at,label,segment));
                     recording=true;message="Grabando";
-                    Write("REC_START",at,at,0,null,double.NaN,-1,"R0.6; FW231/BMD7; lateral ida y vuelta; estocada retorno","");
+                    Write("REC_START",at,at,0,null,double.NaN,-1,"R0.7; FW231/BMD7; lateral ida y vuelta; estocada retorno","");
                     Write("LABEL_START",at,at,0,null,double.NaN,-1,label,"");
                     return true;
                 }
@@ -238,6 +251,19 @@ namespace Biofit.Runner.Motion
                 Write("LABEL_END",at,at,0,null,double.NaN,-1,label,"");
                 label=next;segment++;segmentStart=at;timeline.Add(Tuple.Create(at,label,segment));
                 Write("LABEL_START",at,at,0,null,double.NaN,-1,label,"");
+            }
+        }
+        // Scheduled prompt markers are recorded at actual display transition.
+        // Repeated label creates a new segment, never toggles off or resets detectors.
+        public void Instruction(string value,double at,string detail)
+        {
+            lock(gate)
+            {
+                if(!recording||Array.IndexOf(Labels,value)<0)return;
+                Write("LABEL_END",at,at,0,null,double.NaN,-1,label,"");
+                label=value;segment++;segmentStart=at;timeline.Add(Tuple.Create(at,label,segment));
+                Write("LABEL_START",at,at,0,null,double.NaN,-1,label,"");
+                Write("PROMPT_START",at,at,0,null,double.NaN,-1,detail,"");
             }
         }
         public void Packet(string kind,double receipt,byte foot,byte[] b)

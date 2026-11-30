@@ -36,6 +36,9 @@ jobs:
       - name: Probar migracion local R0.4 (fixtures sinteticos)
         shell: powershell
         run: .\tests\NativeMotionPatch.Tests.ps1
+      - name: Probar migracion local R0.7 (fixtures sinteticos)
+        shell: powershell
+        run: .\tests\PracticePatch.Tests.ps1
 
   android-export-source:
     runs-on: ubuntu-latest

@@ -1,0 +1,92 @@
+// BIOFIT R0.7 authored code. Installed only in the local vendor assembly.
+using System;
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.Scripting;
+
+[Preserve]
+public static class BiofitRunnerPracticeNative
+{
+    private static bool requested,practice,allowed;
+    private static GameState game;
+    private static Button original,extra;
+    private static Text originalText;
+    public static bool Requested=>requested;
+    public static bool Practice=>practice;
+    [Preserve] public static void SetAllowed(bool value){allowed=value;}
+    [Preserve] public static bool GetPractice()=>practice;
+    [Preserve] public static bool GetPlaying()=>practice&&game!=null&&game.trackManager!=null&&
+        game.trackManager.isLoaded&&game.trackManager.timeToStart<0&&
+        BiofitRunnerNativeMotion.GetRunActive()&&!AudioListener.pause&&Time.timeScale>0;
+    public static void BindMenu(LoadoutState owner,Button run,GameObject blocker,GameObject prompt)
+    {
+        if(run==null||!run.gameObject.activeInHierarchy)return;
+        if(original!=run||extra==null)
+        {
+            original=run;
+            var rect=run.transform as RectTransform;
+            if(rect==null||rect.rect.width<10)return;
+            originalText=run.GetComponentInChildren<Text>(true);
+            extra=UnityEngine.Object.Instantiate(run,rect.parent,false);
+            extra.name="BIOFIT PRACTICE";
+            extra.onClick=new Button.ButtonClickedEvent();
+            extra.onClick.AddListener(()=>{
+                if(!allowed||!run.interactable)return;
+                if(!BiofitRunnerNativeMotion.TrySetBodyMode(true))return;
+                requested=true;
+                try{owner.StartGame();}catch(Exception e){requested=false;Debug.LogError("[BIOFIT PRACTICE] "+e.Message);}
+            });
+            var second=(RectTransform)extra.transform;
+            float width=rect.rect.width;
+            // Retain original outer bounds, anchors and vertical position.
+            var anchor=rect.anchoredPosition;
+            float half=(width-8)/2;
+            float pivot=rect.pivot.x;
+            rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,half);
+            second.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,half);
+            rect.anchoredPosition=anchor+new Vector2((half-width)*pivot,0);
+            second.anchoredPosition=anchor+new Vector2((half-width)*pivot+half+8,0);
+            // Prevent parent layout from overriding the two halves.
+            foreach(var button in new[]{run,extra})
+            {
+                var el=button.GetComponent<LayoutElement>();
+                if(el==null)el=button.gameObject.AddComponent<LayoutElement>();
+                el.ignoreLayout=true;
+                var txt=button.GetComponentInChildren<Text>(true);
+                if(txt!=null){txt.resizeTextForBestFit=true;txt.resizeTextMinSize=10;txt.resizeTextMaxSize=txt.fontSize;}
+            }
+            var label=extra.GetComponentInChildren<Text>(true);if(label!=null)label.text="PRACTICE";
+        }
+        if(extra==null)return;
+        if(run.interactable&&originalText!=null)originalText.text="PLAY";
+        extra.interactable=run.interactable&&allowed;
+        // Tutorial overlay is a menu lock, not tutorial completion. Never disable
+        // an ancestor of either button. Normal PLAY still uses original tutorial.
+        if(blocker!=null&&!run.transform.IsChildOf(blocker.transform))blocker.SetActive(false);
+        if(prompt!=null&&!run.transform.IsChildOf(prompt.transform))prompt.SetActive(false);
+    }
+    public static void BeginGame(GameState owner)
+    {
+        practice=requested;requested=false;game=owner;
+    }
+    public static void EndGame(GameState owner)
+    {
+        if(game!=owner)return;
+        practice=false;requested=false;game=null;
+    }
+    [Preserve] public static bool QuitPractice()
+    {
+        if(!practice||game==null)return false;
+        game.QuitToLoadout();return true;
+    }
+    [Preserve] public static string Snapshot()
+    {
+        if(game==null||game.trackManager==null)return "NO_GAME";
+        var t=game.trackManager;
+        if(t.characterController==null)return "NO_CHARACTER";
+        return "practice="+practice+"|playing="+GetPlaying()+"|tutorial="+t.isTutorial+
+          "|nativeActive="+BiofitRunnerNativeMotion.GetRunActive()+"|advance="+BiofitRunnerNativeMotion.GetAdvancing()+
+          "|speed="+(BiofitRunnerNativeMotion.GetAdvancing()?t.speed:0f).ToString("F3",System.Globalization.CultureInfo.InvariantCulture)+
+          "|distance="+t.worldDistance.ToString("F3",System.Globalization.CultureInfo.InvariantCulture)+"|"+t.characterController.BiofitR07Snapshot();
+    }
+}

@@ -24,11 +24,11 @@ class R06Contracts(unittest.TestCase):
     def test_profiles_and_capture(self):
         self.assertIn("CanChangeMode&&!LabBusy&&!busy",BLE)
         self.assertIn("BiofitRunner.FilterR06",BLE)
-        self.assertIn("R0.6 FILTER=",BLE)
+        self.assertIn("R0.7 FILTER=",BLE)
         self.assertIn('NativeButton("FILTROS"',UI)
         self.assertIn("owner.FilterName",UI)
     def test_no_label_reset_and_private_replay(self):
-        self.assertIn("internal void LabelLab(string label)=>Lab.Select",BLE)
+        self.assertIn("internal void LabelLab(string label){if(protocol==null)Lab.Select",BLE)
         self.assertNotIn("CAMINAR",CORE)
         self.assertIn("private static int ReplayR06Csv", (ROOT/"tests/MovementReplay/Program.cs").read_text(encoding="utf-8"))
 if __name__=="__main__":unittest.main()

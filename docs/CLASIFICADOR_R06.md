@@ -51,3 +51,6 @@ Este comando no es necesario para instalar R0.6; no sube el CSV. Si se usa otra 
 
 ## Instalación y prueba
 Cerrar Unity, git pull --ff-only desde proyecto existente. No repetir script R0.4, no preparar UniBLE otra vez. Verificar Console y Settings > BLE > FILTROS; modo BIOFIT; compilar APK habitual. En Android comprobar BMD7 ambos y 2/2 LISTOS. Probar primero parada/marcha 10s, luego laterales ida/retorno, saltos, estocadas ambas piernas repetidos. Probar movimientos mixtos, pérdida enlace y reanudación, sin intentar validar todos dentro de una etapa tutorial restrictiva. Si un movimiento no responde, comparar [JUEGO] vs [RECHAZADO] en diagnóstico; pasar captura y, si necesario, nuevo CSV de PRUEBAS con perfil seleccionado. Cambiar perfil desde menú fuera de partida sin recompilar. Priorizar EQ, luego SENSIBLE o ESTABLE según síntomas. No prometer que latencia, precisión, jugabilidad o detección física estén resueltas. No fusionar a main.
+
+
+**Ensayo físico R0.6:** mal funcionamiento con los tres perfiles. R0.7 conserva criterios para auditar en partida; ver [PRACTICE_R07.md](PRACTICE_R07.md).

@@ -36,6 +36,13 @@ namespace Biofit.Runner.Motion
         public bool Advancing=>advancing;
         public double EventTime=>clock;
         public string LastUpReason {get;private set;}="RESET";
+        public string LastAxesReason{get;private set;}="RESET";
+        public string DetailSnapshot=>StateSnapshot+"|relL="+Vec(left.X,left.Y,left.Z)+"|relR="+Vec(right.X,right.Y,right.Z)+
+            "|episodeL="+Episode(left)+"|episodeR="+Episode(right)+"|jumpWeak="+Age(left.Weak)+","+Age(right.Weak)+
+            "|jumpPos="+Age(left.ZPos)+","+Age(right.ZPos)+"|jumpNeg="+Age(left.ZNeg)+","+Age(right.ZNeg)+
+            "|otherActive="+Age(left.Active)+","+Age(right.Active)+"|lastAxes="+LastAxesReason;
+        private string Age(double at)=>at<=Never?"NA":(clock-at).ToString("F3",CultureInfo.InvariantCulture);
+        private static string Episode(Foot f)=>f.Samples==0?"NA":Vec(f.Sx/f.Samples,f.Sy/f.Samples,f.Sz/f.Samples)+"/"+Vec(f.Ax/f.Samples,f.Ay/f.Samples,f.Az/f.Samples)+"/"+f.Samples;
         public event Action<MotionAction> ActionEmitted;
         public event Action<string> Diagnostic;
         private double SideY=>Profile==FilterProfile.Sensible?.33:Profile==FilterProfile.Estable?.43:.38;
@@ -67,7 +74,7 @@ namespace Biofit.Runner.Motion
         {
             SetAdvance(false);left=new Foot();right=new Foot();pending.Clear();
             clock=lastSide=lastSlide=lastJump=lastGait=lastStep=Never;
-            sideLeader=slideFoot=stepFoot=0;follower=returned=false;steps=0;LastUpReason="RESET";
+            sideLeader=slideFoot=stepFoot=0;follower=returned=false;steps=0;LastUpReason="RESET";LastAxesReason="RESET";
         }
         private void SetAdvance(bool on)
         {
@@ -81,11 +88,13 @@ namespace Biofit.Runner.Motion
         private static double Bound(double x)=>Math.Max(-1.5,Math.Min(1.5,x));
         public bool FeedAxes(AnkleAxes a)
         {
+            LastAxesReason="INVALID_AXES";
             if(!Valid(a.Foot)||!Finite(a.Time)||!Finite(a.ForwardG)||!Finite(a.LeftG)||
                 !Finite(a.UpG)||!Finite(a.GyroDps)||a.GyroDps<0)return false;
             if(!a.AxisReady){Reset();Note("AXIS_NO_CALIBRADO");return false;}
             Foot f=Get(a.Foot);
-            if(a.Time<=f.Time||a.Time<clock-FreshLimit)return false;
+            if(a.Time<=f.Time||a.Time<clock-FreshLimit){LastAxesReason="STALE_OR_DUPLICATE";return false;}
+            LastAxesReason="AXES_NO_EPISODE";
             clock=Math.Max(clock,a.Time);
             double dt=Math.Max(.001,Math.Min(.15,a.Time-f.Time));
             if(a.Time-f.Time>FreshLimit){f.EpisodeDone=true;f.Active=Never;f.ZPos=f.ZNeg=f.Weak=Never;}
@@ -104,17 +113,20 @@ namespace Biofit.Runner.Motion
             bool activity=f.Gyro>50&&Math.Max(Math.Abs(x),Math.Max(Math.Abs(y),Math.Abs(z)))>.30;
             if(activity)
             {
+                LastAxesReason="ACTIVE";
                 if(a.Time-f.Active>ActivityGap)f.Begin(a.Time);
                 f.Active=a.Time;
             }
             if(!f.EpisodeDone)
             {
+                LastAxesReason="EPISODE_ACCUMULATING";
                 f.Sx+=x;f.Sy+=y;f.Sz+=z;f.Ax+=Math.Abs(x);f.Ay+=Math.Abs(y);f.Az+=Math.Abs(z);f.Samples++;
                 if(a.Time-f.Onset>=EpisodeWindow)
                 {
                     f.EpisodeDone=true;
                     // Minimum 3 samples; never classify a single impulse or a gap.
                     if(f.Samples>=3&&a.Time-f.Onset<=.35) ClassifyEpisode(a.Foot,f);
+                    else LastAxesReason="EPISODE_INSUFFICIENT_OR_GAP";
                 }
             }
             if(z>.60&&z>Math.Max(Math.Abs(x),Math.Abs(y))*.85&&f.Gyro>45)f.ZPos=a.Time;
@@ -132,8 +144,9 @@ namespace Biofit.Runner.Motion
             {follower=true;Note("R06_LATERAL_ACOMPANANTE");}
             if(slideFoot==id&&clock-lastSlide>.35&&x>.25&&!returned)
             {returned=true;Note("R06_ESTOCADA_RETORNO");}
-            if(!BothFresh())return;
+            if(!BothFresh()){LastAxesReason="EPISODE_OTHER_STALE";return;}
             int sign=id==1?1:-1;
+            LastAxesReason="EPISODE|sideAmp="+(sign*y>=SideY)+"|sideX="+(Math.Abs(y)>ax*.90)+"|sideZ="+(Math.Abs(y)>Math.Max(Math.Abs(z),az*.45)*SideRatio)+"|sideReady="+SideReady()+"|sideCross="+(clock-lastJump>.65&&clock-lastSlide>.85)+"|slideAmp="+(-x>=SlideX)+"|slideY="+(-x>ay*.95)+"|slideZ="+(-x>az*.45)+"|slideSupport="+(clock-Other(id).Active>.40)+"|slideReady="+SlideReady()+"|slideCross="+(clock-lastSide>.75&&clock-lastJump>.65);
             if(sign*y>=SideY&&Math.Abs(y)>ax*.90&&Math.Abs(y)>Math.Max(Math.Abs(z),az*.45)*SideRatio&&
                 SideReady()&&clock-lastJump>.65&&clock-lastSlide>.85)
                 pending.Add(new Candidate{Foot=id,At=clock,Side=true});
@@ -189,10 +202,10 @@ namespace Biofit.Runner.Motion
             for(int i=0;i<pending.Count;)
             {
                 Candidate c=pending[i];double age=clock-c.At;
-                if(age>(c.Side?.25:.62)){pending.RemoveAt(i);continue;}
+                if(age>(c.Side?.25:.62)){pending.RemoveAt(i);Note("R07_CANDIDATE_EXPIRED");continue;}
                 if(age<(c.Side?0:SlideConfirm)){i++;continue;}
                 pending.RemoveAt(i);
-                if(clock-lastJump<.55)continue;
+                if(clock-lastJump<.55){Note("R07_CANDIDATE_RECENT_JUMP");continue;}
                 if(c.Side&&SideReady()&&clock-lastSlide>.85)
                 {
                     if(sideLeader!=0&&!follower)Note("R06_LATERAL_RECUPERACION_ACOTADA");
@@ -204,6 +217,7 @@ namespace Biofit.Runner.Motion
                     lastSlide=clock;slideFoot=c.Foot;returned=false;steps=0;
                     Fire(MotionAction.Slide);Note("R06_ESTOCADA_UNILATERAL_"+c.Foot);
                 }
+                else Note("R07_CANDIDATE_REJECTED_"+(c.Side?"SIDE":"SLIDE")+"|otherQuiet="+(clock-Other(c.Foot).Active>.40)+"|sideReady="+SideReady()+"|slideReady="+SlideReady());
             }
         }
         private void Expire(double now)

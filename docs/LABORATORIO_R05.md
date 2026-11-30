@@ -25,3 +25,6 @@ Host: pruebas C# archivo, etiquetado, recuperación, corrupción y latches; prue
 
 
 **R0.6:** el laboratorio conserva formato y exportación, registra perfil elegido y snapshots del nuevo motor. Ver [CLASIFICADOR_R06.md](CLASIFICADOR_R06.md).
+
+
+**R0.7:** grabación puede continuar fuera de PRUEBAS y durante partida; X ya no finaliza. Práctica guarda automáticamente. Ver [PRACTICE_R07.md](PRACTICE_R07.md).

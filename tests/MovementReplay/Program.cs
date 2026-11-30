@@ -564,6 +564,122 @@ internal static class Replay
         return 0;
     }
 
+
+    private static void R07ProtocolAndReconnect()
+    {
+        var p=new BiofitRunnerPracticeProtocol();var plan=BiofitRunnerPracticeProtocol.Build();
+        var counts=new Dictionary<string,int>();
+        int total=0;foreach(var x in plan){total+=x.Seconds;counts[x.Label]=counts.TryGetValue(x.Label,out int n)?n+1:1;}
+        Check(plan.Length==50&&total==300,"R07 50 instrucciones exactamente 300 segundos");
+        Check(counts["SALTO"]==7&&counts["LATERAL_IZQUIERDO"]==7&&counts["LATERAL_DERECHO"]==7&&counts["ESTOCADA_IZQUIERDA"]==7&&counts["ESTOCADA_DERECHA"]==7&&counts["CAMINAR"]==5&&counts["TROTAR"]==5&&counts["REPOSO"]==5,"R07 distribucion aprobada");
+        Check(Array.TrueForAll(plan,x=>x.Seconds==((x.Label=="CAMINAR"||x.Label=="TROTAR")?10:5)),"R07 marcha 10s, otros 5s");
+        Check(Array.TrueForAll(plan,x=>x.Label!="LATERAL_IZQUIERDO"||x.Expected=="LEFT RIGHT")&&Array.TrueForAll(plan,x=>x.Label!="LATERAL_DERECHO"||x.Expected=="RIGHT LEFT"),"R07 retorno lateral esperado");
+        var events=new List<Tuple<int,bool,double>>();p.Changed+=(i,x,t,b)=>events.Add(Tuple.Create(i,b,t));
+        p.Begin(100);p.Tick(104.999);Check(events.Count==1&&p.Index==0,"R07 primer cartel no termina antes de 5 segundos");
+        p.Tick(105);Check(events.Count==3&&p.Index==1,"R07 cambio sin exigir deteccion");
+        p.Tick(399.99);Check(!p.Finished&&p.Index==49,"R07 protocolo no acaba prematuramente");
+        p.Tick(400);p.Tick(500);Check(p.Finished&&events.Count==100&&events[99].Item3==400,"R07 50 inicios y finales incluso con salto de frame");
+        var q=new BiofitRunnerReconnectPolicy();q.Request();q.Lost(0);
+        Check(!q.Take(100),"R07 no repetir permiso antes de primera sesion validada");
+        q.Confirm();q.Lost(1);
+        Check(!q.Take(1.99)&&q.Take(2)&&!q.Take(2),"R07 reconexion inicial unica con espera de 1s");
+        q.Lost(5);Check(!q.Take(6.99)&&q.Take(7),"R07 reintento escalonado 2s");
+        q.Lost(8);Check(q.Take(12),"R07 reintento escalonado 4s");
+        q.Lost(13);Check(!q.Take(20.99)&&q.Take(21),"R07 limite 8s");
+        q.Lost(23);Check(q.Take(31),"R07 sigue intentando con limite");
+        q.Confirm();Check(q.Attempts==0&&!q.Take(100),"R07 validacion restablece intentos");
+        q.Lost(101);q.Cancel();Check(!q.Take(1000)&&!q.Wanted,"R07 desconexion manual cancela reconexion");
+    }
+    private static void R07LongCapture()
+    {
+        var root=System.IO.Path.Combine(System.IO.Path.GetTempPath(),"biofit-practice-"+Guid.NewGuid().ToString("N"));
+        System.IO.Directory.CreateDirectory(root);
+        try
+        {
+            var lab=new BiofitRunnerLabCapture();double start=BiofitRunnerLabCapture.Now;
+            Check(lab.Start(root,start),"R07 inicio privado antes de jugar");
+            var protocol=new BiofitRunnerPracticeProtocol();
+            protocol.Changed+=(i,p,t,b)=>{
+                if(b)lab.Instruction(p.Label,t,"index="+(i+1)+"|expected="+p.Expected);
+                else lab.Note("PROMPT_END",t,"index="+(i+1));
+            };
+            protocol.Begin(start+.1);
+            var bytes=new byte[20];bytes[0]=2;bytes[1]=1;
+            // 300 s synthetic, about 80k rows including 3 classifier observations.
+            for(int i=0;i<6000;i++)
+            {
+                double t=start+.1+i*.05;protocol.Tick(t);
+                if(i==2000)lab.Note("BLE_LINK",t,"LINK_LOST|foot=2");
+                if(i==2200)lab.Note("BLE_RECONNECT",t,"BILATERAL_READY");
+                if(i>=2000&&i<2200)continue;
+                while(lab.Pending>4096&&!lab.Faulted)System.Threading.Thread.Sleep(1);
+                for(byte foot=1;foot<=2;foot++)
+                {
+                    bytes[1]=foot;bytes[2]=(byte)(i&255);bytes[3]=(byte)(i>>8);
+                    lab.Packet("RAW_AXES",t,foot,bytes);
+                    lab.Evaluation("BLE_AXES",t,t,foot,bytes,t,7,"ELIGIBLE");
+                    lab.Evaluation("CORE_AXES",t,t,foot,bytes,t,7,"FEED_OK","profile=Equilibrado|relL=.001,.002,.003");
+                    lab.Evaluation("CORE_SHADOW_AXES",t,t,foot,bytes,t,7,"FEED_OK","profile=Sensible");
+                    lab.Evaluation("CORE_SHADOW_AXES",t,t,foot,bytes,t,7,"FEED_OK","profile=Estable");
+                }
+                if(i%2==0)lab.Note("GAME_STATE",t,"READY","lane=1|speed=0.000|jump=False|slide=False");
+            }
+            protocol.Tick(start+300.1);lab.Finish(start+300.2,"PRACTICE_COMPLETE").GetAwaiter().GetResult();
+            Check(!lab.Recording&&!lab.Saving&&BiofitRunnerLabFile.Verify(lab.SavedPath),"R07 cierre y SHA de captura 300s");
+            var rows=System.IO.File.ReadAllLines(lab.SavedPath);
+            Check(Array.FindAll(rows,x=>x.Contains(";PROMPT_START;")).Length==50&&Array.FindAll(rows,x=>x.Contains(";PROMPT_END;")).Length==50,"R07 instrucciones no dependen del clasificador");
+            Check(Array.Exists(rows,x=>x.Contains("LINK_LOST"))&&Array.Exists(rows,x=>x.Contains("BILATERAL_READY")),"R07 mismo CSV conserva interrupcion y reconexion");
+            Check(Array.FindAll(rows,x=>x.Contains(";CORE_SHADOW_AXES;")).Length==23200&&rows.Length>60000,"R07 captura paralela de larga duracion sin perder filas");
+            Check(Array.Exists(rows,x=>x.Contains("PRACTICE_COMPLETE")),"R07 motivo cierre automatico");
+            var second=new BiofitRunnerLabCapture();Check(second.Start(root,start+400),"R07 nueva sesion independiente");
+            second.Instruction("SALTO",start+401,"first");second.Instruction("SALTO",start+406,"second");
+            Check(second.Label=="SALTO","R07 etiqueta repetida automatica no alterna a sin etiqueta");
+            second.Finish(start+407,"USER_EXIT").GetAwaiter().GetResult();
+            Check(BiofitRunnerLabFile.Verify(second.SavedPath)&&BiofitRunnerLabFile.Verify(lab.SavedPath),"R07 salida anticipada y anterior conservadas");
+        }
+        finally{System.IO.Directory.Delete(root,true);}
+    }
+    private static void R07NativeAndRelay()
+    {
+        var owner=new LoadoutState();var run=new UnityEngine.UI.Button();
+        BiofitRunnerPracticeNative.SetAllowed(false);
+        BiofitRunnerPracticeNative.BindMenu(owner,run,null,null);
+        var practice=(UnityEngine.UI.Button)UnityEngine.Object.LastClone;
+        Check(!practice.interactable&&run.interactable,"R07 practice requiere captura/listo, PLAY no bloqueado");
+        BiofitRunnerPracticeNative.SetAllowed(true);BiofitRunnerPracticeNative.BindMenu(owner,run,null,null);
+        practice.onClick.Invoke();
+        Check(BiofitRunnerPracticeNative.GetPractice()&&BiofitRunnerPracticeNative.GetPlaying(),"R07 practica usa ciclo nativo real (fixture)");
+        var t=owner.Game.trackManager;
+        BiofitRunnerNativeMotion.SetSession(true);int epoch=BiofitRunnerNativeMotion.GetEpoch();
+        Check(!BiofitRunnerNativeMotion.GateTrack(t),"R07 arranca detenido");
+        Check(BiofitRunnerNativeMotion.Submit("LEFT",epoch)&&BiofitRunnerPracticeNative.Snapshot().Contains("lane="),"R07 gestos nativos y snapshot");
+        Check(BiofitRunnerNativeMotion.Submit("ADVANCE_ON",epoch)&&BiofitRunnerNativeMotion.GateTrack(t),"R07 avance corporal durante practica");
+        BiofitRunnerNativeMotion.SetSession(false);
+        Check(!BiofitRunnerNativeMotion.GateTrack(t),"R07 perdida BLE frena mundo");
+        Check(BiofitRunnerPracticeNative.QuitPractice()&&!BiofitRunnerPracticeNative.GetPractice()&&!BiofitRunnerNativeMotion.GetRunExists(),"R07 salida limpia");
+        owner.StartGame();Check(!BiofitRunnerPracticeNative.GetPractice(),"R07 PLAY posterior no hereda practica");owner.Game.QuitToLoadout();
+
+        var relay=new BiofitRunnerMotionRelay();
+        var input=new Biofit.Runner.BiofitRunnerInputBridge();
+        var ty=typeof(BiofitRunnerMotionRelay);
+        ty.GetField("inputBridge",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).SetValue(relay,input);
+        ty.GetMethod("Awake",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).Invoke(relay,null);
+        relay.SetParallel(true);relay.SetValidatedMotionSession(true);
+        int live=0,shadow=0;input.ActionDispatched+=a=>{if(a=="ADVANCE_ON")live++;};
+        relay.Observation+=(kind,t0,receipt,foot,payload,reason,state)=>{if(kind=="SHADOW_COMMAND"&&reason=="AdvanceOn")shadow++;};
+        Action<double> tick=(time)=>{UnityEngine.Time.realtimeSinceStartupAsDouble=time;ty.GetMethod("Update",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).Invoke(relay,null);};
+        for(int i=0;i<33;i++)
+        {
+            double time=i*.05;
+            for(byte foot=1;foot<=2;foot++){byte[] b=new byte[20];b[0]=2;b[1]=foot;relay.EnqueueAxesPacket(b,time);}
+            if(i==8||i==16||i==24){byte[] up=new byte[16];up[0]=2;up[1]=(byte)(i==16?2:1);up[2]=3;up[12]=232;up[13]=3;relay.EnqueueEventPacket(up,time);}
+            tick(time);
+        }
+        Check(live==1&&shadow==2,"R07 3 perfiles procesan mismos datos, solo uno despacha");
+        relay.SetValidatedMotionSession(false);
+        Check(!input.Advancing,"R07 gate invalida avance y estados paralelos");
+    }
+
     public static int Main(string[] args)
     {
         try
@@ -585,6 +701,9 @@ internal static class Replay
             R06LateralRecovery();
             R06LungeWithResidual();
             R06GaitJumpAndStale();
+            R07ProtocolAndReconnect();
+            R07LongCapture();
+            R07NativeAndRelay();
             Console.WriteLine("BIOFIT RUNNER motion replay OK: "+passed+" assertions");
             return 0;
         }

@@ -48,6 +48,15 @@ namespace Biofit.Runner.Motion
         private int nativeEpoch=-1;
         private bool editorAdvance;
         private int actions;
+        private readonly BiofitRunnerReconnectPolicy reconnect=new BiofitRunnerReconnectPolicy();
+        private double blockedSince=double.NaN;
+        private bool wasReady;
+        private BiofitRunnerPracticeProtocol protocol;
+        private BiofitRunnerPracticeUi practiceUi;
+        private double practiceSeen,nextGameSnapshot,nextStorageCheck;
+        private bool observedRun;
+        internal bool AutoReconnectWanted=>reconnect.Wanted;
+        internal bool ExportBusy=>labExport||labRecovery;
         internal readonly BiofitRunnerLabCapture Lab=new BiofitRunnerLabCapture();
         private bool labExport,labRecovery,labReady;
         private double labStartedAt;
@@ -66,7 +75,7 @@ namespace Biofit.Runner.Motion
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
-            var go=new GameObject("BIOFIT RUNNER R0.6");
+            var go=new GameObject("BIOFIT RUNNER R0.7");
             DontDestroyOnLoad(go);
             go.AddComponent<BiofitRunnerInputBridge>();
             go.AddComponent<BiofitRunnerMotionRelay>();
@@ -104,20 +113,28 @@ namespace Biofit.Runner.Motion
         {
             lastAction=action;actions++;
             bool delivered=false;
-            if(!Lab.Recording&&native!=null&&native.Available)
+            string before=Lab.Recording&&native!=null?native.Snapshot():"";
+            if(native!=null&&native.Available&&native.RunExists&&!paused)
             {
                 // Reject a command emitted before a new round/pause boundary.
                 if(nativeEpoch==native.Epoch && (Ready||Application.isEditor||action=="ADVANCE_OFF"))
                     delivered=native.Dispatch(action,nativeEpoch);
             }
-            if(Lab.Recording)Lab.Note("COMMAND",BiofitRunnerLabCapture.Now,action+(delivered?" GAME_ACCEPTED":" NOT_DISPATCHED"),relay.ClassifierState);
-            if(!Lab.Recording&&native!=null&&native.Active&&native.Body)
+            if(Lab.Recording)
+            {
+                double at=BiofitRunnerLabCapture.Now,receipt=relay.CommandReceipt;
+                if(double.IsNaN(receipt))receipt=at;
+                string outcome=delivered?"GAME_ACCEPTED":native==null||!native.RunExists?"NOT_DISPATCHED":!Ready?"BLE_GATE_REJECTED":!native.Active?"RUN_NOT_ACTIVE":!native.Body?"CLASSIC_MODE":nativeEpoch!=native.Epoch?"EPOCH_REJECTED":"GAME_REJECTED";
+                Lab.Evaluation("COMMAND",at,receipt,0,null,relay.CommandAligned-timeBase,-1,action+" "+outcome,
+                    relay.DetailedState+"|before="+before+"|after="+(native==null?"NO_NATIVE":native.Snapshot()));
+            }
+            if(native!=null&&native.Active&&native.Body)
             {
                 if(delivered)gameAccepted++;else gameRejected++;
                 lastGameCommand=action+(delivered?" [JUEGO]":" [RECHAZADO]");
             }
             lastAction=action+(delivered?" [JUEGO]":" [DETECTADO]");
-            Debug.Log("[BIOFIT RUNNER R0.6] "+lastAction);
+            Debug.Log("[BIOFIT RUNNER R0.7] "+lastAction);
         }
         private void SyncGameplayBoundary()
         {
@@ -130,7 +147,8 @@ namespace Biofit.Runner.Motion
                 relay.SetValidatedMotionSession(false);
             }
             // Relay's validation remains independent for diagnostics outside gameplay.
-            native.SetSession(!Lab.Recording&&!paused&&native.Active&&(Application.isEditor||Ready));
+            native.SetSession(!paused&&native.Active&&(Application.isEditor||Ready));
+            native.AllowPractice(!paused&&!native.RunExists&&!Lab.Saving&&!ExportBusy&&!Lab.Faulted&&(Application.isEditor||(Lab.Recording&&Ready)));
         }
         private void EditorControls()
         {
@@ -158,6 +176,8 @@ namespace Biofit.Runner.Motion
         internal void StartLab()
         {
             if(!LabCanStart)return;
+            long free=FreeBytes();
+            if(free>=0&&free<128L*1024*1024){labMessage="Espacio insuficiente: libera al menos 128 MB";return;}
             // Reset once per entire session, NEVER on label change; capture recurring latch failures.
             relay.SetValidatedMotionSession(false);
             relay.SetValidatedMotionSession(ReadyAfterReset());
@@ -165,14 +185,15 @@ namespace Biofit.Runner.Motion
             labStartedAt=BiofitRunnerLabCapture.Now;
             if(Lab.Start(LabDirectory,labStartedAt))
             {
+                relay.SetParallel(true);
                 relay.Observation+=OnLabObservation;
                 Lab.Note("SESSION",BiofitRunnerLabCapture.Now,"START_READY="+Ready,relay.ClassifierState);
-                Lab.Note("CONFIG_SNAPSHOT",BiofitRunnerLabCapture.Now,"R0.6 FILTER="+FilterName+" | "+FootSummary(1,true)+" | "+FootSummary(2,true),relay.ClassifierState);
+                Lab.Note("CONFIG_SNAPSHOT",BiofitRunnerLabCapture.Now,"R0.7 FILTER="+FilterName+" | "+FootSummary(1,true)+" | "+FootSummary(2,true),relay.ClassifierState);
                 labReady=Ready;
             }
         }
-        private bool ReadyAfterReset()=>connected&&!busy&&profilesConfirmed&&session.Ready(Time.realtimeSinceStartupAsDouble);
-        internal void LabelLab(string label)=>Lab.Select(label,BiofitRunnerLabCapture.Now);
+        private bool ReadyAfterReset()=>connected&&!busy&&!paused&&profilesConfirmed&&session.Ready(Time.realtimeSinceStartupAsDouble);
+        internal void LabelLab(string label){if(protocol==null)Lab.Select(label,BiofitRunnerLabCapture.Now);}
         internal async void FinishLab()
         {
             if(!Lab.Recording)return;
@@ -182,6 +203,7 @@ namespace Biofit.Runner.Motion
         {
             if(!Lab.Recording)return;
             relay.Observation-=OnLabObservation;
+            relay.SetParallel(false);
             await Lab.Finish(BiofitRunnerLabCapture.Now,reason);
             selectedArchive=string.IsNullOrEmpty(Lab.SavedPath)?Lab.PartialPath:Lab.SavedPath;
             labMessage=reason=="USER_STOP"?"":Lab.Message+" | "+reason;
@@ -309,14 +331,21 @@ namespace Biofit.Runner.Motion
                 ct.ThrowIfCancellationRequested();
             }
         }
-        internal async void Connect()
+        internal void Connect()
+        {
+            if(busy||destroying||paused||Lab.Saving||ExportBusy)return;
+            reconnect.Request();
+            ConnectAttempt(false);
+        }
+        private async void ConnectAttempt(bool automatic)
         {
             if(Application.isEditor) { status="Vista previa Unity: BLE real en Android"; return; }
-            if (busy || destroying || paused || LabBusy) return;
+            if (busy || destroying || paused || !reconnect.Wanted) return;
             if (string.IsNullOrWhiteSpace(left) || string.IsNullOrWhiteSpace(right) ||
                 string.Equals(left.Trim(),right.Trim(),StringComparison.OrdinalIgnoreCase))
             { status="Direcciones de ambos tobillos deben ser distintas"; return; }
-            busy=true; status="Permisos Bluetooth"; lastAction="—"; actions=0;
+            busy=true; status=automatic?"Reconectando: pies quietos":"Permisos Bluetooth";
+            Lab.Note("BLE_RECONNECT",BiofitRunnerLabCapture.Now,(automatic?"RETRY":"CONNECT")+"|attempt="+reconnect.Attempts);
             connectCancel=new CancellationTokenSource();
             var token=connectCancel.Token;
             try
@@ -339,6 +368,7 @@ namespace Biofit.Runner.Motion
                 connected=true; status="Enlaces abiertos; verificando sesion";
                 await ConfigureProfiles(token);
                 token.ThrowIfCancellationRequested();
+                if(!profilesConfirmed)throw new InvalidOperationException(status);
             }
             catch(Exception e)
             {
@@ -348,6 +378,7 @@ namespace Biofit.Runner.Motion
             finally
             {
                 connectCancel.Dispose(); connectCancel=null; busy=false;
+                if(!connected&&!destroying){reconnect.Lost(Time.realtimeSinceStartupAsDouble);Lab.Note("BLE_RECONNECT",BiofitRunnerLabCapture.Now,"RETRY_SCHEDULED|"+status);}
             }
         }
         private async Task ConfigureProfiles(CancellationToken token)
@@ -425,15 +456,15 @@ namespace Biofit.Runner.Motion
         internal string GameplayStatus=>native==null||!native.Available?"HOOK NO DISPONIBLE":(native.Body?(native.Advancing?"AVANZANDO":"DETENIDO"):"CLASICO");
         internal void ToggleControlMode()
         {
-            if(native!=null&&native.SetBody(!native.Body))SyncGameplayBoundary();
+            if(!LabBusy&&native!=null&&native.SetBody(!native.Body))SyncGameplayBoundary();
         }
-        internal string Status=>Ready?"2/2 TRACKERS LISTOS":status;
+        internal string Status=>Ready?"2/2 TRACKERS LISTOS":status+(reconnect.Wanted&&reconnect.EverReady?" | AUTO":"");
         internal string LastCommand=>lastAction+" | total "+actions;
         internal string LeftMac=>left;
         internal string RightMac=>right;
         internal void SetAddresses(string l,string r)
         {
-            if(busy||connected)return;
+            if(busy||connected||Lab.Recording)return;
             string a=(l??"").Trim(),b=(r??"").Trim();
             if(!ValidMac(a)||!ValidMac(b)||string.Equals(a,b,StringComparison.OrdinalIgnoreCase))
             { status="MAC invalidas o repetidas; no se guardaron";return; }
@@ -462,7 +493,7 @@ namespace Biofit.Runner.Motion
         private void Invalidate()
         {
             if(Lab.Recording)Lab.Note("BLE_LINK",BiofitRunnerLabCapture.Now,"INVALIDATE",relay.ClassifierState);
-            connected=false; profilesConfirmed=false; Interlocked.Increment(ref generation);
+            connected=false; profilesConfirmed=false;wasReady=false;blockedSince=double.NaN; Interlocked.Increment(ref generation);
             native?.SetSession(false);
             if(relay!=null) relay.SetValidatedMotionSession(false);
             session.Reset(1); session.Reset(2);
@@ -496,7 +527,7 @@ namespace Biofit.Runner.Motion
                 link.Config=null; link.Device=null; link.AxesRequested=false;
             }
         }
-        internal void Disconnect(){Stop("Desconectado");}
+        internal void Disconnect(){reconnect.Cancel();Stop("Desconectado manualmente");}
         private async void Stop(string reason)
         {
             if(busy)
@@ -505,23 +536,24 @@ namespace Biofit.Runner.Motion
             }
             busy=true;
             try { await Cleanup(); status=reason; }
-            finally { busy=false; }
+            finally { busy=false; if(!destroying)reconnect.Lost(Time.realtimeSinceStartupAsDouble); }
         }
         private void Update()
         {
             SyncGameplayBoundary();
-            if(Lab.Faulted)_=FinishLabTask("WRITER_ERROR");
-            if(Lab.Recording&&native!=null&&native.RunExists)_=FinishLabTask("GAME_STARTED");
+            if(Lab.Faulted){if(native!=null&&native.Practice)EndPractice("WRITER_ERROR");else _=FinishLabTask("WRITER_ERROR");}
+            TickPractice();
             settingsUi?.Tick();
+            double now=Time.realtimeSinceStartupAsDouble;
+            if(!Application.isEditor&&!busy&&!connected&&!paused&&!destroying&&reconnect.Take(now))ConnectAttempt(true);
             if(Interlocked.Exchange(ref overflow,0)!=0)
-            { Lab.Note("OVERFLOW",BiofitRunnerLabCapture.Now,"BLE_QUEUE_OVERFLOW"); _=FinishLabTask("BLE_QUEUE_OVERFLOW"); Stop("Cola saturada; desconectar y reconectar"); return; }
+            { Lab.Note("OVERFLOW",BiofitRunnerLabCapture.Now,"BLE_QUEUE_OVERFLOW"); Stop("Cola saturada; reconectando"); return; }
             if(connected)
             {
                 foreach(var l in links)
                     if(l.Device==null || l.Device.ConnectionState!=BleConnectionState.Connected)
-                    { Lab.Note("BLE_LINK",BiofitRunnerLabCapture.Now,"LINK_LOST"); _=FinishLabTask("LINK_LOST"); Stop("Enlace perdido; buscar y conectar"); return; }
+                    { Lab.Note("BLE_LINK",BiofitRunnerLabCapture.Now,"LINK_LOST|foot="+l.Id); Stop("Enlace perdido; reconectando, pies quietos"); return; }
             }
-            double now=Time.realtimeSinceStartupAsDouble;
             for(int n=0;n<128 && queue.TryDequeue(out Packet p);n++)
             {
                 Interlocked.Decrement(ref queued);
@@ -538,32 +570,139 @@ namespace Biofit.Runner.Motion
                     case 3: eligible=session.ObserveUp(p.Id,p.Bytes,cb,now,out aligned); break;
                     case 4: eligible=session.ObserveAxes(p.Id,p.Bytes,cb,now,out aligned); break;
                 }
-                bool ready=connected && !busy && session.Ready(now) && profilesConfirmed;
+                bool ready=connected && !busy && !paused && session.Ready(now) && profilesConfirmed;
                 if(ready!=relay.ValidatedSession) relay.SetValidatedMotionSession(ready);
                 if(Lab.Recording)Lab.Evaluation("BLE_"+PacketKind(p.Kind),BiofitRunnerLabCapture.Now,TicksToSeconds(p.Ticks),p.Id,p.Bytes,eligible&&p.Kind>=3?aligned-timeBase:double.NaN,session.Get(p.Id).Profile,(eligible?"ELIGIBLE":"REJECTED_OR_NON_UP")+(ready?"|READY":"|GATE_BLOCKED"),relay.ClassifierState);
                 if(eligible && ready && p.Kind>=3 && (!Lab.Recording || TicksToSeconds(p.Ticks)>=labStartedAt))
                 {
                     bool accepted=p.Kind==4 ? relay.EnqueueAxesPacket(p.Bytes,aligned,TicksToSeconds(p.Ticks)) : relay.EnqueueEventPacket(p.Bytes,aligned,TicksToSeconds(p.Ticks));
-                    if(!accepted) { Lab.Note("OVERFLOW",BiofitRunnerLabCapture.Now,"RELAY_QUEUE_OVERFLOW"); _=FinishLabTask("RELAY_QUEUE_OVERFLOW"); Stop("Cola del clasificador saturada; reconectar"); return; }
+                    if(!accepted) { Lab.Note("OVERFLOW",BiofitRunnerLabCapture.Now,"RELAY_QUEUE_OVERFLOW"); Stop("Cola del clasificador saturada; reconectando"); return; }
                 }
             }
-            bool current=connected && !busy && session.Ready(now) && profilesConfirmed;
+            bool current=connected && !busy && !paused && session.Ready(now) && profilesConfirmed;
             if(current!=relay.ValidatedSession) relay.SetValidatedMotionSession(current);
             if(Lab.Recording&&current!=labReady){labReady=current;Lab.Note("SESSION",BiofitRunnerLabCapture.Now,current?"READY":"BLOCKED",relay.ClassifierState);}
+            if(current)
+            {
+                reconnect.Confirm();blockedSince=double.NaN;
+                if(!wasReady)Lab.Note("BLE_RECONNECT",BiofitRunnerLabCapture.Now,"BILATERAL_READY|FW231|BMD7|CAL_AXES|CLOCK");
+            }
+            else if(connected&&!busy&&!paused)
+            {
+                if(double.IsNaN(blockedSince))blockedSince=now;
+                else if(now-blockedSince>3.5){Lab.Note("BLE_RECONNECT",BiofitRunnerLabCapture.Now,"WATCHDOG_GATE_STALE");Stop("Senales o calibracion no vigentes; reconectando");blockedSince=double.NaN;}
+            }
+            else blockedSince=double.NaN;
+            wasReady=current;
             SyncGameplayBoundary();
             EditorControls();
+        }
+        private long FreeBytes()
+        {
+#if !UNITY_EDITOR
+            try{using(var fs=new AndroidJavaObject("android.os.StatFs",Application.persistentDataPath))return fs.Call<long>("getAvailableBytes");}
+            catch(Exception){}
+#endif
+            return BiofitRunnerLabCapture.AvailableBytes(Application.persistentDataPath);
+        }
+        private void TickPractice()
+        {
+            if(native==null||!native.PracticeAvailable)return;
+            double at=BiofitRunnerLabCapture.Now;
+            if(native.RunExists&&!observedRun){observedRun=true;Lab.Note("GAME_START",at,native.Practice?"PRACTICE":"PLAY",native.Snapshot());}
+            else if(!native.RunExists&&observedRun)
+            {
+                observedRun=false;Lab.Note("GAME_END",at,"RETURN_MENU",native.Snapshot());
+                if(Lab.Recording&&protocol==null)_=FinishLabTask("PLAY_END");
+            }
+            if(Lab.Recording&&native.RunExists&&at>=nextGameSnapshot)
+            {
+                nextGameSnapshot=at+.10;Lab.Note("GAME_STATE",at,Ready?"READY":"BLE_BLOCKED",native.Snapshot());
+            }
+            if(Lab.Recording&&at>=nextStorageCheck)
+            {
+                nextStorageCheck=at+10;long free=FreeBytes();
+                Lab.Note("STORAGE",at,"free="+free+"|pending="+Lab.Pending+"|rows="+Lab.Rows);
+                if(free>=0&&free<16L*1024*1024)
+                {if(native.Practice)EndPractice("LOW_STORAGE");else _=FinishLabTask("LOW_STORAGE");return;}
+            }
+            if(!native.Practice)
+            {
+                if(protocol!=null)EndPractice("PRACTICE_EXIT",false);
+                practiceUi?.Dispose();practiceUi=null;return;
+            }
+            if(!Lab.Recording&&!Application.isEditor)
+            {
+                // Capture stopped or interrupted: no silent continuation without evidence.
+                if(!Lab.Saving)native.QuitPractice();
+                return;
+            }
+            if(practiceUi==null)
+            {
+                practiceUi=new BiofitRunnerPracticeUi(()=>EndPractice("USER_EXIT"));
+                practiceSeen=at;
+                Lab.Note("PRACTICE_ENTER",at,"WAITING_NATIVE",native.Snapshot());
+            }
+            if(protocol==null)
+            {
+                if(native.PracticePlaying&&(Ready||Application.isEditor))
+                {
+                    protocol=new BiofitRunnerPracticeProtocol();
+                    protocol.Changed+=OnPrompt;
+                    Lab.Note("PRACTICE_START",at,"50 PROMPTS|300s|active="+FilterName,native.Snapshot());
+                    protocol.Begin(at);
+                }
+                else
+                {
+                    practiceUi.Show("PREPARANDO PRACTICE","Pies quietos; esperando partida y BLE",0,0,0,Status,Lab.Recording);
+                    if(at-practiceSeen>120)EndPractice("START_TIMEOUT");
+                    return;
+                }
+            }
+            protocol.Tick(at);
+            if(protocol.Finished){EndPractice("PRACTICE_COMPLETE");return;}
+            var p=protocol.Current;
+            string warning=!native.PracticePlaying?"PARTIDA EN PAUSA":!Ready&&!Application.isEditor?"RECONEXION: PIES QUIETOS":"";
+            practiceUi.Show(p.Title,warning.Length!=0?warning:p.Detail,Math.Max(0,protocol.Boundary-at),at-protocol.Start,protocol.Index+1,
+                warning.Length!=0?warning+" | "+Status:LastCommand,Lab.Recording);
+        }
+        private void OnPrompt(int index,BiofitRunnerPracticeProtocol.Prompt p,double scheduled,bool startPrompt)
+        {
+            double at=BiofitRunnerLabCapture.Now;
+            string detail="index="+(index+1)+"|label="+p.Label+"|expected="+p.Expected+"|seconds="+p.Seconds+
+                "|scheduled_offset="+(scheduled-protocol.Start).ToString("F3",System.Globalization.CultureInfo.InvariantCulture)+
+                "|late_ms="+((at-scheduled)*1000).ToString("F1",System.Globalization.CultureInfo.InvariantCulture)+
+                "|ready="+Ready+"|nativePlaying="+native.PracticePlaying;
+            if(startPrompt)Lab.Instruction(p.Label,at,detail);
+            else Lab.Note("PROMPT_END",at,detail,native.Snapshot());
+        }
+        private void EndPractice(string reason,bool quit=true)
+        {
+            if(protocol!=null)
+            {
+                if(!protocol.Finished)Lab.Note("PROMPT_ABORT",BiofitRunnerLabCapture.Now,"index="+(protocol.Index+1)+"|"+reason,native.Snapshot());
+                protocol.Changed-=OnPrompt;protocol=null;
+            }
+            Lab.Note("PRACTICE_END",BiofitRunnerLabCapture.Now,reason,native==null?"":native.Snapshot());
+            native?.SetSession(false);
+            if(Lab.Recording)_=FinishLabTask(reason);
+            practiceUi?.Dispose();practiceUi=null;
+            if(quit)native?.QuitPractice();
         }
         private void OnApplicationPause(bool value)
         {
             paused=value;
-            if(value&&Lab.Recording)_=FinishLabTask("APP_PAUSE");
+            if(value&&Lab.Recording){if(native!=null&&native.Practice)EndPractice("APP_PAUSE",false);else _=FinishLabTask("APP_PAUSE");}
             if(value){native?.SetSession(false);relay.SetValidatedMotionSession(false);editorAdvance=false;}
             // Do not cancel the permission dialog itself; no GATT is open then.
-            if(value && (connected||links[0].Device!=null||links[1].Device!=null)) Disconnect();
+            if(value && (connected||links[0].Device!=null||links[1].Device!=null)) Stop("Aplicacion en pausa");
+            if(!value&&!connected&&!busy)reconnect.Lost(Time.realtimeSinceStartupAsDouble);
         }
         private void OnDestroy()
         {
             destroying=true;
+            reconnect.Cancel();
+            practiceUi?.Dispose();
             if(Lab.Recording)_=FinishLabTask("DESTROY");
             if(relay!=null)relay.Observation-=OnLabObservation;
             native?.SetSession(false);

@@ -27,7 +27,7 @@ class R03Contracts(unittest.TestCase):
         self.assertIn('D,P,7,',BMD)
         self.assertIn('p.Token==id',BMD)
         self.assertIn('p.Applied(Mask)',BMD)
-        self.assertIn('connected && !busy && session.Ready(now) && profilesConfirmed',BLE)
+        self.assertIn('connected && !busy && !paused && session.Ready(now) && profilesConfirmed',BLE)
         self.assertNotIn('"SAVE"',BLE+BMD)
     def test_original_ui_restored(self):
         self.assertIn('hidden[i].SetActive(previous[i])',UI)

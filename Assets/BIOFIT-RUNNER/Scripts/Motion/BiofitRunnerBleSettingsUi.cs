@@ -298,8 +298,8 @@ namespace Biofit.Runner.Motion
             Place((RectTransform)page.transform,0,-.30f,1,1.30f);
             labClose=NativeButton("X",.035f,.91f,.16f,.98f,Close);
             Label("PRUEBAS",.19f,.91f,.94f,.98f,42,true);
-            labInfo=Label("",.06f,.85f,.94f,.91f,25);
-            labStart=NativeButton("INICIAR GRABACION",.06f,.77f,.94f,.84f,owner.StartLab);
+            labInfo=Label("",.06f,.84f,.94f,.91f,25);
+            labStart=NativeButton("INICIAR GRABACION",.06f,.77f,.94f,.835f,owner.StartLab);
             labStop=NativeButton("FINALIZAR",.06f,.69f,.49f,.76f,owner.FinishLab);
             labExport=NativeButton("EXPORTAR CSV",.51f,.69f,.94f,.76f,()=>owner.ExportLab(false));
             var bg=new GameObject("Estado de grabacion",typeof(RectTransform),typeof(Image));
@@ -322,7 +322,7 @@ namespace Biofit.Runner.Motion
         private void RefreshLab()
         {
             bool rec=owner.Lab.Recording;
-            labInfo.text=(owner.Ready?"2/2 TRACKERS LISTOS":"SESION NO LISTA")+" | "+owner.FilterName+" | filas "+owner.Lab.Rows;
+            labInfo.text=(owner.Ready?"2/2 TRACKERS LISTOS":"SESION NO LISTA")+" | "+owner.FilterName+" | filas "+owner.Lab.Rows+(rec?"\nX: salir sin detener. PRACTICE en inicio.":"");
             labState.text=(rec?"GRABANDO":owner.Lab.Saving?"GUARDANDO":owner.LabMessage)+
                 "\nMOVIMIENTO: "+(rec?owner.Lab.Label:"—")+
                 "\nTIEMPO: "+TimeSpan.FromSeconds(owner.Lab.SegmentTime).ToString(@"mm\:ss\.ff")+" | TOTAL "+TimeSpan.FromSeconds(owner.Lab.Total).ToString(@"mm\:ss");
@@ -331,7 +331,7 @@ namespace Biofit.Runner.Motion
             labExport.interactable=owner.CanArchive&&owner.HasArchive&&!owner.ArchivePartial;
             labSaf.interactable=labExport.interactable;
             labArchive.interactable=owner.CanArchive;labRecover.interactable=owner.CanArchive&&owner.ArchivePartial;
-            labClose.interactable=!owner.LabBusy;
+            labClose.interactable=!owner.Lab.Saving&&!owner.ExportBusy;
             for(int i=0;i<labMoves.Count;i++)
             {
                 var b=labMoves[i];b.interactable=rec;
@@ -348,19 +348,18 @@ namespace Biofit.Runner.Motion
             if(filterPage){RefreshFilters();return;}
             if(status==null) return;
             status.text=owner.Status+" | "+owner.GameplayStatus;
-            if(mode!=null){mode.interactable=owner.CanChangeMode;var mt=mode.GetComponentInChildren<Text>(true);if(mt!=null)mt.text=owner.BodyMode?"CONTROL: BIOFIT":"CONTROL: CLASICO";}
+            if(mode!=null){mode.interactable=owner.CanChangeMode&&!owner.LabBusy;var mt=mode.GetComponentInChildren<Text>(true);if(mt!=null)mt.text=owner.BodyMode?"CONTROL: BIOFIT":"CONTROL: CLASICO";}
             status.color=owner.Ready?new Color32(25,100,45,255):new Color32(48,48,48,255);
             footL.text=owner.FootSummary(1,advanced);footR.text=owner.FootSummary(2,advanced);
             if(connect!=null) connect.interactable=!owner.Busy;
             if(apply!=null) apply.interactable=!owner.Busy && owner.Connected;
-            if(disconnect!=null) disconnect.interactable=owner.Busy||owner.Connected;
+            if(disconnect!=null) disconnect.interactable=owner.Busy||owner.Connected||owner.AutoReconnectWanted;
             if(command!=null) command.text="COMANDO: "+owner.LastCommand+"\nJUEGO: "+owner.GameCommandSummary;
             if(macL!=null) macL.interactable=!owner.Busy&&!owner.Connected;
             if(macR!=null) macR.interactable=!owner.Busy&&!owner.Connected;
         }
         private void Close()
         {
-            if(labPage&&owner.Lab.Recording)owner.FinishLab();
             SaveMacs();
             if(page!=null) {page.SetActive(false);UnityEngine.Object.Destroy(page);page=null;}
             for(int i=0;i<hidden.Count;i++) if(hidden[i]!=null) hidden[i].SetActive(previous[i]);

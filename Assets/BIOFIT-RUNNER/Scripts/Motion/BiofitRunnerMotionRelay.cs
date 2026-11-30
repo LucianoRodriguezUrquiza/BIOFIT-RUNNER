@@ -19,6 +19,25 @@ namespace Biofit.Runner.Motion
         private readonly Queue<Packet> packets = new Queue<Packet>();
         private readonly BiofitRunnerMovementCoreR06 classifier = new BiofitRunnerMovementCoreR06();
         private bool validatedSession;
+        private bool parallel;
+        private readonly BiofitRunnerMovementCoreR06[] shadows={new BiofitRunnerMovementCoreR06(),new BiofitRunnerMovementCoreR06(),new BiofitRunnerMovementCoreR06()};
+        private Packet currentPacket;
+        private bool processingPacket;
+        private double tickTime;
+        public void SetParallel(bool enabled)
+        {
+            parallel=false;
+            for(int i=0;i<shadows.Length;i++)shadows[i].SetProfile((BiofitRunnerMovementCoreR06.FilterProfile)i);
+            parallel=enabled;
+        }
+        private void ShadowNote(int i,string kind,string decision)
+        {
+            if(!parallel||i==(int)classifier.Profile)return;
+            var c=shadows[i];
+            double t=processingPacket?currentPacket.AlignedSeconds:Time.realtimeSinceStartupAsDouble;
+            double receipt=processingPacket?currentPacket.ReceiptSeconds:double.NaN;
+            Observation?.Invoke("SHADOW_"+kind,t,receipt,0,null,decision,c.DetailSnapshot);
+        }
 
         private struct Packet
         {
@@ -29,6 +48,9 @@ namespace Biofit.Runner.Motion
 
         public event Action<string,double,double,byte,byte[],string,string> Observation;
         public string ClassifierState=>classifier.StateSnapshot;
+        public string DetailedState=>classifier.DetailSnapshot;
+        public double CommandAligned=>processingPacket?currentPacket.AlignedSeconds:Time.realtimeSinceStartupAsDouble;
+        public double CommandReceipt=>processingPacket?currentPacket.ReceiptSeconds:double.NaN;
         public BiofitRunnerMovementCoreR06.FilterProfile Filter=>classifier.Profile;
         public void SelectFilter(BiofitRunnerMovementCoreR06.FilterProfile profile)
         {
@@ -43,6 +65,13 @@ namespace Biofit.Runner.Motion
                 inputBridge = GetComponent<BiofitRunnerInputBridge>();
             classifier.ActionEmitted += OnAction;
             classifier.Diagnostic += OnDiagnostic;
+            for(int i=0;i<shadows.Length;i++)
+            {
+                int index=i;
+                shadows[i].SetProfile((BiofitRunnerMovementCoreR06.FilterProfile)i);
+                shadows[i].ActionEmitted+=a=>ShadowNote(index,"COMMAND",a.ToString());
+                shadows[i].Diagnostic+=s=>ShadowNote(index,"DIAGNOSTIC",s);
+            }
         }
 
         // Llamar exclusivamente desde el hilo principal cuando el receptor
@@ -56,6 +85,7 @@ namespace Biofit.Runner.Motion
             {
                 lock (gate) packets.Clear();
                 classifier.Reset();
+                if(parallel)foreach(var c in shadows)c.Reset();
                 if (inputBridge != null) inputBridge.SetAdvancing(false);
             }
         }
@@ -99,6 +129,7 @@ namespace Biofit.Runner.Motion
                     if (packets.Count == 0) break;
                     packet = packets.Dequeue();
                 }
+                currentPacket=packet;processingPacket=true;
                 if (packet.Axes)
                 {
                     AnkleAxes sample;
@@ -108,7 +139,12 @@ namespace Biofit.Runner.Motion
                         packet.AlignedSeconds, out sample, out sequence, out sensorMs))
                     {
                         bool ok=classifier.FeedAxes(sample);
-                        Observation?.Invoke("AXES",packet.AlignedSeconds,packet.ReceiptSeconds,sample.Foot,packet.Data,ok?"FEED_OK":"FEED_REJECTED",classifier.StateSnapshot);
+                        Observation?.Invoke("AXES",packet.AlignedSeconds,packet.ReceiptSeconds,sample.Foot,packet.Data,(ok?"FEED_OK|":"FEED_REJECTED|")+classifier.LastAxesReason,classifier.DetailSnapshot);
+                        if(parallel)for(int i=0;i<shadows.Length;i++)if(i!=(int)classifier.Profile)
+                        {
+                            var c=shadows[i];bool accepted=c.FeedAxes(sample);
+                            Observation?.Invoke("SHADOW_AXES",packet.AlignedSeconds,packet.ReceiptSeconds,sample.Foot,packet.Data,(accepted?"FEED_OK|":"FEED_REJECTED|")+c.LastAxesReason,c.DetailSnapshot);
+                        }
                     }
                 }
                 else
@@ -118,11 +154,19 @@ namespace Biofit.Runner.Motion
                         out foot, out sensorMs, out sequence, out upG))
                     {
                         bool ok=classifier.FeedUp(foot, packet.AlignedSeconds, upG);
-                        Observation?.Invoke("EVENT",packet.AlignedSeconds,packet.ReceiptSeconds,foot,packet.Data,ok?"PAIR_ACCEPTED":classifier.LastUpReason,classifier.StateSnapshot);
+                        Observation?.Invoke("EVENT",packet.AlignedSeconds,packet.ReceiptSeconds,foot,packet.Data,ok?"PAIR_ACCEPTED":classifier.LastUpReason,classifier.DetailSnapshot);
+                        if(parallel)for(int i=0;i<shadows.Length;i++)if(i!=(int)classifier.Profile)
+                        {
+                            var c=shadows[i];bool accepted=c.FeedUp(foot,packet.AlignedSeconds,upG);
+                            Observation?.Invoke("SHADOW_EVENT",packet.AlignedSeconds,packet.ReceiptSeconds,foot,packet.Data,accepted?"PAIR_ACCEPTED":c.LastUpReason,c.DetailSnapshot);
+                        }
                     }
                 }
+                processingPacket=false;
             }
-            classifier.Tick(Time.realtimeSinceStartupAsDouble);
+            tickTime=Time.realtimeSinceStartupAsDouble;
+            classifier.Tick(tickTime);
+            if(parallel)for(int i=0;i<shadows.Length;i++)if(i!=(int)classifier.Profile)shadows[i].Tick(tickTime);
         }
 
         private void OnAction(MotionAction a)
@@ -140,7 +184,7 @@ namespace Biofit.Runner.Motion
         }
         private void OnDiagnostic(string s)
         {
-            Observation?.Invoke("DIAGNOSTIC",Time.realtimeSinceStartupAsDouble,double.NaN,0,null,s,classifier.StateSnapshot);
+            Observation?.Invoke("DIAGNOSTIC",processingPacket?currentPacket.AlignedSeconds:Time.realtimeSinceStartupAsDouble,processingPacket?currentPacket.ReceiptSeconds:double.NaN,0,null,s,classifier.DetailSnapshot);
             if (verboseDiagnostic) Debug.Log("[BIOFIT RUNNER MOTION] "+s,this);
         }
         private void OnDisable()

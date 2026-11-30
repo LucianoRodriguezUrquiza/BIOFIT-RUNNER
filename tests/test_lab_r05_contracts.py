@@ -25,12 +25,12 @@ class LabR05Contracts(unittest.TestCase):
         self.assertLess(BLE.index('Lab.Packet("RAW_"+PacketKind(kind)'),BLE.index('Interlocked.Increment(ref queued)>512'))
         self.assertIn('BLE_QUEUE_OVERFLOW',BLE)
         self.assertIn('RELAY_QUEUE_OVERFLOW',BLE)
-    def test_no_gameplay_during_lab(self):
-        self.assertIn('if(!Lab.Recording&&native!=null&&native.Available)',BLE)
+    def test_no_gameplay_outside_native_run_and_capture_continues(self):
+        self.assertIn('if(native!=null&&native.Available&&native.RunExists&&!paused)',BLE)
         self.assertIn('LabCanStart=>!LabBusy&&!busy&&Ready&&CanChangeMode',BLE)
-        self.assertIn('GAME_STARTED',BLE)
+        self.assertNotIn('_=FinishLabTask("GAME_STARTED")',BLE)
     def test_no_label_reset(self):
-        self.assertIn('internal void LabelLab(string label)=>Lab.Select',BLE)
+        self.assertIn('internal void LabelLab(string label){if(protocol==null)Lab.Select',BLE)
         self.assertIn('UP_BLOCKED_BY_GESTURE',CORE)
         self.assertIn('StateSnapshot',CORE)
     def test_private_archive_and_android_verification(self):

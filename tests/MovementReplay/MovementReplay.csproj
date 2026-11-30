@@ -17,6 +17,9 @@
     <Compile Include="NativeMotionMocks.cs" />
     <Compile Include="../../Assets/BIOFIT-RUNNER/Scripts/Motion/BiofitRunnerLabCapture.cs" Link="BiofitRunnerLabCapture.cs" />
     <Compile Include="../../Assets/BIOFIT-RUNNER/Scripts/Motion/BiofitRunnerMovementCoreR06.cs" Link="BiofitRunnerMovementCoreR06.cs" />
+    <Compile Include="../../Assets/BIOFIT-RUNNER/Scripts/Motion/BiofitRunnerPracticeProtocol.cs" Link="BiofitRunnerPracticeProtocol.cs" />
+    <Compile Include="../../Assets/BIOFIT-RUNNER/Scripts/Motion/BiofitRunnerMotionRelay.cs" Link="BiofitRunnerMotionRelay.cs" />
+    <Compile Include="../../tools/native/BiofitRunnerPracticeNative.cs.txt" Link="BiofitRunnerPracticeNative.cs" />
     <Compile Include="Program.cs" />
   </ItemGroup>
 </Project>
