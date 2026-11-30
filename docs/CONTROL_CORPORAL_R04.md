@@ -35,3 +35,6 @@ Pruebas host de C# con dobles de TrackManager/CharacterInputController y protoco
 
 
 **Resultado CI:** CI del código `322c0eab61cf6e6302ce7757d1bdcc2ac36fcf89`: [run 46308383951](https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER/actions/runs/46308383951) aprobada (2/2 jobs): 63 pruebas Python, 72 aserciones C# .NET 8 y migración PowerShell Windows con fixtures sintéticos (instalación, idempotencia, rechazo de incompatibilidad y de edición posterior); control RCA aprobado. Logs jobs 141488894761 y 141488894949. No compila el proyecto real Unity ni valida APK, animaciones, colisiones o BLE físico.
+
+
+**Primera sesión física habilitada, 30/11/2026:** dos capturas Android muestran CONTROL BIOFIT y 2/2 TRACKERS LISTOS | DETENIDO, GATT OK/FW231/BMD7/CAL/EJES/AXES OK en ambos, cero descartes registrados y cero comandos en reposo. Resuelto bloqueo BMD0 observado en R0.2. No se distingue ruta automática/manual de aplicación, ni se valida movimiento efectivo, velocidad, parada durante partida, latencia o pérdida BLE. Usuario aún no ensayó gestos; siguiente paso prueba de partida con la APK instalada.
