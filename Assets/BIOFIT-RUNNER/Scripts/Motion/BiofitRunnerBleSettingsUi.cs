@@ -353,7 +353,7 @@ namespace Biofit.Runner.Motion
             footL.text=owner.FootSummary(1,advanced);footR.text=owner.FootSummary(2,advanced);
             if(connect!=null) connect.interactable=!owner.Busy;
             if(apply!=null) apply.interactable=!owner.Busy && owner.Connected;
-            if(disconnect!=null) disconnect.interactable=owner.Busy||owner.Connected||owner.AutoReconnectWanted;
+            if(disconnect!=null) disconnect.interactable=owner.Busy||owner.Connected||owner.ConnectionRequested;
             if(command!=null) command.text="COMANDO: "+owner.LastCommand+"\nJUEGO: "+owner.GameCommandSummary;
             if(macL!=null) macL.interactable=!owner.Busy&&!owner.Connected;
             if(macR!=null) macR.interactable=!owner.Busy&&!owner.Connected;

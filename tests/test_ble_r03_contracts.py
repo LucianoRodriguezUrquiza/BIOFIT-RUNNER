@@ -19,8 +19,9 @@ class R03Contracts(unittest.TestCase):
         self.assertIn('about.onClick=new Button.ButtonClickedEvent()',UI)
         self.assertIn('aboutLabel.text="BLE"',UI)
         self.assertIn('Instantiate(about,page.transform,false)',UI)
-    def test_auto_and_manual_connection(self):
-        self.assertIn('if(!Application.isEditor) Connect()',BLE)
+    def test_manual_initial_connection(self):
+        self.assertNotIn('if(!Application.isEditor) Connect()',BLE)
+        self.assertIn('ConnectAttempt(false)',BLE)
         self.assertIn('BUSCAR Y CONECTAR',UI)
         self.assertLess(BLE.index('RequestPermissionAsync'),BLE.index('IsAvailableAsync'))
     def test_profile_readback_and_gate(self):

@@ -1,0 +1,15 @@
+# R0.7.1 — Conexión BLE inicial manual y recuperación autorizada
+
+30/11/2026 · base 62a068a6e31913bbbc4768fd787a0c2bb8d12d7c. Usuario reporta que ninguno conecta en RUNNER R0.7, pero ambos funcionan en DASH. No se dispone de captura visible ni logcat. Hallazgos de código son problemas plausibles, no diagnóstico físico confirmado. La conexión automática inicial era heredada de R0.3; R0.7 añadió cierre en error de configuración y watchdog no condicionado a validación previa.
+
+## Política de autorización
+- Al iniciar app no se llama Connect ni se pide permiso. Estado Pulsa BUSCAR Y CONECTAR | AUTO OFF. Abrir BLE no conecta.
+- Solo BUSCAR Y CONECTAR inicia manualmente. Si ya READY no derribar sesión. Validar MAC distintas y sintaxis. Si se apaga Bluetooth, permiso denegado o falla GATT inicial, mostrar etapa/error y esperar nueva acción. No hay intento periódico antes de READY.
+- Cuando ambos trackers cumplen gate existente FW231, CAL/EJES, AXSTREAM, perfil BMD7 y reloj/datos vigentes, Confirm autoriza reconexión (Wanted && EverReady). Sin solicitud manual, Confirm no autoriza. Después de pérdida, reintentos 1/2/4/8s y watchdog 3.5s solo Armed. Si se pierde energía, esperar restauración. No prometer reconexión instantánea.
+- Desconectar, cambiar MAC o iniciar un nuevo intento manual revoca EverReady. Confirm tardío tras Cancel no reactiva. Reintento automático no vuelve a pedir permisos, pero verifica disponibilidad; si permisos revocados, reautorizar manualmente. Un diálogo inicial que pause Unity espera resume dentro de timeout 45s.
+- Restaurar conducta R0.6 si GATT bilateral abre pero BMD/calibración falla en manual: no derribar enlaces; APLICAR BMD7 reintenta configuración con pies quietos. Si auto autorizado falla BMD, limpiar y reintentar. Watchdog no cierra primera sesión pendiente; gate sigue cerrado hasta READY. APLICAR BMD7 sin conexión no inicia GATT.
+- Diagnóstico error por etapa PERMISOS, ESPERA_RESUME, BLUETOOTH, GATT_IZQ, GATT_DER, CAL_BMD, ESPERA_AXES_RELOJ, AUTO OFF/ACTIVO y logs. No cambia firmware, calibración interna, MAC por defecto, UUID, umbrales, captura, práctica ni integración nativa.
+
+## Validación
+Contratos estáticos y política C# sintética: arranque sin solicitud, intento inicial fallido, Confirm sin permiso, reintento tras READY, Cancel, confirmación tardía, nueva solicitud manual. CI pendiente al publicar. No certifican callbacks UniBLE/Android, ni compilación Unity.
+Instalación: Unity cerrado, git pull --ff-only en rama biofit-runner-movimiento, no repetir script R0.7 ya instalado, compilar APK habitual sin desinstalar ni borrar datos. Cerrar DASH y RUNNER anterior, encender trackers y Bluetooth, abrir RUNNER > SETTINGS > BLE: AUTO OFF; presionar BUSCAR Y CONECTAR una vez y mantener quietud hasta 2/2 LISTOS | AUTO ACTIVO. Si GATT OK pero BMD no confirmado, usar APLICAR BMD7. Si falla, captura del estado y diagnóstico de ambos pies; no repetir hasta conocer etapa. Ensayar corte/restauración de un tracker en reposo solo después de READY. No realizar ejercicio mientras conexión no validada.

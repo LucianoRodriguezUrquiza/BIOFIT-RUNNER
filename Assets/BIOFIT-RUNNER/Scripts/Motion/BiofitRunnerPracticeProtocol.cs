@@ -55,17 +55,20 @@ namespace Biofit.Runner.Motion
         public bool EverReady{get;private set;}
         public double Due{get;private set;}=double.PositiveInfinity;
         public int Attempts{get;private set;}
-        public void Request(){Wanted=true;Due=double.PositiveInfinity;}
-        public void Cancel(){Wanted=false;Due=double.PositiveInfinity;Attempts=0;}
-        public void Confirm(){EverReady=true;Attempts=0;Due=double.PositiveInfinity;}
+        public bool Armed=>Wanted&&EverReady;
+        // A manual request starts a new authorization cycle. Neither launch,
+        // partial GATT nor a failed manual attempt grants retry authority.
+        public void Request(){Wanted=true;EverReady=false;Attempts=0;Due=double.PositiveInfinity;}
+        public void Cancel(){Wanted=false;EverReady=false;Due=double.PositiveInfinity;Attempts=0;}
+        public void Confirm(){if(!Wanted)return;EverReady=true;Attempts=0;Due=double.PositiveInfinity;}
         public void Lost(double now)
         {
-            if(!Wanted||!EverReady)return;
+            if(!Armed)return;
             Due=now+Math.Min(8,Math.Pow(2,Math.Min(Attempts,3)));
         }
         public bool Take(double now)
         {
-            if(!Wanted||!EverReady||now<Due)return false;
+            if(!Armed||now<Due)return false;
             Due=double.PositiveInfinity;Attempts++;return true;
         }
     }

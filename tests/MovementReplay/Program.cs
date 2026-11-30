@@ -579,7 +579,9 @@ internal static class Replay
         p.Tick(105);Check(events.Count==3&&p.Index==1,"R07 cambio sin exigir deteccion");
         p.Tick(399.99);Check(!p.Finished&&p.Index==49,"R07 protocolo no acaba prematuramente");
         p.Tick(400);p.Tick(500);Check(p.Finished&&events.Count==100&&events[99].Item3==400,"R07 50 inicios y finales incluso con salto de frame");
-        var q=new BiofitRunnerReconnectPolicy();q.Request();q.Lost(0);
+        var q=new BiofitRunnerReconnectPolicy();
+        q.Confirm();q.Lost(0);Check(!q.Armed&&!q.Take(100),"R071 inicio sin permiso manual no arma auto");
+        q.Request();q.Lost(0);
         Check(!q.Take(100),"R07 no repetir permiso antes de primera sesion validada");
         q.Confirm();q.Lost(1);
         Check(!q.Take(1.99)&&q.Take(2)&&!q.Take(2),"R07 reconexion inicial unica con espera de 1s");
@@ -588,7 +590,11 @@ internal static class Replay
         q.Lost(13);Check(!q.Take(20.99)&&q.Take(21),"R07 limite 8s");
         q.Lost(23);Check(q.Take(31),"R07 sigue intentando con limite");
         q.Confirm();Check(q.Attempts==0&&!q.Take(100),"R07 validacion restablece intentos");
-        q.Lost(101);q.Cancel();Check(!q.Take(1000)&&!q.Wanted,"R07 desconexion manual cancela reconexion");
+        q.Lost(101);q.Cancel();Check(!q.Take(1000)&&!q.Wanted&&!q.EverReady,"R07 desconexion manual cancela reconexion");
+        q.Confirm();q.Lost(102);Check(!q.Armed&&!q.Take(1000),"R071 confirmacion tardia tras cancelar ignorada");
+        q.Request();q.Lost(103);Check(!q.Armed&&!q.Take(1000),"R071 nuevo intento manual fallido no hereda permiso");
+        q.Confirm();Check(q.Armed,"R071 primera validacion bilateral autoriza auto");
+        q.Request();q.Lost(104);Check(!q.Armed&&!q.Take(1000),"R071 nueva solicitud manual revoca autorizacion anterior");
     }
     private static void R07LongCapture()
     {

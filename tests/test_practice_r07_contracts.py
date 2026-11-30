@@ -31,7 +31,7 @@ class R07(unittest.TestCase):
         self.assertIn("DetailSnapshot",CORE)
         self.assertIn('SHADOW_AXES',RELAY)
     def test_reconnect_gate(self):
-        for token in ("reconnect.Take(now)","reconnect.Cancel()","reconnect.Confirm()","WATCHDOG_GATE_STALE","BILATERAL_READY","if(!profilesConfirmed)throw"):
+        for token in ("reconnect.Take(now)","reconnect.Cancel()","reconnect.Confirm()","WATCHDOG_GATE_STALE","BILATERAL_READY","if(automatic&&!profilesConfirmed)throw"):
             self.assertIn(token,BLE)
         self.assertIn("native?.SetSession(false)",BLE)
         self.assertIn("Interlocked.Increment(ref generation)",BLE)
