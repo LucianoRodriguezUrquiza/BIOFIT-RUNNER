@@ -19,3 +19,6 @@ Host: pruebas C# archivo, etiquetado, recuperación, corrupción y latches; prue
 
 
 **CI verificada:** CI del código `02c16f31e2ad309910598f981ba51a147e2a9cdc`: [run 46357984208](https://github.com/LucianoRodriguezUrquiza/BIOFIT-RUNNER/actions/runs/46357984208) aprobada (3/3 jobs); 69 pruebas Python, 94 aserciones C# .NET 8 (22 nuevas), migración Windows R0.4 sintética y compilación Java contra Android SDK con UnitySendMessage simulado. Logs verificados: jobs 141646449092, 141646449400 y 141646449564. No equivale a Unity/Gradle/IL2CPP real, prueba de MediaStore/SAF en Android ni adquisición BLE física.
+
+
+**Validación Android y experimento:** grabación y exportación verificadas por CSV completo del usuario. Ver [ANALISIS_EXPERIMENTAL_R05.md](ANALISIS_EXPERIMENTAL_R05.md). R0.6 aún no implementada.
