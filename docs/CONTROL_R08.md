@@ -47,3 +47,6 @@ Android: cerrar DASH; BLE manual BUSCAR Y CONECTAR, BMD7 ambos/2 de 2. EQ primer
 
 
 Instalación: tras pull, ejecutar powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\tools\Aplicar-MenuR081.ps1" con Unity cerrado. R0.8 local verificada requerida. Volver a abrir Main; verificar PLAY/PRACTICE, Settings/BLE/PRUEBAS/FILTROS, Missions, Leaderboard y Store, cerrar cada popup y comprobar reaparece. Probar inicio de PRACTICE y PLAY; no reiniciar firmware ni modificar datos. Si cambia tipo de popup local frente al upstream, revisar Console y enviar captura.
+
+
+CI de R0.8.1: ejecución 46654645812 sobre `8490408`: 89 pruebas Python y 201 aserciones C# aprobadas (9 nuevas de visibilidad/clics), migraciones Windows y Java aprobadas. El control documental de esa ejecución rechazó el commit de corrección del fixture porque faltó ESTADO_ACTUAL.md; se completa en este registro, sin cambios al runtime. Unity/Android y comprobación visual siguen pendientes.
