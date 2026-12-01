@@ -367,6 +367,10 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 
 - Primera ejecución 46654465463: Python y migraciones/Java correctas; compilación C# de fixture falló por comparar `T` en vez de `typeof(T)`. Se corrige exclusivamente el mock; no cambia el código de la app. CI de R0.8.1: ejecución 46654645812 sobre `8490408`: 89 pruebas Python y 201 aserciones C# aprobadas (9 nuevas de visibilidad/clics), migraciones Windows y Java aprobadas. El control documental de esa ejecución rechazó el commit de corrección del fixture porque faltó ESTADO_ACTUAL.md; se completa en este registro, sin cambios al runtime. Unity/Android y comprobación visual siguen pendientes.
 
+### Validación local de menú R0.8.1
+
+**01/12/2026 — Validación local R0.8.1:** usuario confirmó que se corrigió la superposición de PRACTICE después de aplicar la actualización y abrir Unity. Compilación APK y ensayo Android todavía pendientes; no se infiere validación física de gestos ni BLE. Próximo ensayo: PLAY automático y corporal, PRACTICE corta/exportación, PRACTICE 300 s y LABORATORY manual independiente con EQ y sombras, reconexión en reposo separada de los CSV principales.
+
 ### Plantilla para nuevas entradas
 
 ```markdown
