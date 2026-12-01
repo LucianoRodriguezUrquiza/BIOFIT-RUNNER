@@ -129,6 +129,12 @@ try{
     Assert (([IO.File]::ReadAllText($ng)).Contains('BIOFIT_R08 BODY_NO_FTUE')) 'R08 bypass restrictive tutorial'
     Assert (([IO.File]::ReadAllText($nm)).Contains('BodySpeed')) 'R08 companion'
     & $upgrade -ProjectRoot $new -Fixture
+    $menu=Join-Path (Split-Path $PSScriptRoot -Parent) 'tools\Aplicar-MenuR081.ps1'
+    & $menu -ProjectRoot $new -Fixture
+    $np=Join-Path $nr 'Tracks\BiofitRunnerPracticeNative.cs'
+    Assert (([IO.File]::ReadAllText($np)).Contains('MENU_LAYER')) 'R081 menu fix'
+    & $menu -ProjectRoot $new -Fixture
+    & $upgrade -ProjectRoot $new -Fixture
     [IO.File]::AppendAllText($ng,'// local edit')
     $failed=$false;try{& $upgrade -ProjectRoot $new -Fixture}catch{$failed=$true}
     Assert $failed 'R08 refuses local edits'

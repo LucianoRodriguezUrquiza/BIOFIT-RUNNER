@@ -32,26 +32,32 @@ namespace UnityEngine
     public class Object
     {
         public static object LastClone;
+        public static void Destroy(GameObject o){o.SetActive(false);}
+        public static T[] FindObjectsByType<T>(FindObjectsInactive inactive,FindObjectsSortMode sort)=>T==typeof(SettingPopup)?(T[])(object)SettingPopup.All:System.Array.Empty<T>();
         public static T Instantiate<T>(T source,Transform parent,bool keep) where T:new(){var result=new T();LastClone=result;return result;}
     }
+    public enum FindObjectsInactive{Include}
+    public enum FindObjectsSortMode{None}
+    public struct Vector3{public static Vector3 one=>new Vector3();}
     public struct Vector2
     {
+        public static Vector2 zero=>new Vector2(0,0);public static Vector2 one=>new Vector2(1,1);
         public float x,y;public Vector2(float x,float y){this.x=x;this.y=y;}
         public static Vector2 operator +(Vector2 a,Vector2 b)=>new Vector2(a.x+b.x,a.y+b.y);
     }
-    public class Transform {public Transform parent; public bool IsChildOf(Transform t)=>false;}
+    public class Transform {public Transform parent; public int siblingIndex;public int GetSiblingIndex()=>siblingIndex;public void SetSiblingIndex(int i){siblingIndex=i;} public bool IsChildOf(Transform t)=>false;}
     public struct Rect{public float width;}
     public class RectTransform:Transform
     {
         public enum Axis{Horizontal,Vertical}
         public Rect rect=new Rect{width=100};
-        public Vector2 pivot=new Vector2(.5f,.5f),anchoredPosition;
+        public Vector2 pivot=new Vector2(.5f,.5f),anchoredPosition,anchorMin,anchorMax,offsetMin,offsetMax;public Vector3 localScale;
         public void SetSizeWithCurrentAnchors(Axis axis,float size){rect.width=size;}
     }
     public class GameObject
     {
         public Transform transform=new RectTransform();
-        public bool activeInHierarchy=true;
+        public bool activeInHierarchy=true;public bool activeSelf=>activeInHierarchy;
         public void SetActive(bool active){activeInHierarchy=active;}
         public T AddComponent<T>() where T:new()=>new T();
     }
@@ -59,7 +65,9 @@ namespace UnityEngine
 namespace UnityEngine.UI
 {
     public class LayoutElement{public bool ignoreLayout;}
-    public class Text{public string text;public bool resizeTextForBestFit;public int resizeTextMinSize,resizeTextMaxSize,fontSize=24;}
+    public enum HorizontalWrapMode{Wrap}
+    public enum VerticalWrapMode{Truncate}
+    public class Text{public UnityEngine.RectTransform rectTransform=new UnityEngine.RectTransform();public UnityEngine.Transform transform=>rectTransform;public HorizontalWrapMode horizontalOverflow;public VerticalWrapMode verticalOverflow;public string text;public bool resizeTextForBestFit;public int resizeTextMinSize,resizeTextMaxSize,fontSize=24;}
     public class Button
     {
         public string name;
@@ -78,8 +86,13 @@ namespace UnityEngine.UI
         public ButtonClickedEvent onClick=new ButtonClickedEvent();
     }
 }
+public class SettingPopup{public static SettingPopup[] All=System.Array.Empty<SettingPopup>();public UnityEngine.GameObject gameObject=new UnityEngine.GameObject();}
+public class MissionUI{public UnityEngine.GameObject gameObject=new UnityEngine.GameObject();}
+public class Leaderboard{public UnityEngine.GameObject gameObject=new UnityEngine.GameObject();}
+namespace UnityEngine.SceneManagement {public struct Scene{public bool isLoaded;}public static class SceneManager{public static bool ShopLoaded;public static Scene GetSceneByName(string name)=>new Scene{isLoaded=ShopLoaded};}}
 public class LoadoutState
 {
+    public MissionUI missionPopup;public Leaderboard leaderboard;
     public GameState Game;
     public void StartGame()
     {

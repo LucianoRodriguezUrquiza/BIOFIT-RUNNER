@@ -6,7 +6,7 @@ CORE=(D/"BiofitRunnerMovementCoreR08.cs").read_text()
 RELAY=(D/"BiofitRunnerMotionRelay.cs").read_text()
 BLE=(D/"BiofitRunnerBleDiagnostic.cs").read_text()
 NATIVE=(ROOT/"tools/native/BiofitRunnerNativeMotionR08.cs.txt").read_text()
-MENU=(ROOT/"tools/native/BiofitRunnerPracticeNativeR08.cs.txt").read_text()
+MENU=(ROOT/"tools/native/BiofitRunnerPracticeNativeR081.cs.txt").read_text()
 PATCH=(ROOT/"tools/Aplicar-ControlR08.ps1").read_text()
 class R08(unittest.TestCase):
     def test_runtime_and_speed(self):
@@ -20,7 +20,9 @@ class R08(unittest.TestCase):
     def test_choice(self):
         self.assertIn("menuRequest=1",MENU)
         self.assertIn("menuRequest=2",MENU)
-        self.assertIn("extra.interactable=run.interactable",MENU)
+        self.assertIn("extra.interactable=visible&&original.interactable",MENU)
+        self.assertIn("extra.transform.SetSiblingIndex(run.transform.GetSiblingIndex())",MENU)
+        self.assertIn("SyncPracticeVisibility()",MENU)
         self.assertIn("native.StartSelected",BLE)
         self.assertIn("CAPTURE_MODE",BLE)
         self.assertIn("LABORATORY",BLE)

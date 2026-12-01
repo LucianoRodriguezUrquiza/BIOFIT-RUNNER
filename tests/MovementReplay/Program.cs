@@ -648,10 +648,27 @@ internal static class Replay
     private static void R07NativeAndRelay()
     {
         var owner=new LoadoutState();var run=new UnityEngine.UI.Button();
+        var settings=new SettingPopup();settings.gameObject.SetActive(false);SettingPopup.All=new[]{settings};
         BiofitRunnerPracticeNative.SetAllowed(false);
         BiofitRunnerPracticeNative.BindMenu(owner,run,null,null);
         var practice=(UnityEngine.UI.Button)UnityEngine.Object.LastClone;
         Check(practice.interactable&&run.interactable,"R08 botones visibles, no rechazo silencioso");
+        Check(practice.transform.GetSiblingIndex()==run.transform.GetSiblingIndex(),"R081 clon insertado en orden original");
+        settings.gameObject.SetActive(true);BiofitRunnerPracticeNative.BindMenu(owner,run,null,null);
+        Check(!practice.gameObject.activeSelf&&!practice.interactable,"R081 settings oculta practice");
+        practice.onClick.Invoke();Check(BiofitRunnerPracticeNative.TakeMenuRequest()==0,"R081 no click detras de settings");
+        settings.gameObject.SetActive(false);BiofitRunnerPracticeNative.BindMenu(owner,run,null,null);
+        Check(practice.gameObject.activeSelf&&practice.interactable,"R081 vuelve al cerrar settings");
+        owner.missionPopup=new MissionUI();BiofitRunnerPracticeNative.BindMenu(owner,run,null,null);
+        Check(!practice.gameObject.activeSelf,"R081 missions oculta practice");
+        owner.missionPopup.gameObject.SetActive(false);owner.leaderboard=new Leaderboard();BiofitRunnerPracticeNative.BindMenu(owner,run,null,null);
+        Check(!practice.gameObject.activeSelf,"R081 leaderboard oculta practice");
+        owner.leaderboard.gameObject.SetActive(false);UnityEngine.SceneManagement.SceneManager.ShopLoaded=true;BiofitRunnerPracticeNative.BindMenu(owner,run,null,null);
+        Check(!practice.gameObject.activeSelf,"R081 store oculta practice");
+        UnityEngine.SceneManagement.SceneManager.ShopLoaded=false;run.gameObject.SetActive(false);BiofitRunnerPracticeNative.BindMenu(owner,run,null,null);
+        Check(!practice.gameObject.activeSelf,"R081 PLAY oculto implica practice oculto");
+        run.gameObject.SetActive(true);BiofitRunnerPracticeNative.BindMenu(owner,run,null,null);
+        Check(practice.gameObject.activeSelf,"R081 vuelve al menu principal");
         practice.onClick.Invoke();
         Check(BiofitRunnerPracticeNative.TakeMenuRequest()==2&&BiofitRunnerPracticeNative.StartSelected(true,false)!="OK","R08 practice informa requisito de captura");
         BiofitRunnerPracticeNative.SetAllowed(true);BiofitRunnerPracticeNative.BindMenu(owner,run,null,null);
@@ -666,6 +683,7 @@ internal static class Replay
         BiofitRunnerNativeMotion.SetSession(false);
         Check(!BiofitRunnerNativeMotion.GateTrack(t),"R07 perdida BLE frena mundo");
         Check(BiofitRunnerPracticeNative.QuitPractice()&&!BiofitRunnerPracticeNative.GetPractice()&&!BiofitRunnerNativeMotion.GetRunExists(),"R07 salida limpia");
+        BiofitRunnerPracticeNative.BindMenu(owner,run,null,null);
         run.onClick.Invoke();Check(BiofitRunnerPracticeNative.TakeMenuRequest()==1,"R08 PLAY abre selector");
         Check(BiofitRunnerPracticeNative.StartSelected(false,true)=="OK","R08 seleccion avance automatico");
         Check(!BiofitRunnerPracticeNative.GetPractice()&&BiofitRunnerNativeMotion.GetAutomatic(),"R08 PLAY no hereda practice");
