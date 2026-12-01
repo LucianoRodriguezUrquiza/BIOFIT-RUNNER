@@ -1,0 +1,9 @@
+label,edge_trim_s,advance_off,advance_on,jump,left,right,run,slide,walk
+CAMINAR,2,2,2,0,1,4,0,0,2
+TROTAR,2,0,1,0,0,0,1,0,0
+LATERAL_IZQUIERDO,2,2,2,0,20,19,0,0,2
+LATERAL_DERECHO,2,0,0,0,13,20,0,0,0
+ESTOCADA_IZQUIERDA,2,0,0,0,0,0,0,22,0
+ESTOCADA_DERECHA,2,0,0,0,0,0,0,19,0
+SALTO,2,0,0,18,9,6,0,0,0
+REPOSO,2,0,0,0,0,0,0,0,0

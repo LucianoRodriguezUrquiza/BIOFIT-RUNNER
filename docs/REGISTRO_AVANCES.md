@@ -379,6 +379,10 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 
 **01/12/2026 — Evidencia física BLE R0.8.2:** a las 13:38, ambos GATT OK/FW231/BMD7/CAL OK/reloj 160/8; izquierdo flags CC, XYZ NO, AXES0, STATUS214; derecho flags EC, XYZ OK, AXES250, STATUS193. A las 14:23, tras reiniciar aplicación y ambas placas, sin recalibración anatómica manual según usuario, captura muestra 2/2 TRACKERS LISTOS | AUTO ACTIVO | DETENIDO y ambos BMD7/CAL OK/XYZ OK/AXES OK. Primera validación física completa R0.8.2 observada; recuperación de XYZ intermitente, causa exacta no demostrada (postura inicial/recuperación del mapa NVS hipótesis). No confundir con reconexión automática probada: usuario reinició manualmente. No cambiar firmware, NVS ni umbrales sin evidencia adicional. Proceder a prueba corta de PRACTICE/exportación y luego sesiones PRACTICE y LABORATORY con EQ; comprobar estabilidad BLE. Jugabilidad y reconexión automática reales todavía pendientes.
 
+## 2026-12-01 — Auditoría de dos CSV R0.8.2 y propuesta R0.9
+
+**01/12/2026 — Auditoría experimental R0.8.2 y propuesta R0.9 (no implementada):** dos CSV íntegros (LAB 109850 filas/412.14s y PRACTICE 85449 filas/313.82s). 87/91 comandos aceptados por Unity en PRACTICE. LAB EQ central: salto 18 JUMP + 15 laterales; marcha 5 laterales; lateral derecho 20 RIGHT/13 LEFT; estocadas I22/D19 SLIDE; trote sin otros gestos. Nuevo barrido bilateral .40/.25g en 75ms: candidato en 7/7 saltos PRACTICE, pero falsos candidatos históricos, exige contexto. Propuesta árbitro causal, fases salto/estocada, lateral bilateral y retorno, marcha independiente, referencia local y replay por sesión. Tablas derivadas en `docs/experimental/R082_20261201/`, propuesta `docs/PROPUESTA_R09.md`. Sin cambios runtime, BLE, firmware ni APK. Pendiente aprobación del usuario y replay causal C# antes de implementar/publicar.
+
 ### Plantilla para nuevas entradas
 
 ```markdown

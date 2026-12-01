@@ -1,0 +1,9 @@
+label,prompts,ordered_match,accepted_ordered_match,exact_without_advance_edges
+CAMINAR,5,4,4,1
+TROTAR,5,5,5,4
+LATERAL_IZQUIERDO,7,7,6,7
+LATERAL_DERECHO,7,7,5,5
+ESTOCADA_IZQUIERDA,7,7,7,4
+ESTOCADA_DERECHA,7,6,6,5
+SALTO,7,5,5,4
+REPOSO,5,5,5,5

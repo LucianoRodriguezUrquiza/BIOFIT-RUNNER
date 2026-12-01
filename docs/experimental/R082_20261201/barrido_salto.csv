@@ -1,0 +1,13 @@
+mode,edge_trim_s,max_min_g,min_min_g,window_ms,pairs_jump,pairs_other_labelled,jump_prompts_with_pair
+R082_LAB,2,0.45,0.45,75,22,0,
+R082_PRACTICE,0,0.45,0.45,75,3,0,3
+R082_LAB,2,0.40,0.25,75,25,0,
+R082_PRACTICE,0,0.40,0.25,75,8,0,7
+R082_LAB,2,0.35,0.20,75,26,0,
+R082_PRACTICE,0,0.35,0.20,75,9,0,7
+R082_LAB,2,0.50,0.25,75,24,0,
+R082_PRACTICE,0,0.50,0.25,75,6,0,6
+R05_LAB,2,0.45,0.45,75,9,0,
+R05_LAB,2,0.40,0.25,75,10,1,
+R07_LAB,2,0.45,0.45,75,20,0,
+R07_LAB,2,0.40,0.25,75,21,1,
