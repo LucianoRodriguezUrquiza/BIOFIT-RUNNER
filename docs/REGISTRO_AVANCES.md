@@ -371,6 +371,10 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 
 **01/12/2026 — Validación local R0.8.1:** usuario confirmó que se corrigió la superposición de PRACTICE después de aplicar la actualización y abrir Unity. Compilación APK y ensayo Android todavía pendientes; no se infiere validación física de gestos ni BLE. Próximo ensayo: PLAY automático y corporal, PRACTICE corta/exportación, PRACTICE 300 s y LABORATORY manual independiente con EQ y sombras, reconexión en reposo separada de los CSV principales.
 
+## 2026-12-01 — R0.8.2: negociación BLE basada en DASH y restauración XYZ
+
+**R0.8.2 BLE (01/12/2026):** Android R0.8.1 muestra GATT/FW231 bilateral, BMD0, izquierdo CAL/EJES/AXES OK, derecho CAL/EJES/AXES NO; DASH juega con mismos trackers incluso tras reinicios. Comparación de fuente DASH y FW231: DASH no exige XYZ; firmware solo notifica AXES con bit 0x20 y restaura mapa NVS si dot>=0.94. RUNNER tenía preflight bilateral XYZ antes de BMD. R0.8.2 desactiva RAW/AXSTREAM al establecer GATT, configura BMD7 por pie sin exigir XYZ, intenta CAL solo si básico OK y XYZ NO; conserva mapa NVS y gate estricto. Diagnóstico separa CAL, XYZ y flags; no bucle de reconexión por XYZ ausente con enlaces vigentes. Primera conexión manual, sin cambios nativos/firmware/clasificador. CI pendiente, Android real pendiente. Ver [BLE_R082.md](BLE_R082.md).
+
 ### Plantilla para nuevas entradas
 
 ```markdown

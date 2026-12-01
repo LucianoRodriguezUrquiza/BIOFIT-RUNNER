@@ -809,6 +809,48 @@ internal static class Replay
         return 0;
     }
 
+    private static void R082CalibrationSeparation()
+    {
+        var s=new BiofitRunnerBleSession();
+        for(byte id=1;id<=2;id++)
+        {
+            s.SetConnected(id,true);s.SetStreaming(id,true);
+            s.SetProfile(id,System.Text.Encoding.ASCII.GetBytes("P,7,7,1,0"));
+            var tx=new byte[20];tx[0]=2;tx[1]=id;tx[2]=3;tx[18]=231;
+            s.ObserveTransport(id,tx);
+        }
+        void Status(byte id,byte flags,uint ms,double t)
+        {
+            var b=new byte[20];b[0]=2;b[1]=id;b[2]=flags;
+            Array.Copy(BitConverter.GetBytes(ms),0,b,6,4);
+            Check(s.ObserveStatus(id,b,t,t),"R082 STATUS "+id+" flags "+flags);
+        }
+        Status(1,0xac,1000,1);
+        Status(2,0x8c,1000,1);
+        var l=s.Get(1);var r=s.Get(2);
+        Check(l.BasicCalibrationOk&&l.AnatomicalAxesOk&&l.CalibrationOk,"R082 izquierdo completo");
+        Check(r.BasicCalibrationOk&&!r.AnatomicalAxesOk&&!r.CalibrationOk,"R082 derecho CAL OK XYZ NO separado");
+        Check(r.NeedsAxisRestore(1)&&!l.NeedsAxisRestore(1),"R082 CAL solo pie afectado");
+        Check(r.Profile==7&&!s.Ready(1),"R082 BMD7 confirmado sin XYZ no habilita juego");
+        Check(!r.NeedsAxisRestore(2.1),"R082 no decidir CAL con STATUS viejo");
+        Status(2,0x98,1100,1.1);
+        Check(!r.BasicCalibrationOk&&r.CalibrationStatus=="EN CURSO"&&!r.NeedsAxisRestore(1.1),"R082 CAL en curso no reiniciar");
+        Status(2,0x84,1200,1.2);
+        Check(!r.BasicCalibrationOk&&r.CalibrationStatus=="IMU NO","R082 IMU faltante");
+        Status(2,0xac,1300,1.3);
+        Check(r.CalibrationOk&&!r.NeedsAxisRestore(1.3),"R082 XYZ restaurado");
+        Check(!s.Ready(1.3),"R082 requiere reloj y AXES reales");
+        for(int i=0;i<12;i++)for(byte id=1;id<=2;id++)Status(id,0xac,(uint)(1400+i*100),1.4+i*.1);
+        for(byte id=1;id<=2;id++)
+        {
+            var ax=new byte[20];ax[0]=2;ax[1]=id;ax[2]=1;
+            Array.Copy(BitConverter.GetBytes((uint)2500),0,ax,4,4);
+            Check(s.ObserveAxes(id,ax,2.51,2.51,out _),"R082 AXES fresco restaurado");
+        }
+        Check(s.Ready(2.51),"R082 recuperacion completa de gate");
+        Status(2,0x8c,2600,2.6);
+        Check(!s.Ready(2.6)&&r.NeedsAxisRestore(2.6),"R082 perder XYZ bloquea de inmediato");
+    }
     public static int Main(string[] args)
     {
         try
@@ -824,6 +866,7 @@ internal static class Replay
             DecodeActualFirmwarePackets();
             BleSessionGatesRealPackets();
             BmdHandshake();
+            R082CalibrationSeparation();
             NativeGameplayGate();
             R04PhysicalGestureContracts();
             LabRecordingAndRecovery();

@@ -33,7 +33,11 @@ namespace Biofit.Runner.Motion
             internal bool hasStatus, hasAxesSeq, hasEventSeq;
             internal uint lastStatus;
             internal ushort axesSeq, eventSeq;
-            public bool CalibrationOk => (Flags & 0x3c) == 0x2c;
+            public bool BasicCalibrationOk => (Flags & 0x1c) == 0x0c;
+            public bool AnatomicalAxesOk => (Flags & 0x20) != 0;
+            public bool CalibrationOk => BasicCalibrationOk && AnatomicalAxesOk;
+            public string CalibrationStatus => (Flags & 0x08)==0?"IMU NO":(Flags & 0x10)!=0?"EN CURSO":BasicCalibrationOk?"OK":"NO";
+            public bool NeedsAxisRestore(double now) => StatusCurrent(now) && BasicCalibrationOk && !AnatomicalAxesOk;
             public bool StatusCurrent(double now) => hasStatus && now >= statusAt && now-statusAt <= 1d;
             public bool AxesCurrent(double now) => now >= axesAt && now-axesAt <= AxesTimeout;
         }

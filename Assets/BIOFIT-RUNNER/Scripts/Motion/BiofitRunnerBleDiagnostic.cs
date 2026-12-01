@@ -322,17 +322,10 @@ namespace Biofit.Runner.Motion
                 await ev.SubscribeAsync(b=>Push(link.Id,3,b,epoch),ct);
                 await ax.SubscribeAsync(b=>Push(link.Id,4,b,epoch),ct);
                 await link.Config.SubscribeAsync(b=>{ if(epoch==Volatile.Read(ref generation)){Lab.Packet("RAW_CONFIG",BiofitRunnerLabCapture.Now,link.Id,b);ConfigReply(link,b);} },ct);
-                // Initial read for diagnostic; bilateral automatic application follows GATT preflight.
-                try
-                {
-                    var profile=await Query(link,BiofitRunnerBleSession.ProfileQuery,"P,",ct);
-                    session.SetProfile(link.Id,profile);
-                }
-                catch(OperationCanceledException) when(!ct.IsCancellationRequested)
-                { session.SetProfile(link.Id,null); }
-                link.AxesRequested=true; // best-effort AXSTREAM,0 even if acknowledgement is lost
-                var ack=await Query(link,BiofitRunnerPacketDecoder.EnableAxes,"OK,AXSTREAM,1",ct);
-                session.SetStreaming(link.Id,Encoding.ASCII.GetString(ack)=="OK,AXSTREAM,1");
+                // DASH disables the high-rate raw stream before negotiating BMD.
+                // AXSTREAM is enabled only after the per-foot profile/calibration stage.
+                await Query(link,"STREAM,0","OK,STREAM,0",ct);
+                await Query(link,"AXSTREAM,0","OK,AXSTREAM,0",ct);
                 ct.ThrowIfCancellationRequested();
             }
         }
@@ -354,7 +347,7 @@ namespace Biofit.Runner.Motion
                 string.Equals(left.Trim(),right.Trim(),StringComparison.OrdinalIgnoreCase))
             { status="Direcciones de ambos tobillos deben ser distintas"; return; }
             busy=true; connectStage="PERMISOS"; status=automatic?"Reconectando: pies quietos":"Permisos Bluetooth";
-            Debug.Log("[BIOFIT BLE R0.7.1] "+(automatic?"AUTO":"MANUAL")+" inicio");
+            Debug.Log("[BIOFIT BLE R0.8.2] "+(automatic?"AUTO":"MANUAL")+" inicio");
             Lab.Note("BLE_RECONNECT",BiofitRunnerLabCapture.Now,(automatic?"RETRY":"CONNECT")+"|attempt="+reconnect.Attempts);
             connectCancel=new CancellationTokenSource();
             var token=connectCancel.Token;
@@ -385,7 +378,7 @@ namespace Biofit.Runner.Motion
                 // Restore R0.6 manual recovery: keep GATT open if calibration/BMD fails.
                 // Only an already-authorized automatic attempt is retried on configuration failure.
                 if(automatic&&!profilesConfirmed)throw new InvalidOperationException(status);
-                if(!profilesConfirmed){status+=" | APLICAR BMD7";Debug.LogWarning("[BIOFIT BLE R0.7.1] "+status);}
+                if(!profilesConfirmed){status+=" | APLICAR BMD7";Debug.LogWarning("[BIOFIT BLE R0.8.2] "+status);}
                 else connectStage="ESPERA_AXES_RELOJ";
             }
             catch(Exception e)
@@ -401,62 +394,100 @@ namespace Biofit.Runner.Motion
                 if(!connected&&!destroying&&reconnect.Armed){reconnect.Lost(Time.realtimeSinceStartupAsDouble);Lab.Note("BLE_RECONNECT",BiofitRunnerLabCapture.Now,"RETRY_SCHEDULED|"+status);}
             }
         }
+        private string FootName(Link link)=>link.Id==1?"IZQ":"DER";
+        private async Task WaitFoot(Link link,Func<BiofitRunnerBleSession.FootState,bool> condition,int seconds,CancellationToken token,string failure)
+        {
+            double end=Time.realtimeSinceStartupAsDouble+seconds;
+            while(true)
+            {
+                token.ThrowIfCancellationRequested();
+                var f=session.Get(link.Id);double now=Time.realtimeSinceStartupAsDouble;
+                if(link.Device==null||link.Device.ConnectionState!=BleConnectionState.Connected||!f.Connected)
+                    throw new InvalidOperationException("Enlace perdido "+FootName(link));
+                if(f.Firmware!=0&&f.Firmware!=BiofitRunnerBleSession.RequiredFirmware)
+                    throw new InvalidOperationException("FW incompatible "+FootName(link));
+                if(f.Firmware==231&&f.StatusCurrent(now)&&condition(f))return;
+                if(now>=end)throw new TimeoutException(FootName(link)+": "+failure);
+                await Task.Delay(100,token);
+            }
+        }
+        private async Task ConfigureOne(Link link,CancellationToken token)
+        {
+            string name=FootName(link);
+            status=name+": esperando FW231 y CAL; pies quietos";
+            await WaitFoot(link,f=>f.BasicCalibrationOk,15,token,"CAL/IMU no disponible; revisar postura y alimentacion");
+            var initial=session.Get(link.Id);
+            // BMD needs quiet, NOT an anatomical axis map. Keep it independent of XYZ,
+            // as in DASH. RUNNER keeps mask 7, not DASH mask 15 (different event stream).
+            status=name+": aplicando BMD7; pies quietos";
+            session.SetProfile(link.Id,null);
+            using(var deadline=CancellationTokenSource.CreateLinkedTokenSource(token))
+            {
+                deadline.CancelAfter(TimeSpan.FromSeconds(27));
+                var confirmed=await BiofitRunnerBmdNegotiation.EnsureAsync(
+                    (cmd,prefix,ct)=>Query(link,cmd,prefix,ct),ct=>Task.Delay(250,ct),deadline.Token);
+                deadline.Token.ThrowIfCancellationRequested();
+                if(!object.ReferenceEquals(initial,session.Get(link.Id)))
+                    throw new InvalidOperationException(name+": tracker reiniciado");
+                session.SetProfile(link.Id,confirmed);
+            }
+            if(initial.NeedsAxisRestore(Time.realtimeSinceStartupAsDouble))
+            {
+                // CAL is documented in FW231. It remeasures gravity and tries the saved
+                // axis map; no AXIS,RESET, AXIS,APPLY, SAVE or new yaw is issued.
+                status=name+": restaurando XYZ; pies apoyados, montaje original";
+                var ack=await Query(link,"CAL","OK,CAL",token);
+                if(Encoding.ASCII.GetString(ack)!="OK,CAL")throw new InvalidOperationException(name+": CAL sin ACK");
+                // Give the firmware time to start processing CAL before checking STATUS.
+                await Task.Delay(1500,token);
+                await WaitFoot(link,f=>f.BasicCalibrationOk,15,token,"CAL pendiente; inmovilizar");
+                if(!object.ReferenceEquals(initial,session.Get(link.Id)))
+                    throw new InvalidOperationException(name+": tracker reiniciado");
+                // A failed restore is not a transport failure. Still enable stream and
+                // preserve BMD readback/diagnostic; the motion gate remains closed.
+                var readback=await Query(link,BiofitRunnerBleSession.ProfileQuery,"P,",token);
+                session.SetProfile(link.Id,readback);
+                if(initial.Profile!=BiofitRunnerBleSession.RequiredMask)
+                    throw new InvalidOperationException(name+": BMD7 no confirmado tras CAL");
+            }
+            link.AxesRequested=true;
+            var stream=await Query(link,BiofitRunnerPacketDecoder.EnableAxes,"OK,AXSTREAM,1",token);
+            session.SetStreaming(link.Id,Encoding.ASCII.GetString(stream)=="OK,AXSTREAM,1");
+            if(!object.ReferenceEquals(initial,session.Get(link.Id)))
+                throw new InvalidOperationException(name+": tracker reiniciado");
+        }
         private async Task ConfigureProfiles(CancellationToken token)
         {
             profilesConfirmed=false;
+            native?.SetSession(false);
             relay.SetValidatedMotionSession(false);
-            try
+            var failures=new System.Collections.Generic.List<string>();
+            // Complete both independent handshakes even if one tracker has a problem.
+            foreach(var link in links)
             {
-                status="Verificando FW231 y calibracion; pies quietos";
-                using(var preflight=CancellationTokenSource.CreateLinkedTokenSource(token))
-                {
-                    preflight.CancelAfter(TimeSpan.FromSeconds(30));
-                    while(true)
-                    {
-                        preflight.Token.ThrowIfCancellationRequested();
-                        double now=Time.realtimeSinceStartupAsDouble;bool valid=true;
-                        foreach(var link in links)
-                        {
-                            var f=session.Get(link.Id);
-                            if(link.Device==null||link.Device.ConnectionState!=BleConnectionState.Connected)
-                                throw new InvalidOperationException("Enlace perdido");
-                            if(f.Firmware!=0&&f.Firmware!=BiofitRunnerBleSession.RequiredFirmware)
-                                throw new InvalidOperationException("Firmware incompatible en tobillo "+link.Id);
-                            valid &= f.Connected&&f.Firmware==231&&f.CalibrationOk&&f.StatusCurrent(now);
-                        }
-                        if(valid)break;
-                        await Task.Delay(200,preflight.Token);
-                    }
-                }
-                var leftFoot=session.Get(1);var rightFoot=session.Get(2);
-                foreach(var link in links)
-                {
-                    if(!object.ReferenceEquals(leftFoot,session.Get(1))||!object.ReferenceEquals(rightFoot,session.Get(2)))
-                        throw new InvalidOperationException("Tracker reiniciado; reconectar");
-                    double at=Time.realtimeSinceStartupAsDouble;
-                    if(!leftFoot.CalibrationOk||!rightFoot.CalibrationOk||!leftFoot.StatusCurrent(at)||!rightFoot.StatusCurrent(at))
-                        throw new InvalidOperationException("CAL/EJES no vigente; reintentar");
-                    status="Aplicando BMD7: "+(link.Id==1?"izquierdo":"derecho")+"; pies quietos";
-                    session.SetProfile(link.Id,null);
-                    using(var deadline=CancellationTokenSource.CreateLinkedTokenSource(token))
-                    {
-                        deadline.CancelAfter(TimeSpan.FromSeconds(27));
-                        var confirmed=await BiofitRunnerBmdNegotiation.EnsureAsync(
-                            (cmd,prefix,ct)=>Query(link,cmd,prefix,ct),ct=>Task.Delay(250,ct),deadline.Token);
-                        deadline.Token.ThrowIfCancellationRequested();
-                        if(!object.ReferenceEquals(leftFoot,session.Get(1))||!object.ReferenceEquals(rightFoot,session.Get(2)))
-                            throw new InvalidOperationException("Tracker reiniciado; reconectar");
-                        session.SetProfile(link.Id,confirmed);
-                    }
-                }
-                profilesConfirmed=true;
-                status="BMD7 confirmado en ambos; esperando señales recientes";
+                token.ThrowIfCancellationRequested();
+                try{await ConfigureOne(link,token);}
+                catch(OperationCanceledException) when(token.IsCancellationRequested){throw;}
+                catch(Exception e){failures.Add(FootName(link)+": "+(e is OperationCanceledException?"tiempo agotado":e.Message));}
             }
-            catch(OperationCanceledException) when(token.IsCancellationRequested) { throw; }
-            catch(Exception e)
+            token.ThrowIfCancellationRequested();
+            profilesConfirmed=failures.Count==0&&links.All(l=>session.Get(l.Id).Profile==BiofitRunnerBleSession.RequiredMask&&session.Get(l.Id).Streaming);
+            if(!profilesConfirmed)
             {
-                status="Configuracion bloqueada: "+(e is OperationCanceledException?"tiempo agotado; verificar CAL/EJES y quietud":e.Message);
+                status="Configuracion bloqueada: "+string.Join(" / ",failures);
+                return;
             }
+            UpdateConfigurationStatus(Time.realtimeSinceStartupAsDouble);
+        }
+        private bool AxisRestorePending(double now)=>profilesConfirmed&&links.All(l=>{
+            var f=session.Get(l.Id);return f.Connected&&f.Firmware==231&&f.Profile==BiofitRunnerBleSession.RequiredMask&&f.Streaming&&f.StatusCurrent(now)&&f.BasicCalibrationOk;
+        })&&links.Any(l=>session.Get(l.Id).NeedsAxisRestore(now));
+        private void UpdateConfigurationStatus(double now)
+        {
+            if(!profilesConfirmed)return;
+            var missing=links.Where(l=>session.Get(l.Id).NeedsAxisRestore(now)).Select(FootName).ToArray();
+            status=missing.Length!=0?"XYZ NO "+string.Join("/",missing)+": alinear montaje y APLICAR BMD7":
+                "BMD7 confirmado; esperando CAL, XYZ y AXES recientes";
         }
         internal async void RetryProfile()
         {
@@ -505,9 +536,10 @@ namespace Biofit.Runner.Motion
         {
             var f=session.Get(id);var a=f.LastAxes;double now=Time.realtimeSinceStartupAsDouble;
             string basic=(id==1?"IZQUIERDO":"DERECHO")+" | "+(f.Connected?"GATT OK":"SIN ENLACE")+" | FW "+(f.Firmware==0?"?":f.Firmware.ToString())+
-                "\nBMD "+(f.Profile<0?"?":f.Profile.ToString())+" | CAL/EJES "+(f.StatusCurrent(now)&&f.CalibrationOk?"OK":"NO");
+                "\nBMD "+(f.Profile<0?"?":f.Profile.ToString())+" | CAL "+(f.StatusCurrent(now)?f.CalibrationStatus:"?")+" | XYZ "+(f.StatusCurrent(now)?(f.AnatomicalAxesOk?"OK":"NO"):"?");
             if(!advanced)return basic+" | AXES "+(f.AxesCurrent(now)?"OK":"NO");
             return basic+" | reloj "+session.RecentClockSamples(id)+"/8"+
+                " | F "+f.Flags.ToString("X2")+
                 "\nSTATUS "+f.StatusCount+" | AXES "+f.AxesCount+" | UP "+f.UpCount+" | descartes "+f.Rejected+
                 string.Format("\nX {0:F2}g Y {1:F2}g Z {2:F2}g | G {3:F1} dps",a.ForwardG,a.LeftG,a.UpG,a.GyroDps);
         }
@@ -609,12 +641,13 @@ namespace Biofit.Runner.Motion
                 reconnect.Confirm();blockedSince=double.NaN;connectStage="READY";
                 if(!wasReady){Debug.Log("[BIOFIT BLE R0.7.1] BILATERAL_READY | AUTO ACTIVO");Lab.Note("BLE_RECONNECT",BiofitRunnerLabCapture.Now,"BILATERAL_READY|FW231|BMD7|CAL_AXES|CLOCK");}
             }
-            else if(connected&&!busy&&!paused&&reconnect.Armed)
+            else if(connected&&!busy&&!paused&&reconnect.Armed&&!AxisRestorePending(now))
             {
                 if(double.IsNaN(blockedSince))blockedSince=now;
                 else if(now-blockedSince>3.5){Lab.Note("BLE_RECONNECT",BiofitRunnerLabCapture.Now,"WATCHDOG_GATE_STALE");Stop("Senales o calibracion no vigentes; reconectando");blockedSince=double.NaN;}
             }
             else blockedSince=double.NaN;
+            if(connected&&!busy&&!current&&profilesConfirmed)UpdateConfigurationStatus(now);
             wasReady=current;
             SyncGameplayBoundary();
             EditorControls();
