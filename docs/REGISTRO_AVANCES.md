@@ -363,6 +363,10 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **Evidencia:** usuario confirma acceso a PRACTICE en Editor R0.8; capturas muestran botón naranja por delante de SETTINGS/PRUEBAS, texto cortado a derecha. No se infiere validación física ni APK nueva. Causa de código: Instantiate clon al final de hermanos, no sincroniza visibilidad y no comprueba popups.
 - **Cambio:** companion `tools/native/BiofitRunnerPracticeNativeR081.cs.txt`, inserta clon antes de PLAY en orden de hermanos, sincroniza activo/interactable, oculta ante Settings/Missions/Leaderboard/Shop, partida o PLAY inactivo; bloquea solicitudes cubiertas y ajusta rectángulo/size del texto. Misma ruta StartSelected. No tocar firmware, detectores, escena, BLE ni grabación. Nueva migración local `tools/Aplicar-MenuR081.ps1` verifica 6 hashes R08, copia de seguridad companion/manifest, rollback y actualización de hash Native; idempotente. Build exige marker MENU_LAYER. Tests fixtures de modal, reapertura, clic bloqueado e instalación; CI pendiente. Validar UI real y compilación local; no declarar corregida visualmente sin prueba.
 
+### R0.8.1 — Corrección del fixture de CI
+
+- Primera ejecución 46654465463: Python y migraciones/Java correctas; compilación C# de fixture falló por comparar `T` en vez de `typeof(T)`. Se corrige exclusivamente el mock; no cambia el código de la app. Revalidación pendiente.
+
 ### Plantilla para nuevas entradas
 
 ```markdown

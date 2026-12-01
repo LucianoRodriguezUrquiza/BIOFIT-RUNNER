@@ -33,7 +33,7 @@ namespace UnityEngine
     {
         public static object LastClone;
         public static void Destroy(GameObject o){o.SetActive(false);}
-        public static T[] FindObjectsByType<T>(FindObjectsInactive inactive,FindObjectsSortMode sort)=>T==typeof(SettingPopup)?(T[])(object)SettingPopup.All:System.Array.Empty<T>();
+        public static T[] FindObjectsByType<T>(FindObjectsInactive inactive,FindObjectsSortMode sort)=>typeof(T)==typeof(SettingPopup)?(T[])(object)SettingPopup.All:System.Array.Empty<T>();
         public static T Instantiate<T>(T source,Transform parent,bool keep) where T:new(){var result=new T();LastClone=result;return result;}
     }
     public enum FindObjectsInactive{Include}
