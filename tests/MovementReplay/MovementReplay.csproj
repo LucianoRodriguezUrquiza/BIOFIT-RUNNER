@@ -13,13 +13,14 @@
     <Compile Include="../../Assets/BIOFIT-RUNNER/Scripts/Motion/BiofitRunnerClockAligner.cs" Link="BiofitRunnerClockAligner.cs" />
     <Compile Include="../../Assets/BIOFIT-RUNNER/Scripts/Motion/BiofitRunnerBleSession.cs" Link="BiofitRunnerBleSession.cs" />
     <Compile Include="../../Assets/BIOFIT-RUNNER/Scripts/Motion/BiofitRunnerBmdNegotiation.cs" Link="BiofitRunnerBmdNegotiation.cs" />
-    <Compile Include="../../tools/native/BiofitRunnerNativeMotion.cs.txt" Link="BiofitRunnerNativeMotion.cs" />
+    <Compile Include="../../tools/native/BiofitRunnerNativeMotionR08.cs.txt" Link="BiofitRunnerNativeMotion.cs" />
     <Compile Include="NativeMotionMocks.cs" />
     <Compile Include="../../Assets/BIOFIT-RUNNER/Scripts/Motion/BiofitRunnerLabCapture.cs" Link="BiofitRunnerLabCapture.cs" />
     <Compile Include="../../Assets/BIOFIT-RUNNER/Scripts/Motion/BiofitRunnerMovementCoreR06.cs" Link="BiofitRunnerMovementCoreR06.cs" />
     <Compile Include="../../Assets/BIOFIT-RUNNER/Scripts/Motion/BiofitRunnerPracticeProtocol.cs" Link="BiofitRunnerPracticeProtocol.cs" />
     <Compile Include="../../Assets/BIOFIT-RUNNER/Scripts/Motion/BiofitRunnerMotionRelay.cs" Link="BiofitRunnerMotionRelay.cs" />
-    <Compile Include="../../tools/native/BiofitRunnerPracticeNative.cs.txt" Link="BiofitRunnerPracticeNative.cs" />
+    <Compile Include="../../tools/native/BiofitRunnerPracticeNativeR08.cs.txt" Link="BiofitRunnerPracticeNative.cs" />
+    <Compile Include="../../Assets/BIOFIT-RUNNER/Scripts/Motion/BiofitRunnerMovementCoreR08.cs" Link="BiofitRunnerMovementCoreR08.cs" />
     <Compile Include="Program.cs" />
   </ItemGroup>
 </Project>

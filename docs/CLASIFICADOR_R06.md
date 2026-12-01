@@ -54,3 +54,6 @@ Cerrar Unity, git pull --ff-only desde proyecto existente. No repetir script R0.
 
 
 **Ensayo físico R0.6:** mal funcionamiento con los tres perfiles. R0.7 conserva criterios para auditar en partida; ver [PRACTICE_R07.md](PRACTICE_R07.md).
+
+
+**R0.8:** motor R08 activo; R06 queda para replay histórico. Ver [CONTROL_R08.md](CONTROL_R08.md).

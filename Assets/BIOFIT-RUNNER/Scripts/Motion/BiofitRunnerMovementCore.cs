@@ -5,7 +5,7 @@ namespace Biofit.Runner.Motion
 {
     // Z arriba, X adelante, Y izquierda: EJES DEL CUERPO, no del encapsulado.
     // Tiempos en segundos de un unico reloj monotónico ya alineado entre BLE.
-    public enum MotionAction { Left, Right, Jump, Slide, AdvanceOn, AdvanceOff }
+    public enum MotionAction { Left, Right, Jump, Slide, AdvanceOn, AdvanceOff, Walk, Run }
 
     public struct AnkleAxes
     {

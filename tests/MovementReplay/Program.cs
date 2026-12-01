@@ -651,9 +651,12 @@ internal static class Replay
         BiofitRunnerPracticeNative.SetAllowed(false);
         BiofitRunnerPracticeNative.BindMenu(owner,run,null,null);
         var practice=(UnityEngine.UI.Button)UnityEngine.Object.LastClone;
-        Check(!practice.interactable&&run.interactable,"R07 practice requiere captura/listo, PLAY no bloqueado");
+        Check(practice.interactable&&run.interactable,"R08 botones visibles, no rechazo silencioso");
+        practice.onClick.Invoke();
+        Check(BiofitRunnerPracticeNative.TakeMenuRequest()==2&&BiofitRunnerPracticeNative.StartSelected(true,false)!="OK","R08 practice informa requisito de captura");
         BiofitRunnerPracticeNative.SetAllowed(true);BiofitRunnerPracticeNative.BindMenu(owner,run,null,null);
         practice.onClick.Invoke();
+        Check(BiofitRunnerPracticeNative.TakeMenuRequest()==2&&BiofitRunnerPracticeNative.StartSelected(true,false)=="OK","R08 practice arranca por selector");
         Check(BiofitRunnerPracticeNative.GetPractice()&&BiofitRunnerPracticeNative.GetPlaying(),"R07 practica usa ciclo nativo real (fixture)");
         var t=owner.Game.trackManager;
         BiofitRunnerNativeMotion.SetSession(true);int epoch=BiofitRunnerNativeMotion.GetEpoch();
@@ -663,7 +666,19 @@ internal static class Replay
         BiofitRunnerNativeMotion.SetSession(false);
         Check(!BiofitRunnerNativeMotion.GateTrack(t),"R07 perdida BLE frena mundo");
         Check(BiofitRunnerPracticeNative.QuitPractice()&&!BiofitRunnerPracticeNative.GetPractice()&&!BiofitRunnerNativeMotion.GetRunExists(),"R07 salida limpia");
-        owner.StartGame();Check(!BiofitRunnerPracticeNative.GetPractice(),"R07 PLAY posterior no hereda practica");owner.Game.QuitToLoadout();
+        run.onClick.Invoke();Check(BiofitRunnerPracticeNative.TakeMenuRequest()==1,"R08 PLAY abre selector");
+        Check(BiofitRunnerPracticeNative.StartSelected(false,true)=="OK","R08 seleccion avance automatico");
+        Check(!BiofitRunnerPracticeNative.GetPractice()&&BiofitRunnerNativeMotion.GetAutomatic(),"R08 PLAY no hereda practice");
+        t=owner.Game.trackManager;BiofitRunnerNativeMotion.SetSession(true);epoch=BiofitRunnerNativeMotion.GetEpoch();
+        Check(BiofitRunnerNativeMotion.GateTrack(t),"R08 automatico avanza sin pasos");
+        Check(BiofitRunnerNativeMotion.Submit("JUMP",epoch)&&BiofitRunnerNativeMotion.Submit("ADVANCE_OFF",epoch)&&BiofitRunnerNativeMotion.GateTrack(t),"R08 automatico conserva salto e ignora parada marcha");
+        BiofitRunnerNativeMotion.SetSession(false);Check(!BiofitRunnerNativeMotion.GateTrack(t),"R08 automatico frena sin BLE");
+        owner.Game.QuitToLoadout();
+        Check(BiofitRunnerPracticeNative.StartSelected(false,false)=="OK","R08 modo corporal");
+        t=owner.Game.trackManager;BiofitRunnerNativeMotion.SetSession(true);epoch=BiofitRunnerNativeMotion.GetEpoch();
+        Check(!BiofitRunnerNativeMotion.GateTrack(t),"R08 corporal arranca quieto");
+        BiofitRunnerNativeMotion.Submit("ADVANCE_ON",epoch);BiofitRunnerNativeMotion.Submit("WALK",epoch);float slow=BiofitRunnerNativeMotion.BodySpeed(t);
+        BiofitRunnerNativeMotion.Submit("RUN",epoch);Check(BiofitRunnerNativeMotion.BodySpeed(t)>slow,"R08 dos velocidades reales");owner.Game.QuitToLoadout();
 
         var relay=new BiofitRunnerMotionRelay();
         var input=new Biofit.Runner.BiofitRunnerInputBridge();
@@ -686,10 +701,101 @@ internal static class Replay
         Check(!input.Advancing,"R07 gate invalida avance y estados paralelos");
     }
 
+
+    private static void R08CadenceAndGesture()
+    {
+        var c=new BiofitRunnerMovementCoreR08();var log=new List<MotionAction>();c.ActionEmitted+=log.Add;
+        Action<double> frame=t=>{c.FeedAxes(Axis(1,t));c.FeedAxes(Axis(2,t+.001));};
+        for(int i=0;i<=20;i++)frame(i*.05);
+        for(int i=0;i<7;i++){
+            double at=1.05+i*.50;frame(at);c.FeedUp((byte)(i%2+1),at+.005,.32f);
+            for(int n=1;n<10;n++)frame(at+n*.05);
+        }
+        Check(c.Advancing&&!c.Running&&Count(log,MotionAction.Walk)==1,"R08 caminar .50s");
+        for(int i=0;i<12;i++){
+            double at=4.55+i*.35;frame(at);c.FeedUp((byte)(i%2+2>2?1:2),at+.005,.35f);
+            for(int n=1;n<7;n++)frame(at+n*.05);
+        }
+        Check(c.Advancing&&c.Running&&Count(log,MotionAction.Run)==1,"R08 trotar .35s y sin sprint");
+        double end=4.55+11*.35+.005;
+        for(int i=1;i<=40;i++)frame(end+i*.05);
+        Check(c.Advancing,"R08 persiste dos segundos sin pasos");
+        for(int i=41;i<=52;i++)frame(end+i*.05);
+        Check(!c.Advancing,"R08 se detiene despues de 2.5s");
+        frame(12);c.FeedUp(1,12.01,1.1f);c.FeedUp(2,12.03,1.2f);
+        Check(Count(log,MotionAction.Jump)==1,"R08 par fuerte bilateral");
+        frame(12.3);c.FeedUp(1,12.31,2f);c.FeedUp(2,12.33,2f);
+        Check(Count(log,MotionAction.Jump)==1,"R08 no duplica aterrizaje");
+        frame(13.2);c.FeedUp(1,13.21,1.1f);c.FeedUp(2,13.23,1.2f);
+        Check(Count(log,MotionAction.Jump)==2,"R08 rearme salto");
+        c.Reset();log.Clear();
+        for(int i=0;i<3;i++){double t=20+i*.5;frame(t);c.FeedUp((byte)(i%2+1),t+.005,.3f);}
+        Check(c.Advancing,"R08 marcha reiniciada");
+        c.Tick(21.6);Check(!c.Advancing,"R08 BLE stale no espera 2.5s");
+        c.Reset();log.Clear();for(int i=0;i<5;i++)frame(30+i*.05);
+        for(int i=0;i<6;i++){double t=30.25+i*.05;c.FeedAxes(Axis(1,t,0,.8f,0,100));c.FeedAxes(Axis(2,t+.001));if(i==0)c.FeedUp(1,t+.01,.15f);}
+        for(int i=0;i<6;i++){double t=30.55+i*.05;c.FeedAxes(Axis(1,t));c.FeedAxes(Axis(2,t+.001,0,.8f,0,100));if(i==0)c.FeedUp(2,t+.01,.16f);}
+        Check(Count(log,MotionAction.Left)==1,"R08 lateral izquierdo confirma acompanante");
+        for(int i=0;i<20;i++)frame(30.9+i*.05);
+        for(int i=0;i<6;i++){double t=32+i*.05;c.FeedAxes(Axis(2,t,0,-.8f,0,100));c.FeedAxes(Axis(1,t+.001));if(i==0)c.FeedUp(2,t+.01,.15f);}
+        for(int i=0;i<6;i++){double t=32.3+i*.05;c.FeedAxes(Axis(2,t));c.FeedAxes(Axis(1,t+.001,0,-.8f,0,100));if(i==0)c.FeedUp(1,t+.01,.16f);}
+        Check(Count(log,MotionAction.Right)==1,"R08 lateral derecho y retorno");
+        c.Reset();log.Clear();
+        for(int i=0;i<5;i++)frame(40+i*.05);
+        for(int i=0;i<6;i++){double t=40.25+i*.05;c.FeedAxes(Axis(2,t,-.65f,.7f,0,100));c.FeedAxes(Axis(1,t+.001));if(i==0)c.FeedUp(2,t+.01,.16f);}
+        for(int i=0;i<20;i++)frame(40.55+i*.05);
+        Check(Count(log,MotionAction.Slide)==1&&Count(log,MotionAction.Right)==0,"R08 estocada derecha con Y fuerte no es lateral");
+    }
+
+    private static int ReplayR08Csv(string path,string profile)
+    {
+        if(!BiofitRunnerLabFile.Verify(path))throw new System.IO.InvalidDataException("CSV privado no verificado");
+        var c=new BiofitRunnerMovementCoreR08();
+        if(!Enum.TryParse<BiofitRunnerMovementCoreR06.FilterProfile>(profile,true,out var p)||
+            !Enum.IsDefined(typeof(BiofitRunnerMovementCoreR06.FilterProfile),p))
+            throw new ArgumentException("Perfil: Equilibrado, Sensible o Estable");
+        c.SetProfile(p);
+        var actions=new List<Tuple<double,MotionAction>>();
+        var labels=new List<Tuple<double,string>>();
+        c.ActionEmitted+=a=>actions.Add(Tuple.Create(c.EventTime,a));
+        var inv=System.Globalization.CultureInfo.InvariantCulture;
+        int axes=0,ups=0;
+        foreach(string line in System.IO.File.ReadLines(path))
+        {
+            if(line.StartsWith("#")||line.StartsWith("session_id;"))continue;
+            string[] f=line.Split(';');
+            if(f[1]=="LABEL_START"){labels.Add(Tuple.Create(double.Parse(f[3],inv)/1000,f[6]));continue;}
+            if(f[1]!="CORE_AXES"&&f[1]!="CORE_EVENT")continue;
+            double t=double.Parse(f[5],inv)/1000;
+            byte[] bytes=Convert.FromHexString(f[21]);
+            if(f[1]=="CORE_AXES"&&BiofitRunnerPacketDecoder.TryAxes(bytes,t,out var sample,out _,out _))
+            {c.FeedAxes(sample);axes++;}
+            if(f[1]=="CORE_EVENT"&&BiofitRunnerPacketDecoder.TryUp(bytes,out byte foot,out _,out _,out float g))
+            {c.FeedUp(foot,t,g);ups++;}
+            // CSV has no exact frame boundaries. This is a causal approximation
+            // using recorded processing time, not an Android/Unity simulation.
+            c.Tick(double.Parse(f[2],inv)/1000);
+        }
+        c.Tick(c.EventTime+2);
+        Console.WriteLine("R08 "+p+" AXES "+axes+" UP "+ups);
+        var counts=new SortedDictionary<string,int>();
+        foreach(var a in actions)
+        {
+            string label="SIN_ETIQUETA";
+            foreach(var l in labels)if(l.Item1<=a.Item1)label=l.Item2;else break;
+            string key=label+" "+a.Item2;
+            counts[key]=counts.TryGetValue(key,out int n)?n+1:1;
+            Console.WriteLine(a.Item1.ToString("F3",inv)+" "+key);
+        }
+        foreach(var pair in counts)Console.WriteLine(pair.Key+": "+pair.Value);
+        return 0;
+    }
+
     public static int Main(string[] args)
     {
         try
         {
+            if(args.Length>=2&&args[0]=="--csv-r08")return ReplayR08Csv(args[1],args.Length>=3?args[2]:"Equilibrado");
             if(args.Length>=2&&args[0]=="--csv")return ReplayR06Csv(args[1],args.Length>=3?args[2]:"Equilibrado");
             LateralRequiresFollowerAndRearm();
             RightLane();
@@ -710,6 +816,7 @@ internal static class Replay
             R07ProtocolAndReconnect();
             R07LongCapture();
             R07NativeAndRelay();
+            R08CadenceAndGesture();
             Console.WriteLine("BIOFIT RUNNER motion replay OK: "+passed+" assertions");
             return 0;
         }

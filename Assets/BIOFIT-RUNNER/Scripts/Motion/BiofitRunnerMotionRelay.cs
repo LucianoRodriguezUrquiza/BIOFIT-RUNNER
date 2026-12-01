@@ -17,10 +17,10 @@ namespace Biofit.Runner.Motion
         [SerializeField] private bool verboseDiagnostic;
         private readonly object gate = new object();
         private readonly Queue<Packet> packets = new Queue<Packet>();
-        private readonly BiofitRunnerMovementCoreR06 classifier = new BiofitRunnerMovementCoreR06();
+        private readonly BiofitRunnerMovementCoreR08 classifier = new BiofitRunnerMovementCoreR08();
         private bool validatedSession;
         private bool parallel;
-        private readonly BiofitRunnerMovementCoreR06[] shadows={new BiofitRunnerMovementCoreR06(),new BiofitRunnerMovementCoreR06(),new BiofitRunnerMovementCoreR06()};
+        private readonly BiofitRunnerMovementCoreR08[] shadows={new BiofitRunnerMovementCoreR08(),new BiofitRunnerMovementCoreR08(),new BiofitRunnerMovementCoreR08()};
         private Packet currentPacket;
         private bool processingPacket;
         private double tickTime;
@@ -180,6 +180,8 @@ namespace Biofit.Runner.Motion
                 case MotionAction.Slide: inputBridge.SendSlide(); break;
                 case MotionAction.AdvanceOn: inputBridge.SetAdvancing(true); break;
                 case MotionAction.AdvanceOff: inputBridge.SetAdvancing(false); break;
+                case MotionAction.Walk: inputBridge.SendSpeed(false); break;
+                case MotionAction.Run: inputBridge.SendSpeed(true); break;
             }
         }
         private void OnDiagnostic(string s)

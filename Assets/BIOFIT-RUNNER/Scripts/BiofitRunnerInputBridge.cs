@@ -41,6 +41,8 @@ namespace Biofit.Runner
             Report(active ? "ADVANCE_ON" : "ADVANCE_OFF");
         }
 
+        public void SendSpeed(bool running) { Report(running?"RUN":"WALK"); }
+
         public void SendLeft()
         {
             onChangeLane.Invoke(-1);
@@ -74,6 +76,8 @@ namespace Biofit.Runner
 
             switch (action.Trim().ToUpperInvariant())
             {
+                case "WALK": SendSpeed(false); return true;
+                case "RUN": SendSpeed(true); return true;
                 case "ADVANCE_ON": SetAdvancing(true); return true;
                 case "ADVANCE_OFF": SetAdvancing(false); return true;
                 case "LEFT": SendLeft(); return true;

@@ -21,6 +21,8 @@ public class TrackManager : MonoBehaviour {
  }
  void Update() {
   // BIOFIT_R04 WORLD_GATE
+  m_Speed = minSpeed;
+  if (!BiofitRunnerNativeMotion.GateTrack(this)) return;
   if (!m_IsTutorial)
   {
    //check for next rank achieved
@@ -116,5 +118,19 @@ try{
     Assert $failed 'Reject missing anchor'
     Assert (([IO.File]::ReadAllText($t)) -ceq $before) 'No writes on anchor failure'
     Assert (!(Test-Path (Join-Path $r 'Tracks\BiofitRunnerPracticeNative.cs'))) 'No companion on rejected patch'
-    Write-Host 'R0.7 practice migration synthetic tests OK'
+    $upgrade=Join-Path (Split-Path $PSScriptRoot -Parent) 'tools\Aplicar-ControlR08.ps1'
+    $new=Join-Path $root 'upgrade';$nr=MakeFixture $new $false
+    & $script -ProjectRoot $new -Fixture
+    & $upgrade -ProjectRoot $new -Fixture
+    $nt=Join-Path $nr 'Tracks\TrackManager.cs'
+    $ng=Join-Path $nr 'GameManager\GameState.cs'
+    $nm=Join-Path $nr 'Tracks\BiofitRunnerNativeMotion.cs'
+    Assert (([IO.File]::ReadAllText($nt)).Contains('BIOFIT_R08 SPEED')) 'R08 speed hook'
+    Assert (([IO.File]::ReadAllText($ng)).Contains('BIOFIT_R08 BODY_NO_FTUE')) 'R08 bypass restrictive tutorial'
+    Assert (([IO.File]::ReadAllText($nm)).Contains('BodySpeed')) 'R08 companion'
+    & $upgrade -ProjectRoot $new -Fixture
+    [IO.File]::AppendAllText($ng,'// local edit')
+    $failed=$false;try{& $upgrade -ProjectRoot $new -Fixture}catch{$failed=$true}
+    Assert $failed 'R08 refuses local edits'
+    Write-Host 'R0.7/R0.8 practice migration synthetic tests OK'
 }finally{if(Test-Path $root){Remove-Item -LiteralPath $root -Recurse -Force}}

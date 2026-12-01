@@ -12,7 +12,9 @@ namespace Biofit.Runner.Motion
         private MethodInfo getBody,getEpoch,getActive,getExists,getAdvancing,setBody,setSession,submit;
         private bool fault;
         private Type practiceType;
-        private MethodInfo practiceAllowed,practiceGet,practicePlaying,practiceQuit,practiceSnapshot;
+        private MethodInfo practiceAllowed,practiceGet,practicePlaying,practiceQuit,practiceSnapshot,menuRequest,startSelected;
+        public int TakeMenuRequest()=>PracticeAvailable?Read(menuRequest,0):0;
+        public string StartSelected(bool training,bool automatic)=>PracticeAvailable?Read(startSelected,"HOOK NO DISPONIBLE",training,automatic):"HOOK NO DISPONIBLE";
         public bool PracticeAvailable=>practiceType!=null&&!fault;
         public bool Practice=>PracticeAvailable&&Read(practiceGet,false);
         public bool PracticePlaying=>PracticeAvailable&&Read(practicePlaying,false);
@@ -56,6 +58,8 @@ namespace Biofit.Runner.Motion
                 practiceAllowed=PracticeMethod("SetAllowed",typeof(void),typeof(bool));
                 practiceGet=PracticeMethod("GetPractice",typeof(bool));practicePlaying=PracticeMethod("GetPlaying",typeof(bool));
                 practiceQuit=PracticeMethod("QuitPractice",typeof(bool));practiceSnapshot=PracticeMethod("Snapshot",typeof(string));
+                menuRequest=PracticeMethod("TakeMenuRequest",typeof(int));
+                startSelected=PracticeMethod("StartSelected",typeof(string),typeof(bool),typeof(bool));
                 SetSession(false);
                 SetBody(PlayerPrefs.GetInt("BiofitRunner.BodyMode",1)!=0);
             }

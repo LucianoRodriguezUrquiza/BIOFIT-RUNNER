@@ -234,7 +234,7 @@ namespace Biofit.Runner.Motion
                     SavedPath="";PartialPath=file.Partial;start=segmentStart=at;stop=at;segment=0;label="SIN_ETIQUETA";
                     timeline.Clear();timeline.Add(Tuple.Create(at,label,segment));
                     recording=true;message="Grabando";
-                    Write("REC_START",at,at,0,null,double.NaN,-1,"R0.7; FW231/BMD7; lateral ida y vuelta; estocada retorno","");
+                    Write("REC_START",at,at,0,null,double.NaN,-1,"R0.8; FW231/BMD7; lateral ida y vuelta; estocada retorno","");
                     Write("LABEL_START",at,at,0,null,double.NaN,-1,label,"");
                     return true;
                 }

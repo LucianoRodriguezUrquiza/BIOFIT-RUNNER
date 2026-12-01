@@ -269,11 +269,11 @@ namespace Biofit.Runner.Motion
         private void BuildFilters()
         {
             NativeButton("X",.035f,.86f,.16f,.97f,Close);
-            Label("FILTROS R0.6",.19f,.86f,.94f,.97f,40,true);
+            Label("FILTROS R0.8",.19f,.86f,.94f,.97f,40,true);
             filterStatus=Label("",.06f,.74f,.94f,.85f,25);
-            Label("Referencia relativa, ventana de impulso y rearme supervisado. BMD7 no cambia.",.06f,.60f,.94f,.74f,23);
+            Label("Cadencia, evidencia bilateral y rearme supervisado. BMD7 no cambia.",.06f,.60f,.94f,.74f,23);
             string[] names={"EQUILIBRADO","SENSIBLE","ESTABLE"};
-            string[] desc={"Recomendado: umbrales ajustados al ensayo","Gestos mas suaves; puede aumentar falsos positivos","Mayor exigencia; puede perder gestos leves"};
+            string[] desc={"Recomendado: dos ensayos de referencia","Gestos mas suaves; puede aumentar falsos positivos","Mayor exigencia; puede perder gestos leves"};
             for(int i=0;i<names.Length;i++)
             {
                 int index=i;float top=.59f-i*.155f;

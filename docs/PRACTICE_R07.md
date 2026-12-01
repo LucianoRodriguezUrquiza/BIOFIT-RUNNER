@@ -26,3 +26,6 @@ CI: pruebas sintéticas de 50 consignas/300s, reintentos, captura extensa con m�
 
 
 **R0.7.1:** primera conexión exclusivamente manual, auto solo tras READY previa. Ver [BLE_R071.md](BLE_R071.md); esta política prevalece sobre R0.7.
+
+
+**R0.8:** acceso por solicitud/modal y CAPTURE_MODE, protocolo sin cambio de duración; ver [CONTROL_R08.md](CONTROL_R08.md).

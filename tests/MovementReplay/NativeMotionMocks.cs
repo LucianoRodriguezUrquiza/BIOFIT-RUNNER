@@ -10,7 +10,7 @@ public sealed class TrackManager
 {
     public CharacterInputController characterController=new CharacterInputController();
     public bool isActiveAndEnabled=true,isLoaded=true;
-    public float timeToStart=-1,worldDistance,minSpeed=5,speed=5;
+    public float timeToStart=-1,worldDistance,minSpeed=5,speed=5,maxSpeed=10;
     public bool isTutorial;
 }
 public sealed class CharacterInputController
@@ -99,6 +99,7 @@ namespace Biofit.Runner
     {
         public event System.Action<string> ActionDispatched;
         public bool Advancing;
+        public void SendSpeed(bool running)=>ActionDispatched?.Invoke(running?"RUN":"WALK");
         public void SendLeft()=>ActionDispatched?.Invoke("LEFT");
         public void SendRight()=>ActionDispatched?.Invoke("RIGHT");
         public void SendJump()=>ActionDispatched?.Invoke("JUMP");

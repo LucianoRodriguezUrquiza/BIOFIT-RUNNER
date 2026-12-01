@@ -54,6 +54,8 @@ namespace Biofit.Runner.Motion
         private bool wasReady;
         private BiofitRunnerPracticeProtocol protocol;
         private BiofitRunnerPracticeUi practiceUi;
+        private BiofitRunnerPlayChoiceUi playChoice;
+        private bool choiceTraining;
         private double practiceSeen,nextGameSnapshot,nextStorageCheck;
         private bool observedRun;
         internal bool AutoReconnectWanted=>reconnect.Armed;
@@ -77,7 +79,7 @@ namespace Biofit.Runner.Motion
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
-            var go=new GameObject("BIOFIT RUNNER R0.7");
+            var go=new GameObject("BIOFIT RUNNER R0.8");
             DontDestroyOnLoad(go);
             go.AddComponent<BiofitRunnerInputBridge>();
             go.AddComponent<BiofitRunnerMotionRelay>();
@@ -136,7 +138,7 @@ namespace Biofit.Runner.Motion
                 lastGameCommand=action+(delivered?" [JUEGO]":" [RECHAZADO]");
             }
             lastAction=action+(delivered?" [JUEGO]":" [DETECTADO]");
-            Debug.Log("[BIOFIT RUNNER R0.7] "+lastAction);
+            Debug.Log("[BIOFIT RUNNER R0.8] "+lastAction);
         }
         private void SyncGameplayBoundary()
         {
@@ -190,7 +192,8 @@ namespace Biofit.Runner.Motion
                 relay.SetParallel(true);
                 relay.Observation+=OnLabObservation;
                 Lab.Note("SESSION",BiofitRunnerLabCapture.Now,"START_READY="+Ready,relay.ClassifierState);
-                Lab.Note("CONFIG_SNAPSHOT",BiofitRunnerLabCapture.Now,"R0.7 FILTER="+FilterName+" | "+FootSummary(1,true)+" | "+FootSummary(2,true),relay.ClassifierState);
+                Lab.Note("CAPTURE_MODE",BiofitRunnerLabCapture.Now,"LABORATORY");
+                Lab.Note("CONFIG_SNAPSHOT",BiofitRunnerLabCapture.Now,"R0.8 FILTER="+FilterName+" | "+FootSummary(1,true)+" | "+FootSummary(2,true),relay.ClassifierState);
                 labReady=Ready;
             }
         }
@@ -407,7 +410,7 @@ namespace Biofit.Runner.Motion
                 status="Verificando FW231 y calibracion; pies quietos";
                 using(var preflight=CancellationTokenSource.CreateLinkedTokenSource(token))
                 {
-                    preflight.CancelAfter(TimeSpan.FromSeconds(15));
+                    preflight.CancelAfter(TimeSpan.FromSeconds(30));
                     while(true)
                     {
                         preflight.Token.ThrowIfCancellationRequested();
@@ -560,6 +563,7 @@ namespace Biofit.Runner.Motion
         {
             SyncGameplayBoundary();
             if(Lab.Faulted){if(native!=null&&native.Practice)EndPractice("WRITER_ERROR");else _=FinishLabTask("WRITER_ERROR");}
+            TickPlayChoice();
             TickPractice();
             settingsUi?.Tick();
             double now=Time.realtimeSinceStartupAsDouble;
@@ -615,6 +619,37 @@ namespace Biofit.Runner.Motion
             SyncGameplayBoundary();
             EditorControls();
         }
+        private void TickPlayChoice()
+        {
+            if(native==null||!native.PracticeAvailable)return;
+            if(native.RunExists){playChoice?.Dispose();playChoice=null;return;}
+            int request=native.TakeMenuRequest();
+            if(request==0)return;
+            playChoice?.Dispose();choiceTraining=request==2;
+            if(choiceTraining&&Lab.Recording&&Ready)
+            {
+                string outcome=native.StartSelected(true,false);
+                if(outcome=="OK")return;
+                playChoice=new BiofitRunnerPlayChoiceUi(true,StartChoice,CloseChoice);
+                playChoice.Status(outcome);return;
+            }
+            playChoice=new BiofitRunnerPlayChoiceUi(choiceTraining,StartChoice,CloseChoice);
+            playChoice.Status(Application.isEditor?"VISTA PREVIA":!Ready?"Primero conecta ambos trackers":choiceTraining&&!Lab.Recording?"Inicia grabacion en PRUEBAS o pulsa INICIAR":"2/2 TRACKERS LISTOS");
+        }
+        private void CloseChoice(){playChoice?.Dispose();playChoice=null;}
+        private void StartChoice(bool automatic)
+        {
+            if(native==null||native.RunExists){playChoice?.Status("PARTIDA ACTIVA");return;}
+            if(!Ready&&!Application.isEditor){playChoice?.Status("SETTINGS > BLE > BUSCAR Y CONECTAR");return;}
+            if(choiceTraining&&!Lab.Recording&&!Application.isEditor)
+            {
+                StartLab();
+                if(!Lab.Recording){playChoice?.Status("No se pudo iniciar CSV: "+LabMessage);return;}
+            }
+            native.AllowPractice(Application.isEditor||(Lab.Recording&&Ready));
+            string result=native.StartSelected(choiceTraining,automatic);
+            if(result=="OK")CloseChoice();else playChoice?.Status(result);
+        }
         private long FreeBytes()
         {
 #if !UNITY_EDITOR
@@ -627,7 +662,7 @@ namespace Biofit.Runner.Motion
         {
             if(native==null||!native.PracticeAvailable)return;
             double at=BiofitRunnerLabCapture.Now;
-            if(native.RunExists&&!observedRun){observedRun=true;Lab.Note("GAME_START",at,native.Practice?"PRACTICE":"PLAY",native.Snapshot());}
+            if(native.RunExists&&!observedRun){observedRun=true;Lab.Note("CAPTURE_MODE",at,native.Practice?"PRACTICE":"PLAY",native.Snapshot());Lab.Note("GAME_START",at,native.Practice?"PRACTICE":"PLAY",native.Snapshot());}
             else if(!native.RunExists&&observedRun)
             {
                 observedRun=false;Lab.Note("GAME_END",at,"RETURN_MENU",native.Snapshot());
@@ -720,7 +755,7 @@ namespace Biofit.Runner.Motion
         {
             destroying=true;
             reconnect.Cancel();
-            practiceUi?.Dispose();
+            practiceUi?.Dispose();playChoice?.Dispose();
             if(Lab.Recording)_=FinishLabTask("DESTROY");
             if(relay!=null)relay.Observation-=OnLabObservation;
             native?.SetSession(false);

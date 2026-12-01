@@ -8,7 +8,7 @@ BLE=(D/"BiofitRunnerBleDiagnostic.cs").read_text(encoding="utf-8")
 UI=(D/"BiofitRunnerBleSettingsUi.cs").read_text(encoding="utf-8")
 class R06Contracts(unittest.TestCase):
     def test_real_runtime_replaced(self):
-        self.assertIn("new BiofitRunnerMovementCoreR06()",RELAY)
+        self.assertIn("new BiofitRunnerMovementCoreR08()",RELAY)
         self.assertNotIn("new BiofitRunnerMovementCore()",RELAY)
         self.assertIn("native.Dispatch(action,nativeEpoch)",BLE)
     def test_no_indefinite_latch(self):
@@ -24,7 +24,7 @@ class R06Contracts(unittest.TestCase):
     def test_profiles_and_capture(self):
         self.assertIn("CanChangeMode&&!LabBusy&&!busy",BLE)
         self.assertIn("BiofitRunner.FilterR06",BLE)
-        self.assertIn("R0.7 FILTER=",BLE)
+        self.assertIn("R0.8 FILTER=",BLE)
         self.assertIn('NativeButton("FILTROS"',UI)
         self.assertIn("owner.FilterName",UI)
     def test_no_label_reset_and_private_replay(self):

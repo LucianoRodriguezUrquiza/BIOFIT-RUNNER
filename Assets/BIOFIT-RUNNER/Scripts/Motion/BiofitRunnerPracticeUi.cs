@@ -55,5 +55,45 @@ namespace Biofit.Runner.Motion
         }
         public void Dispose(){if(root!=null){root.SetActive(false);UnityEngine.Object.Destroy(root);}}
     }
+    internal sealed class BiofitRunnerPlayChoiceUi : IDisposable
+    {
+        private readonly GameObject root;
+        private readonly Text status;
+        public BiofitRunnerPlayChoiceUi(bool practice,Action<bool> start,Action back)
+        {
+            root=new GameObject("BIOFIT PLAY CHOICE",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
+            var canvas=root.GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=31000;
+            var scaler=root.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1080,1920);
+            var panel=Node("Modal",root.transform,0,0,1,1);
+            var bg=panel.gameObject.AddComponent<Image>();bg.color=new Color32(22,28,31,245);bg.raycastTarget=true;
+            Label(panel,practice?"PRACTICE":"CAMINAR / CORRER",.08f,.72f,.92f,.88f,60);
+            status=Label(panel,"",.08f,.59f,.92f,.72f,36);
+            if(practice)Button(panel,"INICIAR PRACTICE",.1f,.43f,.9f,.56f,()=>start(false));
+            else
+            {
+                Button(panel,"ACTIVADO\nControl corporal",.1f,.43f,.9f,.56f,()=>start(false));
+                Button(panel,"DESACTIVADO\nAvance automatico",.1f,.27f,.9f,.40f,()=>start(true));
+            }
+            Button(panel,"VOLVER",.22f,.10f,.78f,.21f,back);
+        }
+        private static RectTransform Node(string n,Transform parent,float x,float y,float x1,float y1)
+        {
+            var o=new GameObject(n,typeof(RectTransform));o.transform.SetParent(parent,false);
+            var r=(RectTransform)o.transform;r.anchorMin=new Vector2(x,y);r.anchorMax=new Vector2(x1,y1);r.offsetMin=Vector2.zero;r.offsetMax=Vector2.zero;return r;
+        }
+        private static Text Label(Transform p,string s,float x,float y,float x1,float y1,int size)
+        {
+            var t=Node("Text",p,x,y,x1,y1).gameObject.AddComponent<Text>();t.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            t.fontStyle=FontStyle.Bold;t.color=Color.white;t.alignment=TextAnchor.MiddleCenter;t.resizeTextForBestFit=true;t.resizeTextMinSize=18;t.resizeTextMaxSize=size;t.fontSize=size;t.text=s;t.raycastTarget=false;return t;
+        }
+        private static void Button(Transform p,string text,float x,float y,float x1,float y1,Action click)
+        {
+            var r=Node(text,p,x,y,x1,y1);var im=r.gameObject.AddComponent<Image>();im.color=new Color32(87,112,76,255);
+            var b=r.gameObject.AddComponent<Button>();b.targetGraphic=im;b.onClick.AddListener(()=>click());
+            Label(r,text,.04f,.04f,.96f,.96f,42);
+        }
+        public void Status(string s){if(status!=null)status.text=s;}
+        public void Dispose(){if(root!=null){root.SetActive(false);UnityEngine.Object.Destroy(root);}}
+    }
 }
 #endif

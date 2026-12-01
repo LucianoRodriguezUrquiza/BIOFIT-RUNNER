@@ -21,7 +21,7 @@ namespace Biofit.Runner.Motion
             var j=new Prompt("SALTO","SALTA","Un salto bilateral","JUMP",5);
             var a=new Prompt("ESTOCADA_IZQUIERDA","ESTOCADA IZQUIERDA","Pie izquierdo atras y retorno","SLIDE",5);
             var b=new Prompt("ESTOCADA_DERECHA","ESTOCADA DERECHA","Pie derecho atras y retorno","SLIDE",5);
-            var w=new Prompt("CAMINAR","CAMINA EN EL LUGAR","Continuamente durante 10 segundos","ADVANCE_ON; ADVANCE_OFF al terminar",10);
+            var w=new Prompt("CAMINAR","CAMINA EN EL LUGAR","Continuamente durante 10 segundos","ADVANCE_ON WALK; ADVANCE_OFF tras pausa",10);
             var t=new Prompt("TROTAR","TROTA EN EL LUGAR","Continuamente durante 10 segundos","ADVANCE_ON; ADVANCE_OFF al terminar",10);
             return new[]{rest,l,j,b,w,r,a,t,j,r,rest,a,l,b,t,j,r,w,b,l,a,rest,r,j,w,l,a,t,b,r,j,l,rest,w,a,b,j,t,r,l,b,a,w,j,r,t,l,a,b,rest};
         }

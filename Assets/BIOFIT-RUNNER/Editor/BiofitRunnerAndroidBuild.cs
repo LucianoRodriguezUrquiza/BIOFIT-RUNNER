@@ -187,6 +187,8 @@ namespace Biofit.Runner.Editor
             if (!File.Exists(practice) || !File.ReadAllText(track).Contains("BIOFIT_R07 NO_OBSTACLES") ||
                 !File.ReadAllText(character).Contains("BIOFIT_R07 SNAPSHOT"))
                 return "Falta R0.7 local: cerra Unity y ejecuta tools/Aplicar-PracticeR07.ps1.";
+            if(!File.ReadAllText(native).Contains("BodySpeed") || !File.ReadAllText(practice).Contains("StartSelected") || !File.ReadAllText(track).Contains("BIOFIT_R08 SPEED"))
+                return "Falta R0.8 local: cerra Unity y ejecuta tools/Aplicar-ControlR08.ps1.";
             for (int i = 0; i < GameScenes.Length; i++)
             {
                 string path = GameScenes[i];
