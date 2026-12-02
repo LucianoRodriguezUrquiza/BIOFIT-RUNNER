@@ -24,7 +24,7 @@ class R06Contracts(unittest.TestCase):
     def test_profiles_and_capture(self):
         self.assertIn("CanChangeMode&&!LabBusy&&!busy",BLE)
         self.assertIn("BiofitRunner.FilterR06",BLE)
-        self.assertIn("R0.8 FILTER=",BLE)
+        self.assertIn("R0.9 MOTOR=",BLE)
         self.assertIn('NativeButton("FILTROS"',UI)
         self.assertIn("owner.FilterName",UI)
     def test_no_label_reset_and_private_replay(self):

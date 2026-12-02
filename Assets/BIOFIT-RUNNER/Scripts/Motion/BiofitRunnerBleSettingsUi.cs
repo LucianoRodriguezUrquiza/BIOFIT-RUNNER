@@ -14,7 +14,7 @@ namespace Biofit.Runner.Motion
         private Button about, connect, apply, disconnect, mode, testsButton, labStart, labStop, labExport, labArchive, labRecover, labSaf, labClose;
         private readonly List<Button> labMoves=new List<Button>();
         private Text labState,labInfo,labFile;
-        private bool labPage,filterPage;
+        private bool labPage,filterPage,motorPage;
         private Text filterStatus;
         private readonly List<Button> filterButtons=new List<Button>();
         private Text aboutLabel, status, footL, footR, command;
@@ -218,7 +218,7 @@ namespace Biofit.Runner.Motion
                 var obj=panel.GetChild(i).gameObject;
                 hidden.Add(obj);previous.Add(obj.activeSelf);
             }
-            advanced=false;labPage=lab;filterPage=false;
+            advanced=false;labPage=lab;filterPage=false;motorPage=false;
             BuildPage();
             foreach(var obj in hidden) if(obj!=null) obj.SetActive(false);
             page.transform.SetAsLastSibling();
@@ -235,6 +235,7 @@ namespace Biofit.Runner.Motion
             CopyImage(originalBackground,page.GetComponent<Image>());
             page.GetComponent<Image>().raycastTarget=true;
             if(labPage){BuildLab();return;}
+            if(motorPage){BuildMotors();return;}
             if(filterPage){BuildFilters();return;}
             NativeButton("X",.035f,.86f,.16f,.97f,Close);
             Label(advanced?"BLE - DIAGNOSTICO":"BLE",.19f,.86f,.94f,.97f,42,true);
@@ -269,9 +270,9 @@ namespace Biofit.Runner.Motion
         private void BuildFilters()
         {
             NativeButton("X",.035f,.86f,.16f,.97f,Close);
-            Label("FILTROS R0.8",.19f,.86f,.94f,.97f,40,true);
+            Label("FILTROS R0.9",.19f,.86f,.94f,.97f,40,true);
             filterStatus=Label("",.06f,.74f,.94f,.85f,25);
-            Label("Cadencia, evidencia bilateral y rearme supervisado. BMD7 no cambia.",.06f,.60f,.94f,.74f,23);
+            NativeButton("ALGORITMOS",.06f,.60f,.94f,.73f,()=>{motorPage=true;BuildPage();});
             string[] names={"EQUILIBRADO","SENSIBLE","ESTABLE"};
             string[] desc={"Recomendado: dos ensayos de referencia","Gestos mas suaves; puede aumentar falsos positivos","Mayor exigencia; puede perder gestos leves"};
             for(int i=0;i<names.Length;i++)
@@ -285,11 +286,36 @@ namespace Biofit.Runner.Motion
         }
         private void RefreshFilters()
         {
-            filterStatus.text="PERFIL: "+owner.FilterName+(owner.CanChangeFilter?"":" | bloqueado durante partida/grabacion");
+            filterStatus.text="MOTOR: "+owner.MotorName+" | "+owner.FilterName+(owner.CanChangeFilter?"":" | bloqueado durante partida/grabacion");
             for(int i=0;i<filterButtons.Count;i++)
             {
                 var b=filterButtons[i];b.interactable=owner.CanChangeFilter;
                 if(b.targetGraphic!=null)b.targetGraphic.color=i==owner.FilterIndex?new Color32(145,145,145,255):about.targetGraphic.color;
+            }
+        }
+        private void BuildMotors()
+        {
+            NativeButton("X",.035f,.86f,.16f,.97f,Close);
+            Label("ALGORITMOS",.19f,.86f,.94f,.97f,34,true);
+            filterStatus=Label("",.06f,.75f,.94f,.85f,23);
+            string[] names={"REFERENCIA R0.8","K08","KJ","HIBRIDO H"};
+            string[] descriptions={"Motor original","C86 selectivo + retorno","K08 + salto asimetrico","C86 + arbitraje temporal"};
+            for(int i=0;i<names.Length;i++)
+            {
+                int index=i;float top=.73f-i*.155f;
+                filterButtons.Add(NativeButton(names[i],.06f,top-.083f,.94f,top,()=>owner.SelectMotor(index)));
+                Label(descriptions[i],.06f,top-.145f,.94f,top-.083f,19);
+            }
+            NativeButton("VOLVER",.06f,.015f,.94f,.105f,()=>{motorPage=false;BuildPage();});
+            RefreshMotors();
+        }
+        private void RefreshMotors()
+        {
+            filterStatus.text="ACTIVO: "+owner.MotorName+" | "+owner.FilterName+(owner.CanChangeFilter?"":" | BLOQUEADO");
+            for(int i=0;i<filterButtons.Count;i++)
+            {
+                var b=filterButtons[i];b.interactable=owner.CanChangeFilter;
+                if(b.targetGraphic!=null)b.targetGraphic.color=i==owner.MotorIndex?new Color32(145,145,145,255):about.targetGraphic.color;
             }
         }
         private void BuildLab()
@@ -322,7 +348,7 @@ namespace Biofit.Runner.Motion
         private void RefreshLab()
         {
             bool rec=owner.Lab.Recording;
-            labInfo.text=(owner.Ready?"2/2 TRACKERS LISTOS":"SESION NO LISTA")+" | "+owner.FilterName+" | filas "+owner.Lab.Rows+(rec?"\nX: salir sin detener. PRACTICE en inicio.":"");
+            labInfo.text=(owner.Ready?"2/2 TRACKERS LISTOS":"SESION NO LISTA")+" | "+owner.MotorName+" | "+owner.FilterName+" | filas "+owner.Lab.Rows+(rec?"\nX: salir sin detener. PRACTICE en inicio.":"");
             labState.text=(rec?"GRABANDO":owner.Lab.Saving?"GUARDANDO":owner.LabMessage)+
                 "\nMOVIMIENTO: "+(rec?owner.Lab.Label:"—")+
                 "\nTIEMPO: "+TimeSpan.FromSeconds(owner.Lab.SegmentTime).ToString(@"mm\:ss\.ff")+" | TOTAL "+TimeSpan.FromSeconds(owner.Lab.Total).ToString(@"mm\:ss");
@@ -345,6 +371,7 @@ namespace Biofit.Runner.Motion
         private void Refresh()
         {
             if(labPage){RefreshLab();return;}
+            if(motorPage){RefreshMotors();return;}
             if(filterPage){RefreshFilters();return;}
             if(status==null) return;
             status.text=owner.Status+" | "+owner.GameplayStatus;
@@ -363,7 +390,7 @@ namespace Biofit.Runner.Motion
             SaveMacs();
             if(page!=null) {page.SetActive(false);UnityEngine.Object.Destroy(page);page=null;}
             for(int i=0;i<hidden.Count;i++) if(hidden[i]!=null) hidden[i].SetActive(previous[i]);
-            hidden.Clear();previous.Clear();macL=null;macR=null;labPage=false;filterPage=false;
+            hidden.Clear();previous.Clear();macL=null;macR=null;labPage=false;filterPage=false;motorPage=false;
         }
         public void Dispose()
         {

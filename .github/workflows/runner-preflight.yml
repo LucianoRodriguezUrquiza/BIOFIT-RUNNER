@@ -24,6 +24,13 @@ jobs:
       - name: Compilar C# y ejecutar replay sintético de movimientos
         run: dotnet run --project tests/MovementReplay/MovementReplay.csproj --configuration Release
 
+      - name: Paridad numerica C86 con patrones sinteticos de Astra
+        shell: bash
+        run: |
+          python3 -m venv /tmp/biofit-r09-venv
+          /tmp/biofit-r09-venv/bin/pip install numpy==2.2.6
+          /tmp/biofit-r09-venv/bin/python tests/generate_astra_r09_patterns.py /tmp/biofit-r09-patterns
+          dotnet run --project tests/MovementReplay/MovementReplay.csproj --configuration Release -- --astra-parity /tmp/biofit-r09-patterns
       - name: Exigir informe y estado por cada avance de codigo
         env:
           BIOFIT_BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}

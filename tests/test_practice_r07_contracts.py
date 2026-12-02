@@ -27,7 +27,7 @@ class R07(unittest.TestCase):
     def test_profiles_are_shadow_only(self):
         self.assertIn('shadows[i].ActionEmitted+=a=>ShadowNote',RELAY)
         self.assertIn("if(i!=(int)classifier.Profile)",RELAY)
-        self.assertIn('classifier.ActionEmitted += OnAction',RELAY)
+        self.assertIn('classifier.ActionEmitted += ReferenceNote',RELAY)
         self.assertIn("DetailSnapshot",CORE)
         self.assertIn('SHADOW_AXES',RELAY)
     def test_reconnect_gate(self):
@@ -38,7 +38,7 @@ class R07(unittest.TestCase):
         self.assertIn("session.Reset(1); session.Reset(2)",BLE)
         self.assertIn("!paused && session.Ready(now) && profilesConfirmed",BLE)
     def test_storage_and_automatic_markers(self):
-        self.assertIn("128L*1024*1024",BLE)
+        self.assertIn("256L*1024*1024",BLE)
         self.assertIn("16L*1024*1024",BLE)
         self.assertIn("PROMPT_START",LAB)
         self.assertIn("PROMPT_END",BLE)

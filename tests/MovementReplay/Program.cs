@@ -851,10 +851,68 @@ internal static class Replay
         Status(2,0x8c,2600,2.6);
         Check(!s.Ready(2.6)&&r.NeedsAxisRestore(2.6),"R082 perder XYZ bloquea de inmediato");
     }
+    private static void R09Contracts()
+    {
+        var model=new BiofitRunnerC86(); // validates packed original 694 doubles, hash, shape and scales
+        model.Gate(0,true);
+        for(int i=0;i<12;i++){double t=i*.05;for(int f=0;f<2;f++)model.FeedAxes(f,t,t,0,0,0,0,0,0);model.Advance(t,true);}
+        var features=model.FeatureSnapshot();var probs=model.ProbabilitySnapshot();
+        Check(features.Length==86&&probs.Length==6&&Math.Abs(features[85]-1)<1e-9,"R09 86 rasgos y seis clases");
+        double[] expected={.00014768590012914336,.9919979717054086,1.1911229083269061e-7,.0006707539222686091,.007143959861768008,3.9509498134870894e-5};
+        for(int i=0;i<6;i++)Check(Math.Abs(probs[i]-expected[i])<=1e-5,"R09 Astra caso_00 "+i);
+        double sum=0;foreach(double p in probs){Check(p>=0&&p<=1,"R09 probabilidad finita");sum+=p;}Check(Math.Abs(sum-1)<1e-12,"R09 softmax");
+        model.Gate(.6,false);Check(model.Context(.61)=="","R09 reinicio contexto");
+        foreach(var variant in new[]{BiofitRunnerMovementCoreR09.Variant.K08,BiofitRunnerMovementCoreR09.Variant.KJ,BiofitRunnerMovementCoreR09.Variant.H})
+        {
+            var core=new BiofitRunnerMovementCoreR09(variant,t=>"");
+            var actions=new List<MotionAction>();core.ActionEmitted+=actions.Add;
+            core.SetWall(1);core.FeedAxes(Axis(1,1));core.FeedAxes(Axis(2,1));
+            core.SetWall(1.01);core.FeedUp(1,1.01,.41f);core.SetWall(1.06);core.FeedUp(2,1.06,.26f);
+            Check(Count(actions,MotionAction.Jump)==(variant==BiofitRunnerMovementCoreR09.Variant.K08?0:1),"R09 salto diferenciado "+variant);
+            core.Reset();actions.Clear();
+            for(int i=0;i<81;i++)
+            {
+                double t=2+i*.05;core.SetWall(t);core.FeedAxes(Axis(1,t));core.FeedAxes(Axis(2,t));
+                if(i==5||i==13||i==21)core.FeedUp((byte)(i==13?2:1),t,.26f);
+                core.Tick(t);
+            }
+            Check(Count(actions,MotionAction.AdvanceOn)==1&&Count(actions,MotionAction.AdvanceOff)==1,"R09 marcha y parada "+variant);
+        }
+
+        // Real relay with mocked bridge: all four engines see the same packets.
+        // Exactly one stream reaches the bridge, regardless of selected motor.
+        for(int selected=0;selected<4;selected++)
+        {
+            var relay=new BiofitRunnerMotionRelay();
+            var input=new Biofit.Runner.BiofitRunnerInputBridge();
+            var ty=typeof(BiofitRunnerMotionRelay);
+            ty.GetField("inputBridge",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).SetValue(relay,input);
+            UnityEngine.Time.realtimeSinceStartupAsDouble=0;
+            ty.GetMethod("Awake",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).Invoke(relay,null);
+            relay.SelectMotor(selected);relay.SetParallel(true,false);relay.SetValidatedMotionSession(true);
+            int dispatch=0,proposals=0,observers=0;
+            input.ActionDispatched+=a=>{if(a=="ADVANCE_ON")dispatch++;};
+            relay.Observation+=(kind,t,receipt,foot,bytes,reason,state)=>{
+                if(kind=="MOTOR_COMMAND"&&reason.StartsWith("ADVANCE_ON ")){
+                    proposals++;if(reason.EndsWith("NOT_DISPATCHED"))observers++;
+                }
+            };
+            for(int i=0;i<34;i++)
+            {
+                double at=i*.05;UnityEngine.Time.realtimeSinceStartupAsDouble=at;
+                for(byte foot=1;foot<=2;foot++){byte[] b=new byte[20];b[0]=2;b[1]=foot;relay.EnqueueAxesPacket(b,at);}
+                if(i==8||i==16||i==24){byte[] up=new byte[16];up[0]=2;up[1]=(byte)(i==16?2:1);up[2]=3;up[12]=4;up[13]=1;relay.EnqueueEventPacket(up,at);}
+                ty.GetMethod("Update",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).Invoke(relay,null);
+            }
+            Check(dispatch==1&&proposals==4&&observers==3,"R09 cuatro propuestas y despacho unico "+selected);
+            relay.SetValidatedMotionSession(false);Check(!input.Advancing,"R09 parada inmediata gate "+selected);
+        }
+    }
     public static int Main(string[] args)
     {
         try
         {
+            if(args.Length>=2&&args[0]=="--astra-parity")return AstraParity.Run(args[1]);
             if(args.Length>=2&&args[0]=="--csv-r08")return ReplayR08Csv(args[1],args.Length>=3?args[2]:"Equilibrado");
             if(args.Length>=2&&args[0]=="--csv")return ReplayR06Csv(args[1],args.Length>=3?args[2]:"Equilibrado");
             LateralRequiresFollowerAndRearm();
@@ -878,6 +936,7 @@ internal static class Replay
             R07LongCapture();
             R07NativeAndRelay();
             R08CadenceAndGesture();
+            R09Contracts();
             Console.WriteLine("BIOFIT RUNNER motion replay OK: "+passed+" assertions");
             return 0;
         }

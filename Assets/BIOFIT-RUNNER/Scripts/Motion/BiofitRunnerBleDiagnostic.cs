@@ -95,6 +95,7 @@ namespace Biofit.Runner.Motion
             right=PlayerPrefs.GetString("BiofitRunner.RightMac",right);
             native=new BiofitRunnerNativeAdapter();
             relay.SelectFilter((BiofitRunnerMovementCoreR06.FilterProfile)PlayerPrefs.GetInt("BiofitRunner.FilterR06",0));
+            relay.SelectMotor(0); // reference at cold start; deliberate choice per experiment
             settingsUi=new BiofitRunnerBleSettingsUi(this);
         }
         // R0.7.1: no BLE request, permission dialog or automatic connection at startup.
@@ -105,6 +106,15 @@ namespace Biofit.Runner.Motion
         internal bool CanChangeFilter=>CanChangeMode&&!LabBusy&&!busy;
         internal string FilterName=>relay.Filter.ToString().ToUpperInvariant();
         internal int FilterIndex=>(int)relay.Filter;
+        internal string MotorName=>relay.MotorName;
+        internal int MotorIndex=>relay.MotorIndex;
+        internal void SelectMotor(int index)
+        {
+            if(!CanChangeFilter||index<0||index>3)return;
+            native?.SetSession(false);
+            relay.SelectMotor(index);
+            relay.SetValidatedMotionSession(ReadyAfterReset());
+        }
         internal void SelectFilter(int index)
         {
             if(!CanChangeFilter||index<0||index>2)return;
@@ -138,7 +148,7 @@ namespace Biofit.Runner.Motion
                 lastGameCommand=action+(delivered?" [JUEGO]":" [RECHAZADO]");
             }
             lastAction=action+(delivered?" [JUEGO]":" [DETECTADO]");
-            Debug.Log("[BIOFIT RUNNER R0.8] "+lastAction);
+            Debug.Log("[BIOFIT RUNNER R0.9 "+MotorName+"] "+lastAction);
         }
         private void SyncGameplayBoundary()
         {
@@ -181,7 +191,7 @@ namespace Biofit.Runner.Motion
         {
             if(!LabCanStart)return;
             long free=FreeBytes();
-            if(free>=0&&free<128L*1024*1024){labMessage="Espacio insuficiente: libera al menos 128 MB";return;}
+            if(free>=0&&free<256L*1024*1024){labMessage="Espacio insuficiente: libera al menos 256 MB";return;}
             // Reset once per entire session, NEVER on label change; capture recurring latch failures.
             relay.SetValidatedMotionSession(false);
             relay.SetValidatedMotionSession(ReadyAfterReset());
@@ -189,11 +199,11 @@ namespace Biofit.Runner.Motion
             labStartedAt=BiofitRunnerLabCapture.Now;
             if(Lab.Start(LabDirectory,labStartedAt))
             {
-                relay.SetParallel(true);
+                relay.SetParallel(true,false);
                 relay.Observation+=OnLabObservation;
                 Lab.Note("SESSION",BiofitRunnerLabCapture.Now,"START_READY="+Ready,relay.ClassifierState);
                 Lab.Note("CAPTURE_MODE",BiofitRunnerLabCapture.Now,"LABORATORY");
-                Lab.Note("CONFIG_SNAPSHOT",BiofitRunnerLabCapture.Now,"R0.8 FILTER="+FilterName+" | "+FootSummary(1,true)+" | "+FootSummary(2,true),relay.ClassifierState);
+                Lab.Note("CONFIG_SNAPSHOT",BiofitRunnerLabCapture.Now,"R0.9 MOTOR="+MotorName+" | FILTER="+FilterName+" | C86="+BiofitRunnerC86.ModelHash+" | "+FootSummary(1,true)+" | "+FootSummary(2,true),relay.ClassifierState);
                 labReady=Ready;
             }
         }
@@ -735,7 +745,7 @@ namespace Biofit.Runner.Motion
                 {
                     protocol=new BiofitRunnerPracticeProtocol();
                     protocol.Changed+=OnPrompt;
-                    Lab.Note("PRACTICE_START",at,"50 PROMPTS|300s|active="+FilterName,native.Snapshot());
+                    Lab.Note("PRACTICE_START",at,"50 PROMPTS|300s|motor="+MotorName+"|profile="+FilterName,native.Snapshot());
                     protocol.Begin(at);
                 }
                 else
