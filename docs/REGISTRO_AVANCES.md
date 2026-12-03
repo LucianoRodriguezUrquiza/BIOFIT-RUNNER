@@ -399,6 +399,10 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 
 **02/12/2026 — R0.9.1 KH experimental:** quinto motor, R08/K08/KJ/H conservados, perfiles EQ/Sensible/Estable conservados. KH conserva KJ y añade diferimiento selectivo 120ms, regla vertical contextual y ruta estocada AXES sin UP con C86 SLIDE. Replay causal Python exploratorio sobre ocho CSV: nuevas PRACTICE KJ→KH 137→140 orden, 114→124 exactas, 9→2 incompatibles discretos, 32→35 laterales completos, 20 saltos ambos. LAB 1.1 estocadas I2→16; no resolver todos los errores; deterioro WALK en LAB histórico. No equivale a replay C# ni prueba Android. CI pendiente al publicar. Ver `docs/CONTROL_R091.md` y `docs/experimental/R091_replay_python.csv`. No cambios BLE/FW/BMD/nativos. Pull habitual, KH + EQ para próximo ensayo; no repetir todos los perfiles.
 
+## R0.9.1 — Parche visual de selección
+
+**R0.9.1 — Parche visual ALGORITMOS (02/12/2026):** captura del usuario en Unity muestra cinco botones sin títulos, descripciones visibles y estado ACTIVO KH/EQUILIBRADO. Causa probable: altura reducida con BestFit heredado de ABOUT y mínimo de fuente. Se amplía panel de motores a 140% de altura original (PRUEBAS usa 160%), se separan cinco títulos de los textos clonados y se aplica contraste explícito; títulos independientes no interceptan clics. Se usa el mismo helper en FILTROS. Prueba estática de geometría, títulos y selección. Sin cambios de motores, firmware, BLE, exportación ni nativos. CI previa R0.9.1 aprobada (47000161186); CI del parche pendiente al publicar. Verificar visualmente Unity/Android; no se comprobó render real en este entorno. Pull habitual, sin migración.
+
 ### Plantilla para nuevas entradas
 
 ```markdown

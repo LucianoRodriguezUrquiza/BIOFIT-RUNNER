@@ -14,3 +14,8 @@ PRACTICE nuevas 150 consignas: réplica KJ orden 137, exactas 114, incompatibles
 
 ## Protocolo siguiente
 Actualizar rama con git pull --ff-only, no migración nueva. Verificar Unity Console y menú antes de compilar. Mantener EQ, seleccionar KH, conexión bilateral válida BMD7/CAL/XYZ/AXES. Primero exportación corta. Luego PRACTICE 5 min con KH activo, cinco motores registrados; una prueba LAB aislada (reposo, caminar 10s, trotar 10s, laterales 20 ciclos por sentido ida/retorno, estocadas 20 por pie, salto bilateral 20; reposos entre bloques). Comparar contra KJ/H en observación y grabaciones anteriores. Si hay tiempo, nueva PRACTICE KJ activa; no exigir 15 combinaciones. Mantener condiciones de montaje; sin repetir movimientos intensos si fatiga. Anotar cualquier problema real. 
+
+## Parche visual posterior
+
+**R0.9.1 — Parche visual ALGORITMOS (02/12/2026):** captura del usuario en Unity muestra cinco botones sin títulos, descripciones visibles y estado ACTIVO KH/EQUILIBRADO. Causa probable: altura reducida con BestFit heredado de ABOUT y mínimo de fuente. Se amplía panel de motores a 140% de altura original (PRUEBAS usa 160%), se separan cinco títulos de los textos clonados y se aplica contraste explícito; títulos independientes no interceptan clics. Se usa el mismo helper en FILTROS. Prueba estática de geometría, títulos y selección. Sin cambios de motores, firmware, BLE, exportación ni nativos. CI previa R0.9.1 aprobada (47000161186); CI del parche pendiente al publicar. Verificar visualmente Unity/Android; no se comprobó render real en este entorno. Pull habitual, sin migración.
+

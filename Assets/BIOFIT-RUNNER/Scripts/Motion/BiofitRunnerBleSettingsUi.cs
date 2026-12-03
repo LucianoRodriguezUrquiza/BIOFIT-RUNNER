@@ -17,6 +17,7 @@ namespace Biofit.Runner.Motion
         private bool labPage,filterPage,motorPage;
         private Text filterStatus;
         private readonly List<Button> filterButtons=new List<Button>();
+        private readonly List<Text> choiceTitles=new List<Text>();
         private Text aboutLabel, status, footL, footR, command;
         private RectTransform panel;
         private GameObject page;
@@ -227,7 +228,7 @@ namespace Biofit.Runner.Motion
         {
             if(page!=null) {page.SetActive(false);UnityEngine.Object.Destroy(page);}
             macL=null;macR=null;connect=null;apply=null;disconnect=null;mode=null;
-            filterButtons.Clear();filterStatus=null;
+            filterButtons.Clear();choiceTitles.Clear();filterStatus=null;
             labMoves.Clear();labStart=null;labStop=null;labExport=null;labArchive=null;labRecover=null;labSaf=null;labClose=null;labState=null;labInfo=null;labFile=null;
             page=new GameObject("BIOFIT BLE Settings",typeof(RectTransform),typeof(Image));
             page.transform.SetParent(panel,false);
@@ -267,6 +268,35 @@ namespace Biofit.Runner.Motion
             }
             Refresh();
         }
+        // Selection rows retain the native clickable sprite but use an independent
+        // page-level caption. The inherited ABOUT text can disappear when BestFit
+        // cannot fit its minimum glyph height into a compact button.
+        private void ChoiceButton(string name,float x0,float y0,float x1,float y1,Action clicked)
+        {
+            var b=NativeButton(name,x0,y0,x1,y1,clicked);
+            foreach(var inherited in b.GetComponentsInChildren<Text>(true))
+                inherited.enabled=false;
+            var title=Label(name,x0+.025f,y0+.006f,x1-.025f,y1-.006f,30);
+            title.gameObject.name="BIOFIT titulo "+name;
+            title.alignment=TextAnchor.MiddleCenter;
+            title.resizeTextMinSize=8;
+            title.horizontalOverflow=HorizontalWrapMode.Wrap;
+            title.verticalOverflow=VerticalWrapMode.Overflow;
+            title.raycastTarget=false;
+            title.transform.SetAsLastSibling();
+            filterButtons.Add(b);choiceTitles.Add(title);
+        }
+        private void RefreshChoices(int selected)
+        {
+            for(int i=0;i<filterButtons.Count;i++)
+            {
+                var b=filterButtons[i];bool active=i==selected;
+                b.interactable=owner.CanChangeFilter;
+                if(b.targetGraphic!=null)
+                    b.targetGraphic.color=active?new Color32(105,105,105,255):about.targetGraphic.color;
+                choiceTitles[i].color=active?Color.white:new Color32(30,30,30,255);
+            }
+        }
         private void BuildFilters()
         {
             NativeButton("X",.035f,.86f,.16f,.97f,Close);
@@ -278,7 +308,7 @@ namespace Biofit.Runner.Motion
             for(int i=0;i<names.Length;i++)
             {
                 int index=i;float top=.59f-i*.155f;
-                filterButtons.Add(NativeButton(names[i],.06f,top-.075f,.94f,top,()=>owner.SelectFilter(index)));
+                ChoiceButton(names[i],.06f,top-.075f,.94f,top,()=>owner.SelectFilter(index));
                 Label(desc[i],.06f,top-.145f,.94f,top-.075f,20);
             }
             NativeButton("VOLVER",.06f,.015f,.94f,.105f,()=>{filterPage=false;BuildPage();});
@@ -287,24 +317,24 @@ namespace Biofit.Runner.Motion
         private void RefreshFilters()
         {
             filterStatus.text="MOTOR: "+owner.MotorName+" | "+owner.FilterName+(owner.CanChangeFilter?"":" | bloqueado durante partida/grabacion");
-            for(int i=0;i<filterButtons.Count;i++)
-            {
-                var b=filterButtons[i];b.interactable=owner.CanChangeFilter;
-                if(b.targetGraphic!=null)b.targetGraphic.color=i==owner.FilterIndex?new Color32(145,145,145,255):about.targetGraphic.color;
-            }
+            RefreshChoices(owner.FilterIndex);
         }
         private void BuildMotors()
         {
-            NativeButton("X",.035f,.86f,.16f,.97f,Close);
-            Label("ALGORITMOS",.19f,.86f,.94f,.97f,34,true);
-            filterStatus=Label("",.06f,.75f,.94f,.85f,23);
+            // Taller than Settings but smaller than the tested PRUEBAS panel.
+            Place((RectTransform)page.transform,0,-.20f,1,1.20f);
+            NativeButton("X",.035f,.88f,.16f,.98f,Close);
+            Label("ALGORITMOS",.19f,.88f,.94f,.98f,38,true);
+            filterStatus=Label("",.06f,.79f,.94f,.87f,25);
             string[] names={"REFERENCIA R0.8","K08","KJ","HIBRIDO H","KH ADAPTATIVO"};
             string[] descriptions={"Motor original","C86 selectivo + retorno","K08 + salto asimetrico","C86 + arbitraje temporal","KJ + arbitraje selectivo + AXES"};
             for(int i=0;i<names.Length;i++)
             {
-                int index=i;float top=.735f-i*.124f;
-                filterButtons.Add(NativeButton(names[i],.06f,top-.070f,.94f,top,()=>owner.SelectMotor(index)));
-                Label(descriptions[i],.06f,top-.115f,.94f,top-.070f,17);
+                int index=i;float top=.775f-i*.130f;
+                ChoiceButton(names[i],.06f,top-.085f,.94f,top,()=>owner.SelectMotor(index));
+                var description=Label(descriptions[i],.08f,top-.121f,.92f,top-.088f,19);
+                description.resizeTextMinSize=8;
+                description.verticalOverflow=VerticalWrapMode.Overflow;
             }
             NativeButton("VOLVER",.06f,.015f,.94f,.105f,()=>{motorPage=false;BuildPage();});
             RefreshMotors();
@@ -312,11 +342,7 @@ namespace Biofit.Runner.Motion
         private void RefreshMotors()
         {
             filterStatus.text="ACTIVO: "+owner.MotorName+" | "+owner.FilterName+(owner.CanChangeFilter?"":" | BLOQUEADO");
-            for(int i=0;i<filterButtons.Count;i++)
-            {
-                var b=filterButtons[i];b.interactable=owner.CanChangeFilter;
-                if(b.targetGraphic!=null)b.targetGraphic.color=i==owner.MotorIndex?new Color32(145,145,145,255):about.targetGraphic.color;
-            }
+            RefreshChoices(owner.MotorIndex);
         }
         private void BuildLab()
         {
