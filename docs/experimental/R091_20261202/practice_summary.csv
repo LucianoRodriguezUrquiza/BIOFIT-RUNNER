@@ -1,0 +1,6 @@
+motor,ordered,exact,incompatible_discrete,incompatible_total,full_lateral,jump,slide
+R08,45,42,8,9,12,5,13
+K08,43,40,4,6,10,5,13
+KJ,44,39,6,8,10,6,13
+H,41,38,4,6,7,6,13
+KH,46,41,6,7,12,6,13

@@ -407,6 +407,10 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 
 **Relevo consolidado 02/12/2026:** leer primero [Contexto maestro R0.9.1](CONTEXTO_MAESTRO_R091.md) y [prompt de continuidad](PROMPT_CONTINUIDAD_R091.md). Contienen el estado vigente, historial, arquitectura, métricas R09/R091, trazabilidad Astra, limitaciones, rutas de código y protocolo exacto de dos CSV. Los estados anteriores de este documento son históricos y no implican reinstalación. CI KH 47000161186 success; CI parche visual 47001786325 finalizada con resultado success al consultar. Pendiente confirmación visual, APK y pruebas KH físicas. Cambio exclusivamente documental; no requiere nueva APK.
 
+## 2026-12-02 — Auditoría física KH R0.9.1
+
+**02/12/2026 — KH físico R0.9.1 validado experimentalmente:** usuario reporta laterales rápidos, salto/estocada lentos. Dos CSV 4.1 LAB/4.2 PRACTICE íntegros, 122004 filas, 22819 RAW_AXES, KH EQ. Cinco motores pareados 50 consignas: orden R08/K08/KJ/H/KH 45/43/44/41/46, exactas42/40/39/38/41, incompatibles discretos8/4/6/4/6, laterales completos12/10/10/7/12, salto5/5/6/6/6, estocada13 todos. KH activo39/50 exactas aceptadas. Latencia estimada lateral360ms, estocada848ms por ventana .22+.52s; despacho interno <3ms. Salto posiblemente tardío al impacto; pares débiles previos en15/26, mediana656ms, sin ground truth. Dos laterales falsos preceden JUMP ~200ms. Fallback KH AXES sólo un uso, falso lateral; LAB lateral derecho mantiene marcha falsa. Ver [auditoría R091](experimental/R091_20261202/README.md). Próximo investigar salto/estocada tempranos, no cambiar código sin autorización. APK R091 uso físico demostrado por CSV, hash APK y aspecto visual parche no confirmados. No nueva compilación necesaria por documentación.
+
 ### Plantilla para nuevas entradas
 
 ```markdown
