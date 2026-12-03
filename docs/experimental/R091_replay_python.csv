@@ -1,0 +1,17 @@
+session,mode,motor,ordered,exact,incompatible_discrete,full_side_prompts,jump_count,side_in_jump,side_in_walk,slide_L,slide_R,walk_pct
+0.1,PRACTICE,KJ_python,48,39,7,14,7,2,2,9,7,44.4
+0.1,PRACTICE,KH_python,48,41,3,14,7,0,0,9,7,44.4
+0.2,LAB,KJ_python,15,10,0,2,19,0,0,22,19,95.2
+0.2,LAB,KH_python,15,9,1,2,19,0,1,22,19,82.0
+1.0,PRACTICE,KJ_python,47,36,4,11,7,2,0,7,10,68.1
+1.0,PRACTICE,KH_python,49,40,2,13,7,1,1,7,10,68.1
+1.1,LAB,KJ_python,14,9,16,2,19,10,0,2,18,78.7
+1.1,LAB,KH_python,14,9,12,2,19,6,0,16,19,87.4
+2.1,PRACTICE,KJ_python,45,38,3,11,7,1,2,6,9,57.2
+2.1,PRACTICE,KH_python,46,43,0,12,7,0,0,6,9,58.1
+2.2,LAB,KJ_python,13,9,0,1,17,0,0,19,17,96.6
+2.2,LAB,KH_python,13,9,0,1,17,0,0,19,17,96.6
+3.1,PRACTICE,KJ_python,45,40,2,10,6,0,0,7,7,66.2
+3.1,PRACTICE,KH_python,45,41,0,10,6,0,0,7,7,63.5
+3.2,LAB,KJ_python,14,9,3,2,17,0,0,19,19,92.6
+3.2,LAB,KH_python,14,9,3,2,17,0,0,19,19,92.6

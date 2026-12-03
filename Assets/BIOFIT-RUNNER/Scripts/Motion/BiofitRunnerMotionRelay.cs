@@ -27,7 +27,7 @@ namespace Biofit.Runner.Motion
         public string MotorName=>motor==0?"R08":motors[motor-1].Motor.ToString();
         public void SelectMotor(int value)
         {
-            if(value<0||value>3)return;
+            if(value<0||value>4)return;
             SetValidatedMotionSession(false);motor=value;
         }
         private bool NeedVariants=>parallel||motor!=0;
@@ -66,7 +66,7 @@ namespace Biofit.Runner.Motion
             parallel=false;
             for(int i=0;i<shadows.Length;i++)shadows[i].SetProfile((BiofitRunnerMovementCoreR06.FilterProfile)i);
             parallel=enabled;legacyParallel=enabled&&compareLegacyProfiles;
-            // Capture starts from the same clean epoch for all four motors.
+            // Capture starts from the same clean epoch for all five motors.
             if(enabled){bool ready=validatedSession;SetValidatedMotionSession(false);SetValidatedMotionSession(ready);}
         }
         private void ShadowNote(int i,string kind,string decision)
@@ -105,7 +105,8 @@ namespace Biofit.Runner.Motion
                 inputBridge = GetComponent<BiofitRunnerInputBridge>();
             motors=new[]{new BiofitRunnerMovementCoreR09(BiofitRunnerMovementCoreR09.Variant.K08,c86.Context),
                 new BiofitRunnerMovementCoreR09(BiofitRunnerMovementCoreR09.Variant.KJ,c86.Context),
-                new BiofitRunnerMovementCoreR09(BiofitRunnerMovementCoreR09.Variant.H,c86.Context)};
+                new BiofitRunnerMovementCoreR09(BiofitRunnerMovementCoreR09.Variant.H,c86.Context),
+                new BiofitRunnerMovementCoreR09(BiofitRunnerMovementCoreR09.Variant.KH,c86.Context)};
             for(int i=0;i<motors.Length;i++)
             {
                 int index=i;

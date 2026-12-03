@@ -270,11 +270,11 @@ namespace Biofit.Runner.Motion
         private void BuildFilters()
         {
             NativeButton("X",.035f,.86f,.16f,.97f,Close);
-            Label("FILTROS R0.9",.19f,.86f,.94f,.97f,40,true);
+            Label("FILTROS R0.9.1",.19f,.86f,.94f,.97f,40,true);
             filterStatus=Label("",.06f,.74f,.94f,.85f,25);
             NativeButton("ALGORITMOS",.06f,.60f,.94f,.73f,()=>{motorPage=true;BuildPage();});
             string[] names={"EQUILIBRADO","SENSIBLE","ESTABLE"};
-            string[] desc={"Recomendado: dos ensayos de referencia","Gestos mas suaves; puede aumentar falsos positivos","Mayor exigencia; puede perder gestos leves"};
+            string[] desc={"Recomendado para comparar motores","Gestos mas suaves; puede aumentar falsos positivos","Mayor exigencia; puede perder gestos leves"};
             for(int i=0;i<names.Length;i++)
             {
                 int index=i;float top=.59f-i*.155f;
@@ -298,13 +298,13 @@ namespace Biofit.Runner.Motion
             NativeButton("X",.035f,.86f,.16f,.97f,Close);
             Label("ALGORITMOS",.19f,.86f,.94f,.97f,34,true);
             filterStatus=Label("",.06f,.75f,.94f,.85f,23);
-            string[] names={"REFERENCIA R0.8","K08","KJ","HIBRIDO H"};
-            string[] descriptions={"Motor original","C86 selectivo + retorno","K08 + salto asimetrico","C86 + arbitraje temporal"};
+            string[] names={"REFERENCIA R0.8","K08","KJ","HIBRIDO H","KH ADAPTATIVO"};
+            string[] descriptions={"Motor original","C86 selectivo + retorno","K08 + salto asimetrico","C86 + arbitraje temporal","KJ + arbitraje selectivo + AXES"};
             for(int i=0;i<names.Length;i++)
             {
-                int index=i;float top=.73f-i*.155f;
-                filterButtons.Add(NativeButton(names[i],.06f,top-.083f,.94f,top,()=>owner.SelectMotor(index)));
-                Label(descriptions[i],.06f,top-.145f,.94f,top-.083f,19);
+                int index=i;float top=.735f-i*.124f;
+                filterButtons.Add(NativeButton(names[i],.06f,top-.070f,.94f,top,()=>owner.SelectMotor(index)));
+                Label(descriptions[i],.06f,top-.115f,.94f,top-.070f,17);
             }
             NativeButton("VOLVER",.06f,.015f,.94f,.105f,()=>{motorPage=false;BuildPage();});
             RefreshMotors();

@@ -110,7 +110,7 @@ namespace Biofit.Runner.Motion
         internal int MotorIndex=>relay.MotorIndex;
         internal void SelectMotor(int index)
         {
-            if(!CanChangeFilter||index<0||index>3)return;
+            if(!CanChangeFilter||index<0||index>4)return;
             native?.SetSession(false);
             relay.SelectMotor(index);
             relay.SetValidatedMotionSession(ReadyAfterReset());
@@ -148,7 +148,7 @@ namespace Biofit.Runner.Motion
                 lastGameCommand=action+(delivered?" [JUEGO]":" [RECHAZADO]");
             }
             lastAction=action+(delivered?" [JUEGO]":" [DETECTADO]");
-            Debug.Log("[BIOFIT RUNNER R0.9 "+MotorName+"] "+lastAction);
+            Debug.Log("[BIOFIT RUNNER R0.9.1 "+MotorName+"] "+lastAction);
         }
         private void SyncGameplayBoundary()
         {
@@ -203,7 +203,7 @@ namespace Biofit.Runner.Motion
                 relay.Observation+=OnLabObservation;
                 Lab.Note("SESSION",BiofitRunnerLabCapture.Now,"START_READY="+Ready,relay.ClassifierState);
                 Lab.Note("CAPTURE_MODE",BiofitRunnerLabCapture.Now,"LABORATORY");
-                Lab.Note("CONFIG_SNAPSHOT",BiofitRunnerLabCapture.Now,"R0.9 MOTOR="+MotorName+" | FILTER="+FilterName+" | C86="+BiofitRunnerC86.ModelHash+" | "+FootSummary(1,true)+" | "+FootSummary(2,true),relay.ClassifierState);
+                Lab.Note("CONFIG_SNAPSHOT",BiofitRunnerLabCapture.Now,"R0.9.1 MOTOR="+MotorName+" | FILTER="+FilterName+" | C86="+BiofitRunnerC86.ModelHash+" | "+FootSummary(1,true)+" | "+FootSummary(2,true),relay.ClassifierState);
                 labReady=Ready;
             }
         }

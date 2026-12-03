@@ -862,7 +862,7 @@ internal static class Replay
         for(int i=0;i<6;i++)Check(Math.Abs(probs[i]-expected[i])<=1e-5,"R09 Astra caso_00 "+i);
         double sum=0;foreach(double p in probs){Check(p>=0&&p<=1,"R09 probabilidad finita");sum+=p;}Check(Math.Abs(sum-1)<1e-12,"R09 softmax");
         model.Gate(.6,false);Check(model.Context(.61)=="","R09 reinicio contexto");
-        foreach(var variant in new[]{BiofitRunnerMovementCoreR09.Variant.K08,BiofitRunnerMovementCoreR09.Variant.KJ,BiofitRunnerMovementCoreR09.Variant.H})
+        foreach(var variant in new[]{BiofitRunnerMovementCoreR09.Variant.K08,BiofitRunnerMovementCoreR09.Variant.KJ,BiofitRunnerMovementCoreR09.Variant.H,BiofitRunnerMovementCoreR09.Variant.KH})
         {
             var core=new BiofitRunnerMovementCoreR09(variant,t=>"");
             var actions=new List<MotionAction>();core.ActionEmitted+=actions.Add;
@@ -881,7 +881,7 @@ internal static class Replay
 
         // Real relay with mocked bridge: all four engines see the same packets.
         // Exactly one stream reaches the bridge, regardless of selected motor.
-        for(int selected=0;selected<4;selected++)
+        for(int selected=0;selected<5;selected++)
         {
             var relay=new BiofitRunnerMotionRelay();
             var input=new Biofit.Runner.BiofitRunnerInputBridge();
@@ -904,8 +904,38 @@ internal static class Replay
                 if(i==8||i==16||i==24){byte[] up=new byte[16];up[0]=2;up[1]=(byte)(i==16?2:1);up[2]=3;up[12]=4;up[13]=1;relay.EnqueueEventPacket(up,at);}
                 ty.GetMethod("Update",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).Invoke(relay,null);
             }
-            Check(dispatch==1&&proposals==4&&observers==3,"R09 cuatro propuestas y despacho unico "+selected);
+            Check(dispatch==1&&proposals==5&&observers==4,"R091 cinco propuestas y despacho unico "+selected);
             relay.SetValidatedMotionSession(false);Check(!input.Advancing,"R09 parada inmediata gate "+selected);
+        }
+    }
+    private static void R091Contracts()
+    {
+        // Deadline truth table: recover SIDE with vertical ambiguity, do not
+        // let a strong statistical competitor through without physical protection.
+        Check(BiofitRunnerMovementCoreR09.KhDeadlineAccept(false,false,"SIDE",1,.65,false,false),"KH SIDE recuperado");
+        Check(!BiofitRunnerMovementCoreR09.KhDeadlineAccept(false,false,"JUMP",2,1.4,true,true),"KH veto de salto");
+        Check(!BiofitRunnerMovementCoreR09.KhDeadlineAccept(false,false,"RUN",2,1.4,true,true),"KH veto de marcha");
+        Check(BiofitRunnerMovementCoreR09.KhDeadlineAccept(true,false,"JUMP",1,1.1,true,false),"KH retorno protegido");
+        Check(!BiofitRunnerMovementCoreR09.KhDeadlineAccept(false,false,"",1,.70,true,true),"KH evidencia baja");
+        Check(BiofitRunnerMovementCoreR09.KhDeadlineAccept(false,false,"",1,.81,true,false),"KH evidencia fisica media");
+        Check(!BiofitRunnerMovementCoreR09.KhDeadlineAccept(false,false,"SIDE",0,2,true,true),"KH requiere signo");
+        // Feed a unilateral longitudinal episode without any firmware UP.
+        foreach(var variant in new[]{BiofitRunnerMovementCoreR09.Variant.KJ,BiofitRunnerMovementCoreR09.Variant.KH})
+        foreach(string ctx in new[]{"SLIDE","WALK"})
+        {
+            var c=new BiofitRunnerMovementCoreR09(variant,t=>ctx);
+            var actions=new List<MotionAction>();c.ActionEmitted+=actions.Add;
+            for(int i=0;i<40;i++)
+            {
+                double t=1+i*.05;c.SetWall(t);
+                c.FeedAxes(Axis(2,t));
+                float x=i>=4&&i<=18?(i%2==0?-.65f:.65f):0;
+                c.FeedAxes(Axis(1,t,x,0,0,i>=4&&i<=18?100:0));
+                c.Tick(t);
+            }
+            Check(Count(actions,MotionAction.Slide)==(variant==BiofitRunnerMovementCoreR09.Variant.KH&&ctx=="SLIDE"?1:0),"KH estocada sin UP "+variant+" "+ctx);
+            Check(Count(actions,MotionAction.Jump)==0&&Count(actions,MotionAction.AdvanceOn)==0,"KH ruta AXES no fabrica UP");
+            c.Reset();actions.Clear();c.Tick(5);Check(actions.Count==0,"KH reset sin gesto diferido");
         }
     }
     public static int Main(string[] args)
@@ -937,6 +967,7 @@ internal static class Replay
             R07NativeAndRelay();
             R08CadenceAndGesture();
             R09Contracts();
+            R091Contracts();
             Console.WriteLine("BIOFIT RUNNER motion replay OK: "+passed+" assertions");
             return 0;
         }

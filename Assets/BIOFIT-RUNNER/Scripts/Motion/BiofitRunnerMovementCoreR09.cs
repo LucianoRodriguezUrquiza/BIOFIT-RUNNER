@@ -8,14 +8,14 @@ namespace Biofit.Runner.Motion
     // All times are aligned seconds. Labels never enter this class.
     public sealed class BiofitRunnerMovementCoreR09
     {
-        public enum Variant { K08=1,KJ=2,H=3 }
+        public enum Variant { K08=1,KJ=2,H=3,KH=4 }
         public Variant Motor {get;}
         private readonly Func<double,string> context;
         private double wall;
         private byte lastDirection;
         private Episode? deferred;
         private double deadline;
-        private struct Sample { public double T,X,Y,Z; }
+        private struct Sample { public double T,X,Y,Z,G; }
         private struct Evidence { public bool Strong,Comeback,Medium,Vertical,Brake; public double Ratio,Lag;public int Sign; }
         public BiofitRunnerMovementCoreR09(Variant motor,Func<double,string> context)
         { Motor=motor;this.context=context??throw new ArgumentNullException(nameof(context)); }
@@ -108,7 +108,7 @@ namespace Biofit.Runner.Motion
             if(Math.Abs(z)>=.95)f.AbsZ=a.Time;
             bool active=f.G>38&&Math.Max(Math.Abs(x),Math.Max(Math.Abs(y),Math.Abs(z)))>.24;
             if(active){if(!f.Open&&a.Time-f.Done>.10&&a.Time-f.A>.14)f.Begin(a.Time);f.A=a.Time;}
-            f.Window.Enqueue(new Sample{T=a.Time,X=x,Y=y,Z=z});
+            f.Window.Enqueue(new Sample{T=a.Time,X=x,Y=y,Z=z,G=f.G});
             while(f.Window.Count>0&&(a.Time-f.Window.Peek().T>1.45||f.Window.Count>128))f.Window.Dequeue();
             LastAxesReason=active?"ACTIVITY":"STABLE";
             if(f.Open)
@@ -205,6 +205,15 @@ namespace Biofit.Runner.Motion
                     var ev=SideEvidence(e);
                     string c=context(wall);
                     Note("SIDE_CANDIDATE|"+Describe(e,ev,c));
+                    if(Motor==Variant.KH)
+                    {
+                        // KH keeps the KJ protection; only ambiguous candidates wait.
+                        bool protect=ev.Strong||IndependentReturn(e,ev);
+                        if(protect||(c=="SIDE"&&!ev.Vertical&&ev.Ratio>=1.05))
+                        {AcceptSide(e,protect?"KH_PROTECTED":"KH_SIDE_CLEAR",ev,c);return;}
+                        pending.RemoveAt(i);deferred=e;deadline=wall+.120;
+                        Note("KH_SIDE_DEFERRED|"+Describe(e,ev,c));return;
+                    }
                     if(Motor!=Variant.H)
                     {
                         bool protect=ev.Strong||(lastDirection!=0&&lastDirection!=e.Id&&clock-lastSide>=.60&&clock-lastSide<=2.50&&ev.Lag>=.055&&ev.Lag<=.62&&ev.Ratio>=1.05&&ev.Sign>=1);
@@ -216,10 +225,13 @@ namespace Biofit.Runner.Motion
                 }
                 if(age<.52){i++;continue;}
                 // Lunge evidence: posterior acceleration + one-sided UP, not zero acceleration at support.
-                if(ownUp&&!otherUp&&o.Up<e.Start-.45&&e.NegX>=SlideFloor&&clock-lastSlide>1.60&&clock-lastSide>.60)
+                bool originalSlide=ownUp&&!otherUp&&o.Up<e.Start-.45&&e.NegX>=SlideFloor;
+                bool slideReady=clock-lastSlide>1.60&&clock-lastSide>.60;
+                bool axesSlide=Motor==Variant.KH&&slideReady&&!ownUp&&!otherUp&&AxesSlide(e,f,o);
+                if(slideReady&&(originalSlide||axesSlide))
                 {
-                    
-                    lastSlide=clock;slideFoot=e.Id;pending.Clear();ClearSteps();Fire(MotionAction.Slide);Note("SLIDE_UNILATERAL_"+e.Id);return;
+                    lastSlide=clock;slideFoot=e.Id;pending.Clear();ClearSteps();Fire(MotionAction.Slide);
+                    Note((axesSlide?"KH_SLIDE_AXES_":"SLIDE_UNILATERAL_")+e.Id);return;
                 }
                 if(age>.68){pending.RemoveAt(i);Note("GESTURE_NO_CONFIRMATION");}
                 else i++;
@@ -231,6 +243,41 @@ namespace Biofit.Runner.Motion
             if(advancing&&now-lastGait>=GaitTimeout)Stop();
         }
         public void Tick(double now){if(Finite(now)){wall=now;Expire(Math.Max(now,clock));if(deferred.HasValue)Settle();}}
+        // Alternate route for a unilateral episode with no firmware UP. No
+        // synthetic UP injected into gait/jump. Require C86 SLIDE and relative
+        // angular activity; a local X span tolerates a slow residual offset.
+        private bool AxesSlide(Episode e,Foot f,Foot o)
+        {
+            if(!Fresh()||o.Up>=e.Start-.45||context(wall)!="SLIDE")return false;
+            double min=double.PositiveInfinity,max=double.NegativeInfinity,g=0,sq=0,otherSq=0;
+            int n=0,m=0;
+            foreach(var q in f.Window)
+            {
+                if(q.T<e.Start-.06)continue;
+                min=Math.Min(min,q.X);max=Math.Max(max,q.X);g=Math.Max(g,q.G);
+                sq+=q.G*q.G;n++;
+            }
+            foreach(var q in o.Window)
+            {
+                if(q.T<e.Start-.06)continue;
+                otherSq+=q.G*q.G;m++;
+            }
+            if(n<3||m<3)return false;
+            double span=max-min,rms=Math.Sqrt(sq/n),otherRms=Math.Sqrt(otherSq/m);
+            bool ok=span>=.45&&g>=65&&rms>=1.5*Math.Max(10,otherRms)&&(-min>=.20||span>=.80);
+            if(ok)Note("KH_SLIDE_AXES_EVIDENCE|foot="+e.Id+"|span="+F(span)+"|peakG="+F(g)+"|rms="+F(rms)+"|otherRms="+F(otherRms)+"|minX="+F(min));
+            return ok;
+        }
+        private bool IndependentReturn(Episode e,Evidence ev)=>
+            lastDirection!=0&&lastDirection!=e.Id&&clock-lastSide>=.60&&clock-lastSide<=2.50&&
+            ev.Lag>=.055&&ev.Lag<=.62&&ev.Ratio>=1.05&&ev.Sign>=1;
+        internal static bool KhDeadlineAccept(bool protect,bool strong,string c,int sign,double ratio,bool lag,bool brake)
+        {
+            // Vertical activity is a warning, not a hard veto. Competing context
+            // can only be overruled by strong independent physical evidence.
+            return protect||strong||(c=="SIDE"&&sign>=1&&ratio>=.60)||
+                (!Competes(c)&&sign>=1&&ratio>=.80&&(lag||brake));
+        }
         private static bool Competes(string c)=>c=="WALK"||c=="RUN"||c=="SLIDE"||c=="JUMP";
         private struct FootEvidence { public double Ratio,Z;public bool Signed,Brake; }
         private FootEvidence Extract(Foot f,Episode e)
@@ -277,6 +324,17 @@ namespace Biofit.Runner.Motion
         {
             if(!deferred.HasValue)return;
             var e=deferred.Value;var ev=SideEvidence(e);string c=context(wall);
+            if(Motor==Variant.KH)
+            {
+                // Do not commit a deferred candidate before its decision deadline;
+                // a newly confirmed bilateral jump can cancel it in FeedUp.
+                if(wall<deadline-1e-8)return;
+                if(KhDeadlineAccept(IndependentReturn(e,ev),ev.Strong,c,ev.Sign,ev.Ratio,
+                    ev.Lag>=.055&&ev.Lag<=.62,ev.Brake))
+                    AcceptSide(e,"KH_DEADLINE",ev,c);
+                else Reject(e,Competes(c)?"KH_COMPETING":"KH_EVIDENCE",ev,c);
+                return;
+            }
             if(ev.Strong||ev.Comeback||(ev.Medium&&c=="SIDE")){AcceptSide(e,"CONFIRMED",ev,c);return;}
             if(wall>=deadline-1e-8)
             {

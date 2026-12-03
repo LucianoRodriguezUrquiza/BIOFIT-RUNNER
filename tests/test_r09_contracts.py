@@ -22,6 +22,6 @@ class R09(unittest.TestCase):
         self.assertIn("NOT_DISPATCHED",R)
         self.assertIn("relay.SetParallel(true,false)",B)
         self.assertIn("NativeButton(\"ALGORITMOS\"",U)
-        self.assertIn("if(!CanChangeFilter||index<0||index>3)return",B)
-        self.assertIn("R0.9 MOTOR=",B)
+        self.assertIn("if(!CanChangeFilter||index<0||index>4)return",B)
+        self.assertIn("R0.9.1 MOTOR=",B)
 if __name__=="__main__":unittest.main()
