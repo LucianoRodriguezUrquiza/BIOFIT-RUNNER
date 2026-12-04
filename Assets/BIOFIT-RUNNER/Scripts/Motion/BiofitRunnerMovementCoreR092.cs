@@ -104,7 +104,8 @@ namespace Biofit.Runner.Motion
             if(a.Time-f.T>FreshLimit){f.Open=false;f.A=f.Up=f.Strong=Never;}
             f.T=a.Time;clock=Math.Max(clock,a.Time);f.G=a.GyroDps;
             double x=a.ForwardG,y=a.LeftG,z=a.UpG,dx=x-f.Px,dy=y-f.Py,dz=z-f.Pz;
-            if(f.G<35&&dx*dx+dy*dy+dz*dz<.18*.18){double alpha=dt/.35;f.Bx=Clamp(f.Bx+alpha*(x-f.Bx));f.By=Clamp(f.By+alpha*(y-f.By));f.Bz=Clamp(f.Bz+alpha*(z-f.Bz));}
+            double scale=Rate==20?1:.05/Math.Max(.001,dt);
+            if(f.G<35&&(dx*dx+dy*dy+dz*dz)*scale*scale<.18*.18){double alpha=dt/.35;f.Bx=Clamp(f.Bx+alpha*(x-f.Bx));f.By=Clamp(f.By+alpha*(y-f.By));f.Bz=Clamp(f.Bz+alpha*(z-f.Bz));}
             f.Px=x;f.Py=y;f.Pz=z;f.X=x-=f.Bx;f.Y=y-=f.By;f.Z=z-=f.Bz;
             if(Math.Abs(z)>=.95)f.AbsZ=a.Time;
             bool active=f.G>38&&Math.Max(Math.Abs(x),Math.Max(Math.Abs(y),Math.Abs(z)))>.24;
@@ -121,7 +122,7 @@ namespace Biofit.Runner.Motion
                 if(a.Time-f.Onset>=.22)
                 {
                     f.Open=false;f.Done=a.Time;
-                    if(f.N>=3&&a.Time-f.Onset<=.40&&Fresh())
+                    if(f.N>=MinSamples(3)&&a.Time-f.Onset<=.40&&Fresh())
                     {
                         var e=new Episode{Id=a.Foot,Start=f.Onset,End=a.Time,Y=f.PeakY,X=f.PeakX,Z=f.PeakZ,NegX=f.PeakNegX,FirstY=f.FirstY,HasUp=f.Up>=f.Onset-.18};
                         if(pending.Count<8)pending.Add(e);
@@ -265,7 +266,7 @@ namespace Biofit.Runner.Motion
                 if(q.T<e.Start-.06)continue;
                 otherSq+=q.G*q.G;m++;
             }
-            if(n<3||m<3)return false;
+            if(n<MinSamples(3)||m<MinSamples(3))return false;
             double span=max-min,rms=Math.Sqrt(sq/n),otherRms=Math.Sqrt(otherSq/m);
             bool ok=span>=.45&&g>=65&&rms>=1.5*Math.Max(10,otherRms)&&(-min>=.20||span>=.80);
             if(ok)Note("KH_SLIDE_AXES_EVIDENCE|foot="+e.Id+"|span="+F(span)+"|peakG="+F(g)+"|rms="+F(rms)+"|otherRms="+F(otherRms)+"|minX="+F(min));
