@@ -938,6 +938,87 @@ internal static class Replay
             c.Reset();actions.Clear();c.Tick(5);Check(actions.Count==0,"KH reset sin gesto diferido");
         }
     }
+    private static void R092Contracts()
+    {
+        // Real session gate: independent sequences, rate readback, LIFT identity.
+        void Put16(byte[] b,int i,int v){b[i]=(byte)v;b[i+1]=(byte)(v>>8);}
+        void Put32(byte[] b,int i,uint v){for(int j=0;j<4;j++)b[i+j]=(byte)(v>>(8*j));}
+        byte[] Ax(byte foot,int seq,uint ms){var b=new byte[20];b[0]=2;b[1]=foot;Put16(b,2,seq);Put32(b,4,ms);return b;}
+        byte[] Event(byte foot,int seq,uint ms,byte kind){
+            var b=new byte[16];b[0]=2;b[1]=foot;b[2]=kind;b[3]=kind==4?(byte)32:(byte)3;
+            Put16(b,4,seq);Put32(b,6,ms);Put16(b,12,300);return b;
+        }
+        foreach(int rate in new[]{20,50,100})
+        {
+            var s=new BiofitRunnerBleSession();s.ConfigureRate(rate,true);
+            for(byte id=1;id<=2;id++)
+            {
+                s.SetConnected(id,true);s.SetProfile(id,System.Text.Encoding.ASCII.GetBytes("P,7,7,1,0"));
+                var tx=new byte[20];tx[0]=2;tx[1]=id;tx[2]=3;Put16(tx,18,300);s.ObserveTransport(id,tx);
+                s.ConfirmRevision(id,1);s.ConfirmRate(id,rate);s.SetStreaming(id,true);
+                for(int i=0;i<8;i++){
+                    var status=new byte[20];status[0]=2;status[1]=id;status[2]=0x2c;Put32(status,6,(uint)(1000+i*100));
+                    Check(s.ObserveStatus(id,status,1.01+i*.1,1.01+i*.1),"R092 STATUS");
+                }
+                Check(s.ObserveAxes(id,Ax(id,10,1710),1.73,1.73,out _),"R092 AXES");
+                Check(!s.ObserveAxes(id,Ax(id,11,1710),1.74,1.74,out _),"R092 duplicated timestamp");
+                Check(!s.ObserveAxes(id,Ax(id,10,1720),1.74,1.74,out _),"R092 duplicated sequence");
+                if(rate!=20){
+                    Check(!s.Ready(1.74),"R092 AXREF required before ready");
+                    Check(s.ObserveReference(id,Ax(id,10,1710),1.74,1.74,out _),"R092 independent AXREF");
+                }
+                var lift=Event(id,20,1720,4);
+                Check(!BiofitRunnerPacketDecoder.TryUp(lift,out _,out _,out _,out _),"R092 LIFT never UP");
+                Check(s.ObserveLift(id,lift,1.74,1.74,out _),"R092 LIFT eligible");
+                Check(!s.ObserveUp(id,Event(id,20,1720,3),1.74,1.74,out _),"R092 shared EVENT sequence");
+                Check(s.Get(id).UpCount==0&&s.Get(id).LiftCount==1,"R092 typed counters");
+            }
+            Check(s.Ready(1.74),"R092 FW300 bilateral ready "+rate);
+            s.ConfirmRevision(2,0);Check(!s.Ready(1.74),"R092 reject FW300 original");
+            s.ConfirmRevision(2,1);s.ConfirmRate(2,rate==20?50:20);Check(!s.Ready(1.74),"R092 rate mismatch");
+            s.ConfirmRate(2,rate);Check(s.Ready(1.74),"R092 rate restored");
+            if(rate>20){
+                var telemetry=new byte[20];telemetry[0]=4;telemetry[1]=1;telemetry[2]=(byte)(rate==50?100:50);telemetry[3]=7;
+                s.ObserveTransport(1,telemetry);Check(!s.Ready(1.74),"R092 contradictory telemetry blocks");
+                telemetry[2]=(byte)rate;s.ObserveTransport(1,telemetry);Check(s.Ready(1.74),"R092 matching telemetry");
+                Check(!s.Ready(2.01),"R092 high rate stale gate");
+            }
+            s.SetConnected(2,false);Check(!s.Ready(1.74),"R092 disconnect blocks");
+        }
+        var liftCore=new BiofitRunnerMovementCoreR092(BiofitRunnerMovementCoreR092.Variant.KH,t=>"JUMP")
+            {Research=BiofitRunnerMovementCoreR092.Policy.LiftContext};
+        var actions=new List<MotionAction>();liftCore.ActionEmitted+=actions.Add;
+        liftCore.SetWall(1);liftCore.FeedAxes(Axis(1,1));liftCore.FeedAxes(Axis(2,1));
+        liftCore.FeedLift(1,1.5,.3);liftCore.FeedLift(2,1.51,.3);
+        Check(Count(actions,MotionAction.Jump)==0,"R092 reject future LIFT");
+        liftCore.SetWall(1.03);liftCore.FeedLift(1,1.01,.3);liftCore.FeedLift(2,1.03,.3);
+        Check(Count(actions,MotionAction.Jump)==1,"R092 contextual bilateral LIFT");
+        liftCore.SetWall(1.18);liftCore.FeedUp(1,1.17,.55f);liftCore.FeedUp(2,1.18,.55f);
+        Check(Count(actions,MotionAction.Jump)==1,"R092 LIFT then UP no duplicate");
+        liftCore.Reset();actions.Clear();liftCore.SetWall(2);liftCore.FeedLift(1,2,.3);liftCore.FeedLift(2,2,.3);
+        Check(actions.Count==0,"R092 reset needs fresh axes");
+        // High-rate relay: primary input is not a second C86/legacy stream.
+        var relay=new BiofitRunnerMotionRelay();var input=new Biofit.Runner.BiofitRunnerInputBridge();
+        var ty=typeof(BiofitRunnerMotionRelay);
+        ty.GetField("inputBridge",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).SetValue(relay,input);
+        UnityEngine.Time.realtimeSinceStartupAsDouble=0;
+        ty.GetMethod("Awake",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).Invoke(relay,null);
+        relay.SetRate(100);relay.SetParallel(true,false);relay.SetValidatedMotionSession(true);
+        int primary=0,refs=0;relay.Observation+=(kind,t,receipt,foot,b,decision,state)=>{
+            if(kind=="AXES"&&decision=="FEED|RESEARCH")primary++;
+            if(kind=="AXREF"&&decision=="FEED|HISTORICAL")refs++;
+        };
+        for(int i=0;i<101;i++){
+            double at=i*.01;UnityEngine.Time.realtimeSinceStartupAsDouble=at;
+            for(byte foot=1;foot<=2;foot++){
+                relay.EnqueueAxesPacket(Ax(foot,i,(uint)(i*10)),at);
+                if(i%5==0)relay.EnqueueReferencePacket(Ax(foot,i/5,(uint)(i*10)),at);
+            }
+            ty.GetMethod("Update",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).Invoke(relay,null);
+        }
+        Check(primary==202&&refs==42,"R092 separate 100 Hz and 20 Hz reference routes");
+        relay.SetValidatedMotionSession(false);Check(!input.Advancing,"R092 rate gate resets controller");
+    }
     public static int Main(string[] args)
     {
         try
@@ -968,6 +1049,7 @@ internal static class Replay
             R08CadenceAndGesture();
             R09Contracts();
             R091Contracts();
+            R092Contracts();
             Console.WriteLine("BIOFIT RUNNER motion replay OK: "+passed+" assertions");
             return 0;
         }
