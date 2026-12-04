@@ -262,12 +262,12 @@ namespace Biofit.Runner.Motion
                 status=Label("",.06f,.77f,.94f,.85f,23);
                 footL=Label("",.06f,.57f,.94f,.77f,21);
                 footR=Label("",.06f,.37f,.94f,.57f,21);
-                command=Label("",.06f,.335f,.94f,.37f,18);
-                Label("MAC IZQUIERDA",.08f,.32f,.92f,.365f,20);
-                macL=MacField(owner.LeftMac,.25f,.32f);
-                Label("MAC DERECHA",.08f,.20f,.92f,.25f,20);
-                macR=MacField(owner.RightMac,.13f,.20f);
-                NativeButton("VOLVER",.06f,.015f,.94f,.115f,()=>{SaveMacs();advanced=false;BuildPage();});
+                command=Label("",.06f,.315f,.94f,.37f,18);
+                Label("MAC IZQUIERDA",.08f,.275f,.92f,.315f,19);
+                macL=MacField(owner.LeftMac,.21f,.275f);
+                Label("MAC DERECHA",.08f,.165f,.92f,.21f,19);
+                macR=MacField(owner.RightMac,.105f,.165f);
+                NativeButton("VOLVER",.06f,.015f,.94f,.095f,()=>{SaveMacs();advanced=false;BuildPage();});
             }
             Refresh();
         }
@@ -304,7 +304,7 @@ namespace Biofit.Runner.Motion
         {
             Place((RectTransform)page.transform,0,-.20f,1,1.20f);
             NativeButton("X",.035f,.88f,.16f,.98f,Close);
-            Label("FILTROS R0.9.2",.19f,.88f,.94f,.98f,38,true);
+            Label("FILTROS R0.9.2.1",.19f,.88f,.94f,.98f,38,true);
             filterStatus=Label("",.06f,.76f,.94f,.875f,22);
             NativeButton("ALGORITMOS",.06f,.65f,.94f,.75f,()=>{motorPage=true;BuildPage();});
             Label("SENSIBILIDAD",.06f,.56f,.48f,.645f,22);

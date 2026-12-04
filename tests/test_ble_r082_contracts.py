@@ -21,8 +21,9 @@ class R082(unittest.TestCase):
         self.assertIn("try{await ConfigureOne(link,token);}",BLE)
         self.assertIn("failures.Add",BLE)
         self.assertIn("BasicCalibrationOk && AnatomicalAxesOk",SESSION)
-        self.assertIn("f.Streaming && f.CalibrationOk",SESSION)
-        self.assertIn("&&reconnect.Armed&&!AxisRestorePending(now)",BLE)
+        self.assertIn("f.Profile==RequiredMask&&f.Streaming",SESSION)
+        self.assertIn("ConfigurationOk(id)&&f.CalibrationOk",SESSION)
+        self.assertIn("&&reconnect.Armed&&profilesConfirmed&&!AxisRestorePending(now)",BLE)
     def test_diagnostic(self):
         self.assertIn("CalibrationStatus",BLE)
         self.assertIn("XYZ NO",BLE)

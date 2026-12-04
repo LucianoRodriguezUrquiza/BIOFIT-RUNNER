@@ -33,12 +33,15 @@ class R07(unittest.TestCase):
         self.assertIn('shadows[i].FeedAxes(sample)',RELAY)
         self.assertIn('if(motor==i)OnAction(a)',RELAY)
     def test_reconnect_gate(self):
-        for token in ("reconnect.Take(now)","reconnect.Cancel()","reconnect.Confirm()","WATCHDOG_GATE_STALE","BILATERAL_READY","if(automatic&&!profilesConfirmed)throw"):
+        for token in ("reconnect.Take(now)","reconnect.Cancel()","reconnect.ConfirmHealthy(now)","WATCHDOG_TRANSPORT","BILATERAL_READY","if(automatic&&!profilesConfirmed)throw"):
             self.assertIn(token,BLE)
         self.assertIn("native?.SetSession(false)",BLE)
         self.assertIn("Interlocked.Increment(ref generation)",BLE)
         self.assertIn("session.Reset(1); session.Reset(2)",BLE)
-        self.assertIn("!paused && session.Ready(now) && profilesConfirmed",BLE)
+        self.assertIn("!paused&&profilesConfirmed&&session.Ready(now)",BLE)
+        self.assertIn("double packetNow=BleNow()",BLE)
+        self.assertIn("session.ObserveAxes(p.Id,p.Bytes,cb,packetNow",BLE)
+        self.assertNotIn("WATCHDOG_GATE_STALE",BLE)
     def test_storage_and_automatic_markers(self):
         self.assertIn("256L*1024*1024",BLE)
         self.assertIn("16L*1024*1024",BLE)
