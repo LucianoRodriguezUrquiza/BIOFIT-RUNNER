@@ -31,6 +31,14 @@ namespace Biofit.Runner.Motion
             public int ReferenceCount {get;internal set;}
             public int LiftCount {get;internal set;}
             public int AxesGaps {get;internal set;}
+            public int ReportedRate {get;internal set;}
+            public int ReportFlags {get;internal set;}
+            public int FwSelected {get;internal set;}
+            public int FwAttempts {get;internal set;}
+            public int FwSkipped {get;internal set;}
+            public int FwMaxAgeMs {get;internal set;}
+            public int ImuHz {get;internal set;}
+            public int NearClip {get;internal set;}
             internal bool hasAxesTime,hasRefTime,hasRefSeq;
             internal uint lastAxesMs,lastRefMs;
             internal ushort refSeq;
@@ -111,8 +119,15 @@ namespace Biofit.Runner.Motion
         }
         public bool ObserveTransport(byte id, byte[] b)
         {
-            if (!Get(id).Connected || !Header(b,20,2,id) || b[2]!=3) return false;
-            Get(id).Firmware=U16(b,18); return true;
+            var f=Get(id);
+            if(!f.Connected||b==null||b.Length!=20||b[1]!=id)return false;
+            if(b[0]==2&&b[2]==3){f.Firmware=U16(b,18);return true;}
+            if(b[0]==4&&f.Firmware==300&&f.Streaming&&Rate>20)
+            {
+                f.ReportedRate=b[2];f.ReportFlags=b[3];f.FwSelected=U16(b,8);f.FwAttempts=U16(b,10);
+                f.FwSkipped=U16(b,12);f.FwMaxAgeMs=U16(b,14);f.ImuHz=U16(b,16);f.NearClip=U16(b,18);return true;
+            }
+            return false;
         }
         private static bool NewSequence(ref bool has,ref ushort previous,ushort value)
         {
@@ -175,7 +190,8 @@ namespace Biofit.Runner.Motion
         {
             var f=Get(id);
             return f.Connected && ((f.Firmware==231&&Rate==20)||(f.Firmware==300&&f.Revision==1&&f.AppliedRate==Rate)) && f.Profile==RequiredMask &&
-                f.Streaming && f.CalibrationOk && f.StatusCurrent(now) && f.AxesCurrent(now) && (Rate==20||f.ReferenceCurrent(now));
+                f.Streaming && f.CalibrationOk && f.StatusCurrent(now) && f.AxesCurrent(now) && (Rate==20||(f.ReferenceCurrent(now)&&now-f.axesAt<=MaxAge&&now-f.referenceAt<=MaxAge&&
+                    (f.ReportedRate==0||(f.ReportedRate==Rate&&(f.ReportFlags&7)==(Filtered?7:5)))));
         }
         public bool Ready(double now) => feet[0].Firmware==feet[1].Firmware && ReadyFoot(1,now) && ReadyFoot(2,now) && clock.IsReady(now);
         public int RecentClockSamples(byte id) => id==1 ? clock.LeftRecentSamples : clock.RightRecentSamples;
