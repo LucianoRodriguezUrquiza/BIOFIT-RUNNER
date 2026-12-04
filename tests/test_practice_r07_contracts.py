@@ -26,10 +26,12 @@ class R07(unittest.TestCase):
         self.assertIn("PRACTICE_COMPLETE",BLE)
     def test_profiles_are_shadow_only(self):
         self.assertIn('shadows[i].ActionEmitted+=a=>ShadowNote',RELAY)
-        self.assertIn("if(i!=(int)classifier.Profile)",RELAY)
-        self.assertIn('classifier.ActionEmitted += ReferenceNote',RELAY)
+        self.assertIn("if(i!=(int)profile)",RELAY)
+        self.assertIn('historical.ActionEmitted+=a=>ActionFrom(0,a)',RELAY)
         self.assertIn("DetailSnapshot",CORE)
-        self.assertIn('SHADOW_AXES',RELAY)
+        self.assertIn('if(legacyParallel)for(int i=0;i<shadows.Length;i++)',RELAY)
+        self.assertIn('shadows[i].FeedAxes(sample)',RELAY)
+        self.assertIn('if(motor==i)OnAction(a)',RELAY)
     def test_reconnect_gate(self):
         for token in ("reconnect.Take(now)","reconnect.Cancel()","reconnect.Confirm()","WATCHDOG_GATE_STALE","BILATERAL_READY","if(automatic&&!profilesConfirmed)throw"):
             self.assertIn(token,BLE)
