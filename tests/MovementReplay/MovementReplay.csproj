@@ -23,6 +23,8 @@
     <Compile Include="../../Assets/BIOFIT-RUNNER/Scripts/Motion/BiofitRunnerMovementCoreR08.cs" Link="BiofitRunnerMovementCoreR08.cs" />
     <Compile Include="../../Assets/BIOFIT-RUNNER/Scripts/Motion/BiofitRunnerC86.cs" Link="BiofitRunnerC86.cs" />
     <Compile Include="../../Assets/BIOFIT-RUNNER/Scripts/Motion/BiofitRunnerMovementCoreR09.cs" Link="BiofitRunnerMovementCoreR09.cs" />
+    <Compile Include="../../Assets/BIOFIT-RUNNER/Scripts/Motion/BiofitRunnerMovementCoreR092.cs" Link="BiofitRunnerMovementCoreR092.cs" />
+    <Compile Include="../../Assets/BIOFIT-RUNNER/Scripts/Motion/BiofitRunnerMovementCoreR092.Policies.cs" Link="BiofitRunnerMovementCoreR092.Policies.cs" />
     <Compile Include="AstraParity.cs" />
     <Compile Include="Program.cs" />
   </ItemGroup>
