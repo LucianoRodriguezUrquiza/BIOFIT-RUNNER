@@ -19,6 +19,9 @@ namespace Biofit.Runner.Motion
         public void ConfigureRate(int rate,bool filtered){if(rate!=20&&rate!=50&&rate!=100)throw new ArgumentOutOfRangeException(nameof(rate));Rate=rate;Filtered=filtered;Reset(1);Reset(2);}
         public void ConfirmRevision(byte id,int revision){Get(id).Revision=revision;}
         public void ConfirmRate(byte id,int rate){Get(id).AppliedRate=rate;}
+        public void ConfirmPair(byte id,bool enabled,int mtu){var f=Get(id);f.PairEnabled=enabled;f.PeerMtu=mtu;}
+        public bool ObservePair(byte id){var f=Get(id);if(Rate!=100||!f.Connected||!f.Streaming||!f.PairEnabled||f.PeerMtu<45)return Reject(f,"AXPAIR_UNEXPECTED");f.PairCount++;return true;}
+        public void ObservePairSingle(byte id){var f=Get(id);if(Rate==100&&f.Streaming&&f.PairEnabled)f.PairSingles++;}
         public const int RequiredMask = BiofitRunnerBmdNegotiation.Mask;
         public const double MaxAge = 0.25d;
         public const double AxesTimeout = 0.75d;
@@ -27,6 +30,11 @@ namespace Biofit.Runner.Motion
             public bool Connected { get; internal set; }
             public int Firmware { get; internal set; }
             public int Revision {get;internal set;}
+            public bool PairEnabled {get;internal set;}
+            public int PeerMtu {get;internal set;}=23;
+            public int PairCount {get;internal set;}
+            public int PairSingles {get;internal set;}
+            public string MtuRequest {get;internal set;}="NORMAL";
             public int AppliedRate {get;internal set;}
             public int ReferenceCount {get;internal set;}
             public int LiftCount {get;internal set;}
@@ -119,7 +127,7 @@ namespace Biofit.Runner.Motion
             int mask; bool applied;
             Get(id).Profile = TryProfile(b,out mask,out applied) && applied ? mask : -1;
         }
-        public void SetStreaming(byte id, bool enabled) { var f=Get(id);f.Streaming=enabled; if(!enabled){f.hasAxesSeq=f.hasRefSeq=f.hasAxesTime=f.hasRefTime=false;f.axesAt=f.referenceAt=double.NegativeInfinity;} }
+        public void SetStreaming(byte id, bool enabled) { var f=Get(id);f.Streaming=enabled; if(!enabled){f.hasAxesSeq=f.hasRefSeq=f.hasAxesTime=f.hasRefTime=false;f.axesAt=f.referenceAt=double.NegativeInfinity;f.PairCount=f.PairSingles=0;f.ReportedRate=0;f.ReportFlags=0;} }
         private static ushort U16(byte[] b,int p) => (ushort)(b[p] | b[p+1]<<8);
         private static uint U32(byte[] b,int p) => (uint)b[p] | (uint)b[p+1]<<8 | (uint)b[p+2]<<16 | (uint)b[p+3]<<24;
         private static bool Finite(double n) => !double.IsNaN(n) && !double.IsInfinity(n);
@@ -239,14 +247,15 @@ namespace Biofit.Runner.Motion
         public bool ConfigurationOk(byte id)
         {
             var f=Get(id);
-            return f.Connected&&((f.Firmware==231&&Rate==20)||(f.Firmware==300&&f.Revision==1&&f.AppliedRate==Rate))&&
+            return f.Connected&&((f.Firmware==231&&Rate==20)||(f.Firmware==300&&(f.Revision==1||f.Revision==2)&&f.AppliedRate==Rate&&
+                (Rate!=100||(f.Revision==2&&f.PairEnabled&&f.PeerMtu>=45))))&&
                 f.Profile==RequiredMask&&f.Streaming&&(Rate==20||f.ReportedRate==0||
-                (f.ReportedRate==Rate&&(f.ReportFlags&7)==(Filtered?7:5)));
+                (f.ReportedRate==Rate&&(f.ReportFlags&15)==((Filtered?7:5)|(Rate==100?8:0))));
         }
         private bool ReadyFoot(byte id,double now)
         {
             var f=Get(id);
-            return ConfigurationOk(id)&&f.CalibrationOk&&f.StatusCurrent(now)&&f.AxesCurrent(now)&&
+            return ConfigurationOk(id)&&f.CalibrationOk&&f.StatusCurrent(now)&&f.AxesCurrent(now)&&(Rate!=100||f.PairCount>0)&&
                 (Rate==20||(f.ReferenceCurrent(now)&&now-f.axesAt<=MaxAge&&now-f.referenceAt<=MaxAge));
         }
         public string BlockReason(double now)
@@ -257,6 +266,7 @@ namespace Biofit.Runner.Motion
                 if(!f.StatusCurrent(now))return foot+"STATUS sin vigencia";
                 if(!f.CalibrationOk)return foot+"CAL/XYZ";
                 if(RecentClockSamples(id)<8)return foot+"RELOJ";
+                if(Rate==100&&f.PairCount==0)return foot+"AXPAIR sin lote valido";
                 if(!f.AxesCurrent(now)||(Rate>20&&now-f.axesAt>MaxAge))return foot+"AXES sin vigencia ("+f.LastReject+")";
                 if(Rate>20&&(!f.ReferenceCurrent(now)||now-f.referenceAt>MaxAge))return foot+"AXREF sin vigencia ("+f.LastReject+")";
             }

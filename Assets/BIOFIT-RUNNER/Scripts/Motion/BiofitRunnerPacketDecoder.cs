@@ -24,6 +24,21 @@ namespace Biofit.Runner.Motion
             return (uint)d[i] | ((uint)d[i + 1] << 8) |
                    ((uint)d[i + 2] << 16) | ((uint)d[i + 3] << 24);
         }
+        // A2 02 + two complete AXES v2 records. Reject truncated/invalid pairs.
+        public static bool TrySplitAxesPair(byte[] payload,byte expectedFoot,out byte[] first,out byte[] second)
+        {
+            first=second=null;
+            if(payload==null||payload.Length!=42||payload[0]!=0xA2||payload[1]!=2||
+                payload[2]!=2||payload[22]!=2||payload[3]!=expectedFoot||payload[23]!=expectedFoot||
+                (expectedFoot!=1&&expectedFoot!=2))return false;
+            int ds=(ushort)(U16(payload,24)-U16(payload,4));
+            uint dt=unchecked(U32(payload,26)-U32(payload,6));
+            if(ds==0||ds>=32768||dt==0||dt>30)return false;
+            first=new byte[20];second=new byte[20];
+            Buffer.BlockCopy(payload,2,first,0,20);Buffer.BlockCopy(payload,22,second,0,20);
+            return true;
+        }
+
         public static bool TryAxes(byte[] payload, double alignedSeconds,
             out AnkleAxes sample, out ushort sequence, out uint sensorMs)
         {

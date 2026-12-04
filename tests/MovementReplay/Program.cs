@@ -955,7 +955,8 @@ internal static class Replay
             {
                 s.SetConnected(id,true);s.SetProfile(id,System.Text.Encoding.ASCII.GetBytes("P,7,7,1,0"));
                 var tx=new byte[20];tx[0]=2;tx[1]=id;tx[2]=3;Put16(tx,18,300);s.ObserveTransport(id,tx);
-                s.ConfirmRevision(id,1);s.ConfirmRate(id,rate);s.SetStreaming(id,true);
+                s.ConfirmRevision(id,rate==100?2:1);s.ConfirmRate(id,rate);s.ConfirmPair(id,rate==100,rate==100?64:23);s.SetStreaming(id,true);
+                if(rate==100)Check(s.ObservePair(id),"R092 AXPAIR negotiated");
                 for(int i=0;i<8;i++){
                     var status=new byte[20];status[0]=2;status[1]=id;status[2]=0x2c;Put32(status,6,(uint)(1000+i*100));
                     Check(s.ObserveStatus(id,status,1.01+i*.1,1.01+i*.1),"R092 STATUS");
@@ -975,10 +976,10 @@ internal static class Replay
             }
             Check(s.Ready(1.74),"R092 FW300 bilateral ready "+rate);
             s.ConfirmRevision(2,0);Check(!s.Ready(1.74),"R092 reject FW300 original");
-            s.ConfirmRevision(2,1);s.ConfirmRate(2,rate==20?50:20);Check(!s.Ready(1.74),"R092 rate mismatch");
+            s.ConfirmRevision(2,rate==100?2:1);s.ConfirmRate(2,rate==20?50:20);Check(!s.Ready(1.74),"R092 rate mismatch");
             s.ConfirmRate(2,rate);Check(s.Ready(1.74),"R092 rate restored");
             if(rate>20){
-                var telemetry=new byte[20];telemetry[0]=4;telemetry[1]=1;telemetry[2]=(byte)(rate==50?100:50);telemetry[3]=7;
+                var telemetry=new byte[20];telemetry[0]=4;telemetry[1]=1;telemetry[2]=(byte)(rate==50?100:50);telemetry[3]=(byte)(rate==100?15:7);
                 s.ObserveTransport(1,telemetry);Check(!s.Ready(1.74),"R092 contradictory telemetry blocks");
                 telemetry[2]=(byte)rate;s.ObserveTransport(1,telemetry);Check(s.Ready(1.74),"R092 matching telemetry");
                 Check(!s.Ready(2.01),"R092 high rate stale gate");
@@ -1067,6 +1068,29 @@ internal static class Replay
         }
         Check(s.Ready(4.023),"R0921 same GATT becomes eligible again");
     }
+    private static void R0923Pairs()
+    {
+        void P16(byte[] b,int i,int v){b[i]=(byte)v;b[i+1]=(byte)(v>>8);}
+        void P32(byte[] b,int i,uint v){for(int j=0;j<4;j++)b[i+j]=(byte)(v>>(8*j));}
+        var p=new byte[42];p[0]=0xA2;p[1]=2;p[2]=p[22]=2;p[3]=p[23]=1;
+        P16(p,4,65535);P16(p,24,0);P32(p,6,0xfffffffbu);P32(p,26,5);
+        P16(p,10,123);P16(p,30,-456);
+        Check(BiofitRunnerPacketDecoder.TrySplitAxesPair(p,1,out var a,out var b),"R0923 valid wrap pair");
+        Check(BiofitRunnerPacketDecoder.TryAxes(a,1,out var fa,out var sa,out var ma)&&sa==65535&&ma==0xfffffffbu&&Math.Abs(fa.ForwardG-.123)<.0001,"R0923 first exact");
+        Check(BiofitRunnerPacketDecoder.TryAxes(b,1.01,out var fb,out var sb,out var mb)&&sb==0&&mb==5&&Math.Abs(fb.ForwardG+.456)<.0001,"R0923 second exact");
+        Check(!BiofitRunnerPacketDecoder.TrySplitAxesPair(p,2,out _,out _),"R0923 wrong foot");
+        var truncated=new byte[20];Array.Copy(p,truncated,20);
+        Check(!BiofitRunnerPacketDecoder.TrySplitAxesPair(truncated,1,out _,out _)&&!BiofitRunnerPacketDecoder.TryAxes(truncated,1,out _,out _,out _),"R0923 truncation cannot look like single");
+        P16(p,24,65535);Check(!BiofitRunnerPacketDecoder.TrySplitAxesPair(p,1,out _,out _),"R0923 duplicate sequence");
+        P16(p,24,0);P32(p,26,0xfffffffbu);Check(!BiofitRunnerPacketDecoder.TrySplitAxesPair(p,1,out _,out _),"R0923 duplicate timestamp");
+        P32(p,26,500);Check(!BiofitRunnerPacketDecoder.TrySplitAxesPair(p,1,out _,out _),"R0923 excessive pair interval");
+        var s=new BiofitRunnerBleSession();s.ConfigureRate(100,true);
+        s.SetConnected(1,true);s.SetStreaming(1,true);s.ConfirmPair(1,true,23);
+        Check(!s.ObservePair(1),"R0923 MTU required");
+        s.ConfirmPair(1,true,64);Check(s.ObservePair(1)&&s.Get(1).PairCount==1,"R0923 counted once");
+        s.SetStreaming(1,false);Check(!s.ObservePair(1)&&s.Get(1).PairCount==0,"R0923 stop invalidates pair");
+        s.Reset(1);Check(!s.Get(1).PairEnabled&&s.Get(1).PeerMtu==23,"R0923 reset MTU");
+    }
     public static int Main(string[] args)
     {
         try
@@ -1099,6 +1123,7 @@ internal static class Replay
             R091Contracts();
             R092Contracts();
             R0921Recovery();
+            R0923Pairs();
             Console.WriteLine("BIOFIT RUNNER motion replay OK: "+passed+" assertions");
             return 0;
         }

@@ -304,7 +304,7 @@ namespace Biofit.Runner.Motion
         {
             Place((RectTransform)page.transform,0,-.20f,1,1.20f);
             NativeButton("X",.035f,.88f,.16f,.98f,Close);
-            Label("FILTROS R0.9.2.2",.19f,.88f,.94f,.98f,38,true);
+            Label("FILTROS R0.9.2.3",.19f,.88f,.94f,.98f,38,true);
             filterStatus=Label("",.06f,.76f,.94f,.875f,22);
             NativeButton("ALGORITMOS",.06f,.65f,.94f,.75f,()=>{motorPage=true;BuildPage();});
             Label("SENSIBILIDAD",.06f,.56f,.48f,.645f,22);

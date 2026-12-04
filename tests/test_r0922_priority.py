@@ -48,6 +48,7 @@ class R0922(unittest.TestCase):
                 private final BluetoothDevice device;
                 public BluetoothGatt(String address){device=new BluetoothDevice(address);}
                 public BluetoothDevice getDevice(){return device;}
+                public boolean requestMtu(int value){if(value!=64)throw new AssertionError();if(deny)throw new SecurityException();return accept;}
                 public boolean requestConnectionPriority(int value){
                   calls++;priority=value;
                   if(deny)throw new SecurityException();
@@ -81,6 +82,8 @@ class R0922(unittest.TestCase):
                   eq(l.calls,1);eq(r.calls,0);eq(l.priority,1);
                   eq(BiofitRunnerBlePriority.request("right",100),"HIGH_SOLICITADO");
                   eq(r.calls,1);
+                  eq(BiofitRunnerBlePriority.requestMtu("left",100),"MTU_SOLICITADO");
+                  eq(BiofitRunnerBlePriority.requestMtu("right",50),"NORMAL");
                   eq(BiofitRunnerBlePriority.request("absent",100),"GATT_NO");
                   p.add("wrong",l);
                   eq(BiofitRunnerBlePriority.request("wrong",100),"ID_NO");eq(l.calls,1);

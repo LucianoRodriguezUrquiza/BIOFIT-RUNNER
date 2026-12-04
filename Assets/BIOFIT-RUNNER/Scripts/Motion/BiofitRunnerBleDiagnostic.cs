@@ -29,6 +29,7 @@ namespace Biofit.Runner.Motion
         private struct Packet
         {
             public byte Id, Kind;
+            public byte PairMember; // 0 single, 1 first, 2 second
             public int Generation;
             public long Ticks;
             public byte[] Bytes;
@@ -317,13 +318,24 @@ namespace Biofit.Runner.Motion
         {
             if (data==null || epoch!=Volatile.Read(ref generation)) return;
             long ticks=System.Diagnostics.Stopwatch.GetTimestamp();
+            if(kind==4&&BiofitRunnerPacketDecoder.TrySplitAxesPair(data,id,out var first,out var second))
+            {
+                EnqueuePacket(id,kind,first,epoch,ticks,1);
+                EnqueuePacket(id,kind,second,epoch,ticks,2);
+                return;
+            }
+            EnqueuePacket(id,kind,data,epoch,ticks,0);
+        }
+        private void EnqueuePacket(byte id,byte kind,byte[] data,int epoch,long ticks,byte pairMember)
+        {
+            if(epoch!=Volatile.Read(ref generation))return;
             Lab.Packet("RAW_"+PacketKind(kind),TicksToSeconds(ticks),id,data);
             if (Interlocked.Increment(ref queued)>512)
             {
                 Interlocked.Decrement(ref queued); Interlocked.Exchange(ref overflow,1); return;
             }
             queue.Enqueue(new Packet { Id=id,Kind=kind,Generation=epoch,
-                Ticks=ticks,Bytes=(byte[])data.Clone() });
+                Ticks=ticks,PairMember=pairMember,Bytes=(byte[])data.Clone() });
         }
         private static void ConfigReply(Link link,byte[] data)
         {
@@ -501,10 +513,36 @@ namespace Biofit.Runner.Motion
             var b=await Query(link,cmd,expected,token);
             if(Encoding.ASCII.GetString(b)!=expected)throw new InvalidOperationException("ACK incorrecto "+cmd);
         }
+        private async Task<int> NegotiateMtu(Link link,CancellationToken token)
+        {
+            var f=session.Get(link.Id);
+            try
+            {
+                using(var helper=new AndroidJavaClass("com.biofit.runner.ble.BiofitRunnerBlePriority"))
+                    f.MtuRequest=helper.CallStatic<string>("requestMtu",link.Device.Id,selectedRate);
+            }
+            catch(Exception e){f.MtuRequest="NO_DISPONIBLE_"+e.GetType().Name;}
+            status=FootName(link)+": negociando MTU para AXPAIR";
+            string last="-";
+            for(int attempt=0;attempt<3;attempt++)
+            {
+                await Task.Delay(350,token);
+                try
+                {
+                    var reply=await Query(link,"AXMTU","AXMTU,",token);
+                    last=Encoding.ASCII.GetString(reply);
+                    if(last.StartsWith("AXMTU,",StringComparison.Ordinal)&&int.TryParse(last.Substring(6),out int mtu)&&mtu>=45&&mtu<=517)
+                    {Lab.Note("BLE_MTU",BiofitRunnerLabCapture.Now,FootName(link)+"|"+f.MtuRequest+"|"+last);return mtu;}
+                }
+                catch(OperationCanceledException) when(token.IsCancellationRequested){throw;}
+                catch(Exception e){last=e.Message;}
+            }
+            throw new InvalidOperationException(FootName(link)+": MTU insuficiente para AXPAIR ("+f.MtuRequest+" / "+last+")");
+        }
         private async Task ConfigureOne(Link link,CancellationToken token)
         {
             string name=FootName(link);
-            status=name+": esperando FW300 AXREV1 y CAL; pies quietos";
+            status=name+": esperando FW300 y CAL; pies quietos";
             await WaitFoot(link,f=>f.BasicCalibrationOk,15,token,"CAL/IMU no disponible; revisar postura y alimentacion");
             var initial=session.Get(link.Id);
             session.SetStreaming(link.Id,false);
@@ -512,9 +550,12 @@ namespace Biofit.Runner.Motion
             await ExpectConfig(link,"STREAM,0","OK,STREAM,0",token);
             if(initial.Firmware==300)
             {
-                await ExpectConfig(link,"AXREV","AXREV,300,1",token);
+                var rev=Encoding.ASCII.GetString(await Query(link,"AXREV","AXREV,300,",token));
+                int revision=rev=="AXREV,300,1"?1:rev=="AXREV,300,2"?2:0;
+                if(revision==0)throw new InvalidOperationException(name+": revision FW300 no compatible");
+                if(selectedRate==100&&revision!=2)throw new InvalidOperationException(name+": 100 Hz requiere FW300 AXREV2");
                 await ExpectConfig(link,"AXCAP","AXCAP,300,20,50,100",token);
-                session.ConfirmRevision(link.Id,1);
+                session.ConfirmRevision(link.Id,revision);
                 string rate=selectedRate.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 string filter=axesFiltered?"1":"0",reference=selectedRate>20?"1":"0";
                 await ExpectConfig(link,"AXRATE,"+rate,"OK,AXRATE,"+rate,token);
@@ -523,6 +564,14 @@ namespace Biofit.Runner.Motion
                 await ExpectConfig(link,"AXRATE","AXRATE,"+rate,token);
                 await ExpectConfig(link,"AXFILTER","AXFILTER,"+filter,token);
                 await ExpectConfig(link,"AXREF","AXREF,"+reference,token);
+                if(revision==2)
+                {
+                    int mtu=selectedRate==100?await NegotiateMtu(link,token):23;
+                    string paired=selectedRate==100?"1":"0";
+                    await ExpectConfig(link,"AXPAIR,"+paired,"OK,AXPAIR,"+paired,token);
+                    await ExpectConfig(link,"AXPAIR","AXPAIR,"+paired,token);
+                    session.ConfirmPair(link.Id,selectedRate==100,mtu);
+                }
             }
             else if(selectedRate!=20)throw new InvalidOperationException("FW231 solo 20 Hz");
             session.ConfirmRate(link.Id,selectedRate);
@@ -559,6 +608,12 @@ namespace Biofit.Runner.Motion
                 if(initial.Profile!=BiofitRunnerBleSession.RequiredMask)
                     throw new InvalidOperationException(name+": BMD7 no confirmado tras CAL");
             }
+            // At 100 Hz negotiate both links before either stream begins.
+            if(selectedRate!=100)await StartStream(link,token);
+        }
+        private async Task StartStream(Link link,CancellationToken token)
+        {
+            string name=FootName(link);var initial=session.Get(link.Id);
             link.AxesRequested=true;
             var stream=await Query(link,BiofitRunnerPacketDecoder.EnableAxes,"OK,AXSTREAM,1",token);
             if(Encoding.ASCII.GetString(stream)!="OK,AXSTREAM,1")throw new InvalidOperationException("AXSTREAM sin ACK");
@@ -581,8 +636,18 @@ namespace Biofit.Runner.Motion
                 catch(OperationCanceledException) when(token.IsCancellationRequested){throw;}
                 catch(Exception e){failures.Add(FootName(link)+": "+(e is OperationCanceledException?"tiempo agotado":e.Message));}
             }
+            if(selectedRate==100&&failures.Count==0)
+            {
+                foreach(var link in links)
+                {
+                    token.ThrowIfCancellationRequested();
+                    try{await StartStream(link,token);}
+                    catch(OperationCanceledException) when(token.IsCancellationRequested){throw;}
+                    catch(Exception e){failures.Add(FootName(link)+" STREAM: "+e.Message);break;}
+                }
+            }
             token.ThrowIfCancellationRequested();
-            profilesConfirmed=failures.Count==0&&session.Get(1).Firmware==session.Get(2).Firmware&&links.All(l=>session.Get(l.Id).Profile==BiofitRunnerBleSession.RequiredMask&&session.Get(l.Id).Streaming&&session.Get(l.Id).AppliedRate==selectedRate);
+            profilesConfirmed=failures.Count==0&&session.Get(1).Firmware==session.Get(2).Firmware&&links.All(l=>session.Get(l.Id).Profile==BiofitRunnerBleSession.RequiredMask&&session.Get(l.Id).Streaming&&session.Get(l.Id).AppliedRate==selectedRate&&session.ConfigurationOk(l.Id));
             if(!profilesConfirmed)
             {
                 foreach(var l in links)
@@ -662,6 +727,7 @@ namespace Biofit.Runner.Motion
                 " | RX/valid ms "+Age(f.AxesRxAge(now))+"/"+Age(f.AxesValidAge(now))+
                 " | ST "+Age(f.StatusRxAge(now))+" | REF "+Age(f.RefRxAge(now))+"/"+Age(f.RefValidAge(now))+
                 "\nRECH t/reloj/orden "+f.TimingRejected+"/"+f.ClockRejected+"/"+f.OrderRejected+" | "+f.LastReject+
+                "\nMTU "+f.PeerMtu+" | "+f.MtuRequest+" | PAIR "+(f.PairEnabled?"ON":"OFF")+" | lotes/sueltos "+f.PairCount+"/"+f.PairSingles+
                 "\nPRIO "+f.PriorityRequest+" | edad AX/REF "+Ms(f.AxesSensorAgeMs)+"/"+Ms(f.RefSensorAgeMs)+
                 " | cola "+Ms(f.AxesQueueMs)+"/"+Ms(f.RefQueueMs)+" ms"+
                 "\nMAX edad AX/REF "+Ms(f.AxesSensorAgeMaxMs)+"/"+Ms(f.RefSensorAgeMaxMs)+
@@ -751,7 +817,11 @@ namespace Biofit.Runner.Motion
                     case 1: eligible=session.ObserveStatus(p.Id,p.Bytes,cb,packetNow); break;
                     case 2: if(packetNow>=cb && packetNow-cb<=BiofitRunnerBleSession.MaxAge) eligible=session.ObserveTransport(p.Id,p.Bytes); break;
                     case 3: eligible=p.Bytes.Length==16&&p.Bytes[2]==4?session.ObserveLift(p.Id,p.Bytes,cb,packetNow,out aligned):session.ObserveUp(p.Id,p.Bytes,cb,packetNow,out aligned); break;
-                    case 4: eligible=session.ObserveAxes(p.Id,p.Bytes,cb,packetNow,out aligned); break;
+                    case 4:
+                        if(p.PairMember==1&&!session.ObservePair(p.Id))break;
+                        if(p.PairMember==2&&(session.Rate!=100||!session.Get(p.Id).PairEnabled))break;
+                        if(p.PairMember==0&&p.Bytes.Length==20&&p.Bytes[0]==2)session.ObservePairSingle(p.Id);
+                        eligible=session.ObserveAxes(p.Id,p.Bytes,cb,packetNow,out aligned);break;
                     case 5: eligible=session.ObserveReference(p.Id,p.Bytes,cb,packetNow,out aligned); break;
                 }
                 // A hard invalidation clears pending commands immediately. The

@@ -1,3 +1,5 @@
+**04/12/2026 — R0.9.2.3 AXPAIR:** [CONTROL_R0923_AXPAIR.md](CONTROL_R0923_AXPAIR.md). 100 Hz exige FW300 AXREV2, MTU confirmado y par de muestras; 20/50 preservados. Validación física pendiente.
+
 **04/12/2026 — R0.9.2.2:** [CONTROL_R0922_100HZ.md](CONTROL_R0922_100HZ.md). Solicitud de prioridad BLE HIGH sólo 100 Hz; captura diagnóstica aun si gate bloqueado. FW300 AXREV1 intacto. Pendiente validación Android física. Se añade test Java con GATT simulado y se actualiza el contrato de captura diagnóstica sin habilitar movimiento.
 
 **04/12/2026 — R0.9.2.1 BLE:** [CONTROL_R0921_BLE.md](CONTROL_R0921_BLE.md). Corrección experimental de reconexiones inducidas por gate y reloj de recepción. FW300 AXREV1, KH y frecuencia sin cambios. Validación física pendiente; confirmar CI antes de instalar. Se ajustan contratos estáticos históricos para mantener la exigencia bilateral con el nuevo watchdog.
