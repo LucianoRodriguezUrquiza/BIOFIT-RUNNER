@@ -15,8 +15,8 @@ class R091(unittest.TestCase):
     def test_five_motor_menu(self):
         u=(D/"BiofitRunnerBleSettingsUi.cs").read_text()
         r=(D/"BiofitRunnerMotionRelay.cs").read_text()
-        self.assertIn('"KH ADAPTATIVO"',u)
+        self.assertIn('"KH ORIGINAL"',u)
         self.assertIn("Variant.KH,c86.Context",r)
         self.assertIn("value>4",r)
-        self.assertIn('if(motor==i+1)OnAction(a)',r)
+        self.assertIn('if(motor==i)OnAction(a)',r)
 if __name__=="__main__":unittest.main()
