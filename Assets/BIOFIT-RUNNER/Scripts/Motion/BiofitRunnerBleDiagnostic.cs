@@ -618,13 +618,14 @@ namespace Biofit.Runner.Motion
         internal string FootSummary(byte id,bool advanced)
         {
             var f=session.Get(id);var a=f.LastAxes;double now=Time.realtimeSinceStartupAsDouble;
-            string basic=(id==1?"IZQUIERDO":"DERECHO")+" | "+(f.Connected?"GATT OK":"SIN ENLACE")+" | FW "+(f.Firmware==0?"?":f.Firmware.ToString())+
+            string basic=(id==1?"IZQUIERDO":"DERECHO")+" | "+(f.Connected?"GATT OK":"SIN ENLACE")+" | FW "+(f.Firmware==0?"?":f.Firmware.ToString())+(f.Firmware==300?" rev "+f.Revision:"")+
                 "\nBMD "+(f.Profile<0?"?":f.Profile.ToString())+" | CAL "+(f.StatusCurrent(now)?f.CalibrationStatus:"?")+" | XYZ "+(f.StatusCurrent(now)?(f.AnatomicalAxesOk?"OK":"NO"):"?");
             basic+=" | AX "+(f.AppliedRate==0?"?":f.AppliedRate.ToString())+" Hz / "+f.EffectiveHz.ToString("F1",System.Globalization.CultureInfo.InvariantCulture)+" Hz RX";
             if(!advanced)return basic+" | AXES "+(f.AxesCurrent(now)?"OK":"NO");
             return basic+" | reloj "+session.RecentClockSamples(id)+"/8"+
                 " | F "+f.Flags.ToString("X2")+
                 "\nSTATUS "+f.StatusCount+" | AXES "+f.AxesCount+" | REF "+f.ReferenceCount+" | UP "+f.UpCount+" | LIFT "+f.LiftCount+" | huecos AX "+f.AxesGaps+" | descartes "+f.Rejected+
+                "\nFW AX sel/int/skip "+f.FwSelected+"/"+f.FwAttempts+"/"+f.FwSkipped+" | edad max "+f.FwMaxAgeMs+" ms | IMU "+f.ImuHz+" Hz | clip "+f.NearClip+
                 string.Format("\nX {0:F2}g Y {1:F2}g Z {2:F2}g | G {3:F1} dps",a.ForwardG,a.LeftG,a.UpG,a.GyroDps);
         }
         private void Invalidate()
