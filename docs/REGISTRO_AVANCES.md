@@ -428,3 +428,13 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - Aceptación del usuario:
 - Pendientes y próxima acción:
 ```
+
+
+## 2026-12-04 — R0.9.2 KH MultiRate / FW300 AXREV1
+
+- **Petición:** usuario confirma firmware 3.0 instalado en ambos tobillos, autoriza actualizar Runner y solicita APK local.
+- **Base:** 2f275ebe4bdd29d0ccb4b2dd707de9fbd8e52692. Astra entregables R092 y FW300 audit; contrato FW300 rev1 en firmware b269f5b.
+- **Cambios:** nuevos núcleos R092 y políticas; relay KH original/4 observadores; negociación de tasa, readback bilateral y AXREF; decoder LIFT independiente; captura y UI 2 columnas; tests host y contratos. Históricos intactos; no vendor, escenas, físicas, firmware ni DASH.
+- **RCA:** salto/slide tardíos y falsas marchas/laterales motivan variantes independientes. Alta frecuencia aporta información pero no valida umbrales nuevos; evitar mezclar grillas C86. GATT se reabre al cambiar configuración, sin reutilizar callbacks anteriores.
+- **Verificación:** pruebas históricas de replay C# y contratos aprobadas en revisión intermedia; nuevos escenarios FW300, revisión/tasa/AXREF/LIFT/100Hz añadidos, comprobar CI final. No se ejecutó Unity ni APK local; no se afirma rendimiento físico.
+- **Pendiente:** protocolo de pruebas en [CONTROL_R092.md](CONTROL_R092.md), instalación Android y resultados CSV, evaluación de tasa, filtros, latencia, estabilidad BLE; DASH pendiente aparte.
