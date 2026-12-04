@@ -109,16 +109,18 @@ public sealed class BiofitRunnerClockAligner
     public bool TryMapEvent(byte trackerId, uint sensorMillis,
         double callbackSeconds, out double alignedSeconds)
     {
-        alignedSeconds = callbackSeconds;
-
-
-        Clock state = GetClock(trackerId);
-        if (state == null || !Ready(state, callbackSeconds)) return false;
+        return TryMapEvent(trackerId,sensorMillis,callbackSeconds,out alignedSeconds,out _);
+    }
+    public bool TryMapEvent(byte trackerId,uint sensorMillis,double callbackSeconds,out double alignedSeconds,out string reason)
+    {
+        alignedSeconds=callbackSeconds;reason="";
+        Clock state=GetClock(trackerId);
+        if(state==null||!Ready(state,callbackSeconds)){reason="CLOCK_ANCHORS";return false;}
 
         double estimate = state.SensorSeconds +
             unchecked((int)(sensorMillis - state.LastSensor)) * 0.001d + state.BestOffset;
         // Preserve old estimates so the freshness gate can reject them.
-        if (estimate > callbackSeconds + 0.15d) return false;
+        if (estimate > callbackSeconds + 0.15d){reason="CLOCK_FUTURE";return false;}
 
         alignedSeconds = estimate;
         return true;

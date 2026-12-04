@@ -1,3 +1,5 @@
+**Actualización:** corrección BLE R0.9.2.1 en [CONTROL_R0921_BLE.md](CONTROL_R0921_BLE.md). Sustituye la gestión de frescura/reconexión descrita abajo, no las políticas KH.
+
 # BIOFIT RUNNER R0.9.2 — FW300 AXREV1 / KH MultiRate
 
 ## Estado y alcance (04/12/2026)

@@ -248,7 +248,7 @@ namespace Biofit.Runner.Motion
                 status=Label("",.06f,.64f,.94f,.745f,24);
                 footL=Label("",.06f,.53f,.94f,.64f,24);
                 footR=Label("",.06f,.42f,.94f,.53f,24);
-                Label("BMD7: UMBRAL 0,12 g / REARME / GRAVEDAD\nLIFT TX OFF - configuracion automatica",.06f,.335f,.94f,.42f,20);
+                Label("BMD7: UMBRAL 0,12 g / REARME / GRAVEDAD\nLIFT TX ON - configuracion automatica",.06f,.335f,.94f,.42f,20);
                 connect=NativeButton("BUSCAR Y CONECTAR",.06f,.235f,.94f,.33f,owner.Connect);
                 apply=NativeButton("APLICAR BMD7",.06f,.125f,.49f,.225f,owner.RetryProfile);
                 disconnect=NativeButton("DESCONECTAR",.51f,.125f,.94f,.225f,owner.Disconnect);
@@ -258,10 +258,11 @@ namespace Biofit.Runner.Motion
             }
             else
             {
-                status=Label("",.06f,.765f,.94f,.85f,24);
-                footL=Label("",.06f,.60f,.94f,.765f,23);
-                footR=Label("",.06f,.435f,.94f,.60f,23);
-                command=Label("",.06f,.365f,.94f,.435f,23);
+                Place((RectTransform)page.transform,0,-.20f,1,1.20f);
+                status=Label("",.06f,.77f,.94f,.85f,23);
+                footL=Label("",.06f,.57f,.94f,.77f,21);
+                footR=Label("",.06f,.37f,.94f,.57f,21);
+                command=Label("",.06f,.335f,.94f,.37f,18);
                 Label("MAC IZQUIERDA",.08f,.32f,.92f,.365f,20);
                 macL=MacField(owner.LeftMac,.25f,.32f);
                 Label("MAC DERECHA",.08f,.20f,.92f,.25f,20);
@@ -318,9 +319,9 @@ namespace Biofit.Runner.Motion
                 int hz=rates[i];float top=.55f-i*.10f;
                 ChoiceButton(hz+" Hz",.52f,top-.085f,.94f,top,()=>owner.SelectRate(hz));
             }
-            axesFilterButton=NativeButton("ANTIALIAS",.06f,.205f,.94f,.29f,owner.ToggleAxesFilter);
+            axesFilterButton=NativeButton("ANTIALIAS",.06f,.175f,.94f,.25f,owner.ToggleAxesFilter);
             axesFilterLabel=axesFilterButton.GetComponentInChildren<Text>(true);
-            Label("AXREF 20 Hz: automatico a 50/100 Hz (KH y C86)",.06f,.11f,.94f,.20f,19);
+            Label("AXREF 20 Hz: automatico a 50/100 Hz (KH y C86)",.06f,.11f,.94f,.17f,19);
             NativeButton("VOLVER",.06f,.015f,.94f,.105f,()=>{filterPage=false;BuildPage();});
             RefreshFilters();
         }
@@ -420,7 +421,7 @@ namespace Biofit.Runner.Motion
             if(connect!=null) connect.interactable=!owner.Busy;
             if(apply!=null) apply.interactable=!owner.Busy && owner.Connected;
             if(disconnect!=null) disconnect.interactable=owner.Busy||owner.Connected||owner.ConnectionRequested;
-            if(command!=null) command.text="COMANDO: "+owner.LastCommand+"\nJUEGO: "+owner.GameCommandSummary;
+            if(command!=null) command.text="COMANDO: "+owner.LastCommand+"\nJUEGO: "+owner.GameCommandSummary+" | "+owner.RecoverySummary;
             if(macL!=null) macL.interactable=!owner.Busy&&!owner.Connected;
             if(macR!=null) macR.interactable=!owner.Busy&&!owner.Connected;
         }

@@ -31,6 +31,19 @@ namespace Biofit.Runner.Motion
             public int ReferenceCount {get;internal set;}
             public int LiftCount {get;internal set;}
             public int AxesGaps {get;internal set;}
+            public int AxesAccepted {get;internal set;}
+            public int RefAccepted {get;internal set;}
+            public int TimingRejected {get;internal set;}
+            public int ClockRejected {get;internal set;}
+            public int OrderRejected {get;internal set;}
+            public int StatusRejected {get;internal set;}
+            public string LastReject {get;internal set;}="-";
+            internal double statusRx=double.NegativeInfinity,axesRx=double.NegativeInfinity,refRx=double.NegativeInfinity;
+            public double StatusRxAge(double now)=>now-statusRx;
+            public double AxesRxAge(double now)=>now-axesRx;
+            public double RefRxAge(double now)=>now-refRx;
+            public double AxesValidAge(double now)=>now-axesAt;
+            public double RefValidAge(double now)=>now-referenceAt;
             public int ReportedRate {get;internal set;}
             public int ReportFlags {get;internal set;}
             public int FwSelected {get;internal set;}
@@ -104,14 +117,16 @@ namespace Biofit.Runner.Motion
         public bool ObserveStatus(byte id,byte[] b,double callback,double now)
         {
             var f=Get(id);
-            if (!f.Connected || !Header(b,20,2,id) || !Fresh(callback,now)) return false;
+            if(!f.Connected||!Header(b,20,2,id))return false;
+            if(Finite(callback)&&callback<=now)f.statusRx=Math.Max(f.statusRx,callback);
+            if(!Fresh(callback,now)){f.StatusRejected++;return Reject(f,"STATUS_CALLBACK_AGE",true);}
             uint ms=U32(b,6);
             if (f.hasStatus && unchecked((int)(ms-f.lastStatus))<0)
             {
-                Reset(id); f=Get(id); f.Connected=true;
+                Reset(id); f=Get(id); f.Connected=true;f.statusRx=callback;f.LastReject="STATUS_CLOCK_REGRESSION";
                 // A reboot requires a new CONFIG handshake before the gate opens.
             }
-            if (f.hasStatus && ms==f.lastStatus) return false;
+            if(f.hasStatus&&ms==f.lastStatus){f.StatusRejected++;f.OrderRejected++;return Reject(f,"STATUS_DUPLICATE");}
             f.hasStatus=true; f.lastStatus=ms; f.statusAt=callback; f.Flags=b[2]; f.StatusCount++;
             if (!f.CalibrationOk) f.axesAt=f.referenceAt=double.NegativeInfinity;
             clock.ObserveStatus(id,ms,callback);
@@ -138,11 +153,18 @@ namespace Biofit.Runner.Motion
             }
             has=true; previous=value; return true;
         }
+        private static bool Reject(FootState f,string reason,bool timing=false,bool clockError=false)
+        {
+            f.Rejected++;f.LastReject=reason;if(timing)f.TimingRejected++;if(clockError)f.ClockRejected++;return false;
+        }
         private bool Map(byte id,uint ms,double callback,double now,out double aligned)
         {
-            aligned=0;
-            return Fresh(callback,now) && clock.TryMapEvent(id,ms,callback,out aligned) &&
-                now-aligned<=MaxAge && aligned<=now+0.05d;
+            aligned=0;var f=Get(id);
+            if(!Fresh(callback,now))return Reject(f,"CALLBACK_AGE",true);
+            if(!clock.TryMapEvent(id,ms,callback,out aligned,out var reason))return Reject(f,reason,false,true);
+            if(now-aligned>MaxAge)return Reject(f,"SENSOR_AGE",true);
+            if(aligned>now+.05)return Reject(f,"SENSOR_FUTURE",false,true);
+            return true;
         }
         public bool ObserveAxes(byte id,byte[] b,double callback,double now,out double aligned)
         {return ObserveStream(id,b,callback,now,false,out aligned);}
@@ -151,23 +173,32 @@ namespace Biofit.Runner.Motion
         private bool ObserveStream(byte id,byte[] b,double callback,double now,bool reference,out double aligned)
         {
             aligned=0;var f=Get(id);
-            if(!f.Connected||!f.Streaming||(reference&&Rate==20)||!Header(b,20,2,id)||!Fresh(callback,now)||
+            if(!f.Connected||!Header(b,20,2,id)||
                !BiofitRunnerPacketDecoder.TryAxes(b,callback,out var sample,out var seq,out var ms))
-            {f.Rejected++;return false;}
+                return Reject(f,"AX_HEADER");
+            // RX health is independent of classification eligibility. Duplicates
+            // cannot refresh valid age; their arrival still proves GATT is alive.
+            if(Finite(callback)&&callback<=now){
+                if(reference)f.refRx=Math.Max(f.refRx,callback);else f.axesRx=Math.Max(f.axesRx,callback);
+            }
+            if(!f.Streaming||(reference&&Rate==20))return Reject(f,"AX_STREAM_OFF");
+            if(!Fresh(callback,now))return Reject(f,"AX_CALLBACK_AGE",true);
             if(reference)
             {
-                if((f.hasRefTime&&unchecked((int)(ms-f.lastRefMs))<=0)||!NewSequence(ref f.hasRefSeq,ref f.refSeq,seq)){f.Rejected++;return false;}
+                if((f.hasRefTime&&unchecked((int)(ms-f.lastRefMs))<=0)||!NewSequence(ref f.hasRefSeq,ref f.refSeq,seq)){f.OrderRejected++;return Reject(f,"REF_ORDER");}
                 f.hasRefTime=true;f.lastRefMs=ms;f.ReferenceCount++;
             }
             else
             {
                 int gap=f.hasAxesSeq?(ushort)(seq-f.axesSeq)-1:0;
-                if((f.hasAxesTime&&unchecked((int)(ms-f.lastAxesMs))<=0)||!NewSequence(ref f.hasAxesSeq,ref f.axesSeq,seq)){f.Rejected++;return false;}
+                if((f.hasAxesTime&&unchecked((int)(ms-f.lastAxesMs))<=0)||!NewSequence(ref f.hasAxesSeq,ref f.axesSeq,seq)){f.OrderRejected++;return Reject(f,"AX_ORDER");}
                 f.AxesGaps+=Math.Max(0,gap);f.hasAxesTime=true;f.lastAxesMs=ms;
                 f.AxesCount++;f.LastAxes=sample;f.SampleRate(callback);
             }
-            if(!f.StatusCurrent(now)||!f.CalibrationOk||!Map(id,ms,callback,now,out aligned))return false;
-            if(reference)f.referenceAt=callback;else f.axesAt=callback;
+            if(!f.StatusCurrent(now))return Reject(f,"STATUS_STALE");
+            if(!f.CalibrationOk)return Reject(f,"CAL_XYZ");
+            if(!Map(id,ms,callback,now,out aligned))return false;
+            if(reference){f.referenceAt=callback;f.RefAccepted++;}else{f.axesAt=callback;f.AxesAccepted++;}
             return true;
         }
         public bool ObserveUp(byte id,byte[] b,double callback,double now,out double aligned)
@@ -181,17 +212,52 @@ namespace Biofit.Runner.Motion
             if(!f.Connected||!Fresh(callback,now))return false;
             bool valid=lift?BiofitRunnerPacketDecoder.TryLift(b,out foot,out ms,out seq,out g):BiofitRunnerPacketDecoder.TryUp(b,out foot,out ms,out seq,out g);
             if(!valid||foot!=id)return false;
-            if(!NewSequence(ref f.hasEventSeq,ref f.eventSeq,seq)){f.Rejected++;return false;}
+            if(!NewSequence(ref f.hasEventSeq,ref f.eventSeq,seq)){f.OrderRejected++;return Reject(f,"EVENT_ORDER");}
             if(lift)f.LiftCount++;else f.UpCount++;
             int firmwareQueue=(b[3]&0x80)!=0?U16(b,14):0;
             return firmwareQueue/1000d+now-callback<=MaxAge&&Map(id,ms,callback,now,out aligned);
         }
+        public bool ConfigurationOk(byte id)
+        {
+            var f=Get(id);
+            return f.Connected&&((f.Firmware==231&&Rate==20)||(f.Firmware==300&&f.Revision==1&&f.AppliedRate==Rate))&&
+                f.Profile==RequiredMask&&f.Streaming&&(Rate==20||f.ReportedRate==0||
+                (f.ReportedRate==Rate&&(f.ReportFlags&7)==(Filtered?7:5)));
+        }
         private bool ReadyFoot(byte id,double now)
         {
             var f=Get(id);
-            return f.Connected && ((f.Firmware==231&&Rate==20)||(f.Firmware==300&&f.Revision==1&&f.AppliedRate==Rate)) && f.Profile==RequiredMask &&
-                f.Streaming && f.CalibrationOk && f.StatusCurrent(now) && f.AxesCurrent(now) && (Rate==20||(f.ReferenceCurrent(now)&&now-f.axesAt<=MaxAge&&now-f.referenceAt<=MaxAge&&
-                    (f.ReportedRate==0||(f.ReportedRate==Rate&&(f.ReportFlags&7)==(Filtered?7:5)))));
+            return ConfigurationOk(id)&&f.CalibrationOk&&f.StatusCurrent(now)&&f.AxesCurrent(now)&&
+                (Rate==20||(f.ReferenceCurrent(now)&&now-f.axesAt<=MaxAge&&now-f.referenceAt<=MaxAge));
+        }
+        public string BlockReason(double now)
+        {
+            for(byte id=1;id<=2;id++){
+                var f=Get(id);string foot=id==1?"IZQ ":"DER ";
+                if(!ConfigurationOk(id))return foot+"CONFIG";
+                if(!f.StatusCurrent(now))return foot+"STATUS sin vigencia";
+                if(!f.CalibrationOk)return foot+"CAL/XYZ";
+                if(RecentClockSamples(id)<8)return foot+"RELOJ";
+                if(!f.AxesCurrent(now)||(Rate>20&&now-f.axesAt>MaxAge))return foot+"AXES sin vigencia ("+f.LastReject+")";
+                if(Rate>20&&(!f.ReferenceCurrent(now)||now-f.referenceAt>MaxAge))return foot+"AXREF sin vigencia ("+f.LastReject+")";
+            }
+            return feet[0].Firmware!=feet[1].Firmware?"FW diferentes":!clock.IsReady(now)?"RELOJ":"";
+        }
+        // Only sustained silence of expected notifications or confirmed lost
+        // configuration merits a GATT reopen. Active RX with rejected data is
+        // a timing/calibration diagnostic, not proof of radio disconnection.
+        public string TransportFault(double now)
+        {
+            for(byte id=1;id<=2;id++){
+                var f=Get(id);string foot=id==1?"IZQ ":"DER ";
+                if(!f.Connected)return foot+"SESSION_LOST";
+                if(f.StatusRxAge(now)>BiofitRunnerBleRecovery.SilenceSeconds)return foot+"STATUS_SILENT";
+                if(!f.StatusCurrent(now)||!f.CalibrationOk)continue;
+                if(!ConfigurationOk(id))return foot+"CONFIG_LOST";
+                if(f.AxesRxAge(now)>BiofitRunnerBleRecovery.SilenceSeconds)return foot+"AXES_SILENT";
+                if(Rate>20&&f.RefRxAge(now)>BiofitRunnerBleRecovery.SilenceSeconds)return foot+"AXREF_SILENT";
+            }
+            return "";
         }
         public bool Ready(double now) => feet[0].Firmware==feet[1].Firmware && ReadyFoot(1,now) && ReadyFoot(2,now) && clock.IsReady(now);
         public int RecentClockSamples(byte id) => id==1 ? clock.LeftRecentSamples : clock.RightRecentSamples;

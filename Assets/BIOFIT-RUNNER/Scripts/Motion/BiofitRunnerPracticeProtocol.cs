@@ -56,15 +56,19 @@ namespace Biofit.Runner.Motion
         public double Due{get;private set;}=double.PositiveInfinity;
         public int Attempts{get;private set;}
         public bool Armed=>Wanted&&EverReady;
+        private double healthySince=double.NaN;
+        public void Interrupted(){healthySince=double.NaN;}
+        // Arm after a validated session; reset retry backoff only after 10s of uninterrupted readiness.
+        public void ConfirmHealthy(double now){if(!Wanted)return;EverReady=true;Due=double.PositiveInfinity;if(double.IsNaN(healthySince))healthySince=now;if(now-healthySince>=10)Attempts=0;}
         // A manual request starts a new authorization cycle. Neither launch,
         // partial GATT nor a failed manual attempt grants retry authority.
-        public void Request(){Wanted=true;EverReady=false;Attempts=0;Due=double.PositiveInfinity;}
-        public void Cancel(){Wanted=false;EverReady=false;Due=double.PositiveInfinity;Attempts=0;}
+        public void Request(){Wanted=true;EverReady=false;Attempts=0;Due=double.PositiveInfinity;Interrupted();}
+        public void Cancel(){Wanted=false;EverReady=false;Due=double.PositiveInfinity;Attempts=0;Interrupted();}
         public void Confirm(){if(!Wanted)return;EverReady=true;Attempts=0;Due=double.PositiveInfinity;}
         public void Lost(double now)
         {
             if(!Armed)return;
-            Due=now+Math.Min(8,Math.Pow(2,Math.Min(Attempts,3)));
+            Interrupted();Due=now+Math.Min(8,Math.Pow(2,Math.Min(Attempts,3)));
         }
         public bool Take(double now)
         {
@@ -72,4 +76,28 @@ namespace Biofit.Runner.Motion
             Due=double.PositiveInfinity;Attempts++;return true;
         }
     }
+    // Separate the motion gate from link recovery. Never keep a stale motion
+    // gate open to hide radio jitter. Reopening requires sustained valid data.
+    public sealed class BiofitRunnerBleRecovery
+    {
+        public const double StableSeconds=.5, FaultConfirmSeconds=2, SilenceSeconds=8;
+        private double validSince=double.NaN,faultSince=double.NaN;
+        private string fault="";
+        public bool Ready{get;private set;}
+        public void ResetReady(){Ready=false;validSince=double.NaN;}
+        public void Reset(){ResetReady();faultSince=double.NaN;fault="";}
+        public bool Observe(double now,bool valid)
+        {
+            if(!valid){ResetReady();return false;}
+            if(double.IsNaN(validSince))validSince=now;
+            Ready=now-validSince>=StableSeconds;return Ready;
+        }
+        public bool ShouldReconnect(double now,string evidence)
+        {
+            if(string.IsNullOrEmpty(evidence)){fault="";faultSince=double.NaN;return false;}
+            if(evidence!=fault||double.IsNaN(faultSince)){fault=evidence;faultSince=now;return false;}
+            return now-faultSince>=FaultConfirmSeconds;
+        }
+    }
+
 }

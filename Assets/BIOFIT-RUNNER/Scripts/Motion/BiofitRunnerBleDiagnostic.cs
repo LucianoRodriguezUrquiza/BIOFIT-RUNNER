@@ -53,7 +53,9 @@ namespace Biofit.Runner.Motion
         private bool editorAdvance;
         private int actions;
         private readonly BiofitRunnerReconnectPolicy reconnect=new BiofitRunnerReconnectPolicy();
-        private double blockedSince=double.NaN;
+        private readonly BiofitRunnerBleRecovery recovery=new BiofitRunnerBleRecovery();
+        private string lastRecovery="-";
+        private int autoReopens;
         private bool wasReady;
         private BiofitRunnerPracticeProtocol protocol;
         private BiofitRunnerPracticeUi practiceUi;
@@ -104,6 +106,7 @@ namespace Biofit.Runner.Motion
         }
         // R0.7.1: no BLE request, permission dialog or automatic connection at startup.
         private static double TicksToSeconds(long ticks) => ticks/(double)System.Diagnostics.Stopwatch.Frequency;
+        private double BleNow()=>timeBase+TicksToSeconds(System.Diagnostics.Stopwatch.GetTimestamp());
         private int gameAccepted,gameRejected;
         private string lastGameCommand="—";
         internal string GameCommandSummary=>lastGameCommand+" | OK "+gameAccepted+" / RECH "+gameRejected;
@@ -249,7 +252,7 @@ namespace Biofit.Runner.Motion
                 labReady=Ready;
             }
         }
-        private bool ReadyAfterReset()=>connected&&!busy&&!paused&&profilesConfirmed&&session.Ready(Time.realtimeSinceStartupAsDouble);
+        private bool ReadyAfterReset()=>connected&&!busy&&!paused&&profilesConfirmed&&recovery.Ready&&session.Ready(BleNow());
         internal void LabelLab(string label){if(protocol==null)Lab.Select(label,BiofitRunnerLabCapture.Now);}
         internal async void FinishLab()
         {
@@ -390,6 +393,7 @@ namespace Biofit.Runner.Motion
             {status="MAC invalidas o repetidas; revisar diagnostico";return;}
             if(Ready){status="2/2 TRACKERS LISTOS";return;}
             reconnect.Request(); // only the explicit BUSCAR Y CONECTAR button arms a new manual attempt
+            autoReopens=0;lastRecovery="MANUAL";
             ConnectAttempt(false);
         }
         private async void ConnectAttempt(bool automatic)
@@ -399,6 +403,7 @@ namespace Biofit.Runner.Motion
             if (string.IsNullOrWhiteSpace(left) || string.IsNullOrWhiteSpace(right) ||
                 string.Equals(left.Trim(),right.Trim(),StringComparison.OrdinalIgnoreCase))
             { status="Direcciones de ambos tobillos deben ser distintas"; return; }
+            if(automatic)autoReopens++;
             busy=true; connectStage="PERMISOS"; status=automatic?"Reconectando: pies quietos":"Permisos Bluetooth";
             Debug.Log("[BIOFIT BLE R0.8.2] "+(automatic?"AUTO":"MANUAL")+" inicio");
             Lab.Note("BLE_RECONNECT",BiofitRunnerLabCapture.Now,(automatic?"RETRY":"CONNECT")+"|attempt="+reconnect.Attempts);
@@ -450,11 +455,11 @@ namespace Biofit.Runner.Motion
         private string FootName(Link link)=>link.Id==1?"IZQ":"DER";
         private async Task WaitFoot(Link link,Func<BiofitRunnerBleSession.FootState,bool> condition,int seconds,CancellationToken token,string failure)
         {
-            double end=Time.realtimeSinceStartupAsDouble+seconds;
+            double end=BleNow()+seconds;
             while(true)
             {
                 token.ThrowIfCancellationRequested();
-                var f=session.Get(link.Id);double now=Time.realtimeSinceStartupAsDouble;
+                var f=session.Get(link.Id);double now=BleNow();
                 if(link.Device==null||link.Device.ConnectionState!=BleConnectionState.Connected||!f.Connected)
                     throw new InvalidOperationException("Enlace perdido "+FootName(link));
                 if(f.Firmware!=0&&(!BiofitRunnerBleSession.Supported(f.Firmware)||(selectedRate>20&&f.Firmware!=300)))
@@ -508,7 +513,7 @@ namespace Biofit.Runner.Motion
                     throw new InvalidOperationException(name+": tracker reiniciado");
                 session.SetProfile(link.Id,confirmed);
             }
-            if(initial.NeedsAxisRestore(Time.realtimeSinceStartupAsDouble))
+            if(initial.NeedsAxisRestore(BleNow()))
             {
                 // CAL is documented in FW231. It remeasures gravity and tries the saved
                 // axis map; no AXIS,RESET, AXIS,APPLY, SAVE or new yaw is issued.
@@ -563,7 +568,7 @@ namespace Biofit.Runner.Motion
                 status="Configuracion bloqueada: "+string.Join(" / ",failures);
                 return;
             }
-            UpdateConfigurationStatus(Time.realtimeSinceStartupAsDouble);
+            UpdateConfigurationStatus(BleNow());
         }
         private bool AxisRestorePending(double now)=>profilesConfirmed&&links.All(l=>{
             var f=session.Get(l.Id);return f.Connected&&BiofitRunnerBleSession.Supported(f.Firmware)&&f.Profile==BiofitRunnerBleSession.RequiredMask&&f.Streaming&&f.StatusCurrent(now)&&f.BasicCalibrationOk;
@@ -573,7 +578,7 @@ namespace Biofit.Runner.Motion
             if(!profilesConfirmed)return;
             var missing=links.Where(l=>session.Get(l.Id).NeedsAxisRestore(now)).Select(FootName).ToArray();
             status=missing.Length!=0?"XYZ NO "+string.Join("/",missing)+": alinear montaje y APLICAR BMD7":
-                "BMD7 confirmado; esperando CAL, XYZ y AXES recientes";
+                session.Ready(now)?"Verificando flujo estable": "GATT activo; control detenido: "+session.BlockReason(now);
         }
         internal void RetryProfile()
         {
@@ -593,6 +598,7 @@ namespace Biofit.Runner.Motion
             if(!LabBusy&&native!=null&&native.SetBody(!native.Body))SyncGameplayBoundary();
         }
         internal string Status=>Ready?"2/2 TRACKERS LISTOS | AUTO ACTIVO | "+selectedRate+" Hz":status+(reconnect.Armed?" | AUTO ACTIVO":" | AUTO OFF");
+        internal string RecoverySummary=>"AUTO "+autoReopens+" | intento "+reconnect.Attempts+" | ultima: "+lastRecovery;
         internal string LastCommand=>lastAction+" | total "+actions;
         internal string LeftMac=>left;
         internal string RightMac=>right;
@@ -617,21 +623,26 @@ namespace Biofit.Runner.Motion
         }
         internal string FootSummary(byte id,bool advanced)
         {
-            var f=session.Get(id);var a=f.LastAxes;double now=Time.realtimeSinceStartupAsDouble;
-            string basic=(id==1?"IZQUIERDO":"DERECHO")+" | "+(f.Connected?"GATT OK":"SIN ENLACE")+" | FW "+(f.Firmware==0?"?":f.Firmware.ToString())+(f.Firmware==300?" rev "+f.Revision:"")+
+            var f=session.Get(id);var a=f.LastAxes;double now=BleNow();
+            string basic=(id==1?"IZQUIERDO":"DERECHO")+" | "+(f.Connected?"GATT OK":"SIN ENLACE")+" | FW "+(f.Firmware==0?"?":f.Firmware.ToString())+(f.Firmware==300?" rev "+(f.Revision==0?"?":f.Revision.ToString()):"")+
                 "\nBMD "+(f.Profile<0?"?":f.Profile.ToString())+" | CAL "+(f.StatusCurrent(now)?f.CalibrationStatus:"?")+" | XYZ "+(f.StatusCurrent(now)?(f.AnatomicalAxesOk?"OK":"NO"):"?");
             basic+=" | AX "+(f.AppliedRate==0?"?":f.AppliedRate.ToString())+" Hz / "+f.EffectiveHz.ToString("F1",System.Globalization.CultureInfo.InvariantCulture)+" Hz RX";
             if(!advanced)return basic+" | AXES "+(f.AxesCurrent(now)?"OK":"NO");
             return basic+" | reloj "+session.RecentClockSamples(id)+"/8"+
                 " | F "+f.Flags.ToString("X2")+
                 "\nSTATUS "+f.StatusCount+" | AXES "+f.AxesCount+" | REF "+f.ReferenceCount+" | UP "+f.UpCount+" | LIFT "+f.LiftCount+" | huecos AX "+f.AxesGaps+" | descartes "+f.Rejected+
+                "\nAX valid "+f.AxesAccepted+"/"+f.AxesCount+" REF "+f.RefAccepted+"/"+f.ReferenceCount+
+                " | RX/valid ms "+Age(f.AxesRxAge(now))+"/"+Age(f.AxesValidAge(now))+
+                " | ST "+Age(f.StatusRxAge(now))+" | REF "+Age(f.RefRxAge(now))+"/"+Age(f.RefValidAge(now))+
+                "\nRECH t/reloj/orden "+f.TimingRejected+"/"+f.ClockRejected+"/"+f.OrderRejected+" | "+f.LastReject+
                 "\nFW AX sel/int/skip "+f.FwSelected+"/"+f.FwAttempts+"/"+f.FwSkipped+" | edad max "+f.FwMaxAgeMs+" ms | IMU "+f.ImuHz+" Hz | clip "+f.NearClip+
                 string.Format("\nX {0:F2}g Y {1:F2}g Z {2:F2}g | G {3:F1} dps",a.ForwardG,a.LeftG,a.UpG,a.GyroDps);
         }
+        private static string Age(double seconds)=>double.IsInfinity(seconds)?"-":Math.Max(0,seconds*1000).ToString("F0",System.Globalization.CultureInfo.InvariantCulture);
         private void Invalidate()
         {
             if(Lab.Recording)Lab.Note("BLE_LINK",BiofitRunnerLabCapture.Now,"INVALIDATE",relay.ClassifierState);
-            connected=false; profilesConfirmed=false;wasReady=false;blockedSince=double.NaN; Interlocked.Increment(ref generation);
+            connected=false; profilesConfirmed=false;wasReady=false;recovery.Reset();reconnect.Interrupted(); Interlocked.Increment(ref generation);
             native?.SetSession(false);
             if(relay!=null) relay.SetValidatedMotionSession(false);
             session.Reset(1); session.Reset(2);
@@ -668,6 +679,7 @@ namespace Biofit.Runner.Motion
         internal void Disconnect(){reconnect.Cancel();Stop("Desconectado manualmente");}
         private async void Stop(string reason)
         {
+            lastRecovery=reason;
             if(busy)
             {
                 connectCancel?.Cancel(); Invalidate(); return;
@@ -683,7 +695,7 @@ namespace Biofit.Runner.Motion
             TickPlayChoice();
             TickPractice();
             settingsUi?.Tick();
-            double now=Time.realtimeSinceStartupAsDouble;
+            double now=BleNow();
             if(!Application.isEditor&&!busy&&!connected&&!paused&&!destroying&&reconnect.Take(now))ConnectAttempt(true);
             if(Interlocked.Exchange(ref overflow,0)!=0)
             { Lab.Note("OVERFLOW",BiofitRunnerLabCapture.Now,"BLE_QUEUE_OVERFLOW"); Stop(reconnect.Armed?"Cola saturada; reconectando":"Cola saturada; BUSCAR Y CONECTAR"); return; }
@@ -697,21 +709,25 @@ namespace Biofit.Runner.Motion
             {
                 Interlocked.Decrement(ref queued);
                 if(p.Generation!=Volatile.Read(ref generation)){Lab.Note("BLE_DROP",BiofitRunnerLabCapture.Now,"OLD_GENERATION");continue;}
-                double cb=timeBase+TicksToSeconds(p.Ticks); double aligned=0;
-                // Stopwatch and Unity epochs are bridged at Awake. Clamp tiny rounding
-                // error only; never replace sensor time with frame arrival.
-                if(cb>now && cb-now<0.01d) cb=now;
+                double cb=timeBase+TicksToSeconds(p.Ticks);double aligned=0;
+                // The callback may have arrived DURING this Update. Read the
+                // SAME monotonic clock after dequeue; do not clamp timestamps.
+                double packetNow=BleNow();
                 bool eligible=false;
                 switch(p.Kind)
                 {
-                    case 1: eligible=session.ObserveStatus(p.Id,p.Bytes,cb,now); break;
-                    case 2: if(now>=cb && now-cb<=BiofitRunnerBleSession.MaxAge) eligible=session.ObserveTransport(p.Id,p.Bytes); break;
-                    case 3: eligible=p.Bytes.Length==16&&p.Bytes[2]==4?session.ObserveLift(p.Id,p.Bytes,cb,now,out aligned):session.ObserveUp(p.Id,p.Bytes,cb,now,out aligned); break;
-                    case 4: eligible=session.ObserveAxes(p.Id,p.Bytes,cb,now,out aligned); break;
-                    case 5: eligible=session.ObserveReference(p.Id,p.Bytes,cb,now,out aligned); break;
+                    case 1: eligible=session.ObserveStatus(p.Id,p.Bytes,cb,packetNow); break;
+                    case 2: if(packetNow>=cb && packetNow-cb<=BiofitRunnerBleSession.MaxAge) eligible=session.ObserveTransport(p.Id,p.Bytes); break;
+                    case 3: eligible=p.Bytes.Length==16&&p.Bytes[2]==4?session.ObserveLift(p.Id,p.Bytes,cb,packetNow,out aligned):session.ObserveUp(p.Id,p.Bytes,cb,packetNow,out aligned); break;
+                    case 4: eligible=session.ObserveAxes(p.Id,p.Bytes,cb,packetNow,out aligned); break;
+                    case 5: eligible=session.ObserveReference(p.Id,p.Bytes,cb,packetNow,out aligned); break;
                 }
-                bool ready=connected && !busy && !paused && session.Ready(now) && profilesConfirmed;
-                if(ready!=relay.ValidatedSession) relay.SetValidatedMotionSession(ready);
+                // A hard invalidation clears pending commands immediately. The
+                // transient freshness decision is taken once after draining.
+                if(relay.ValidatedSession&&((p.Kind==1&&(!session.Get(p.Id).CalibrationOk||!session.ConfigurationOk(p.Id)))||
+                    (p.Kind==2&&!session.ConfigurationOk(p.Id))))
+                {recovery.ResetReady();relay.SetValidatedMotionSession(false);}
+                bool ready=relay.ValidatedSession&&connected&&!busy&&!paused&&profilesConfirmed&&session.Ready(packetNow);
                 if(Lab.Recording)Lab.Evaluation("BLE_"+PacketKind(p.Kind),BiofitRunnerLabCapture.Now,TicksToSeconds(p.Ticks),p.Id,p.Bytes,eligible&&p.Kind>=3?aligned-timeBase:double.NaN,session.Get(p.Id).Profile,(eligible?"ELIGIBLE":"REJECTED_OR_NON_UP")+(ready?"|READY":"|GATE_BLOCKED"),relay.ClassifierState);
                 if(eligible && ready && p.Kind>=3 && (!Lab.Recording || TicksToSeconds(p.Ticks)>=labStartedAt))
                 {
@@ -719,20 +735,27 @@ namespace Biofit.Runner.Motion
                     if(!accepted) { Lab.Note("OVERFLOW",BiofitRunnerLabCapture.Now,"RELAY_QUEUE_OVERFLOW"); Stop(reconnect.Armed?"Cola del clasificador saturada; reconectando":"Cola del clasificador saturada; BUSCAR Y CONECTAR"); return; }
                 }
             }
-            bool current=connected && !busy && !paused && session.Ready(now) && profilesConfirmed;
+            now=BleNow();
+            bool valid=connected&&!busy&&!paused&&profilesConfirmed&&session.Ready(now);
+            bool current=recovery.Observe(now,valid);
             if(current!=relay.ValidatedSession) relay.SetValidatedMotionSession(current);
             if(Lab.Recording&&current!=labReady){labReady=current;Lab.Note("SESSION",BiofitRunnerLabCapture.Now,current?"READY":"BLOCKED",relay.ClassifierState);}
             if(current)
             {
-                reconnect.Confirm();blockedSince=double.NaN;connectStage="READY";
+                reconnect.ConfirmHealthy(now);connectStage="READY";
                 if(!wasReady){Debug.Log("[BIOFIT BLE R0.7.1] BILATERAL_READY | AUTO ACTIVO");Lab.Note("BLE_RECONNECT",BiofitRunnerLabCapture.Now,"BILATERAL_READY|BMD7|CAL_AXES|CLOCK|AXRATE="+selectedRate+"");}
             }
-            else if(connected&&!busy&&!paused&&reconnect.Armed&&!AxisRestorePending(now))
-            {
-                if(double.IsNaN(blockedSince))blockedSince=now;
-                else if(now-blockedSince>3.5){Lab.Note("BLE_RECONNECT",BiofitRunnerLabCapture.Now,"WATCHDOG_GATE_STALE");Stop("Senales o calibracion no vigentes; reconectando");blockedSince=double.NaN;}
+            else reconnect.Interrupted();
+            // A closed motion gate does not itself justify disconnecting GATT.
+            // Only an expected stream silent for 8s, or lost verified config,
+            // persisting 2s more, requests a reconnect. CAL/XYZ is not a radio fault.
+            string evidence=connected&&!busy&&!paused&&reconnect.Armed&&profilesConfirmed&&!AxisRestorePending(now)?
+                session.TransportFault(now):"";
+            if(recovery.ShouldReconnect(now,evidence)){
+                lastRecovery=evidence;Lab.Note("BLE_RECONNECT",BiofitRunnerLabCapture.Now,"WATCHDOG_TRANSPORT|"+evidence);
+                Debug.LogWarning("[BIOFIT BLE R0.9.2.1] "+evidence);
+                Stop("Recuperando transporte: "+evidence);return;
             }
-            else blockedSince=double.NaN;
             if(connected&&!busy&&!current&&profilesConfirmed)UpdateConfigurationStatus(now);
             if(Lab.Recording&&now>=nextRateLog){nextRateLog=now+1;Lab.Note("AXRATE_METRICS",BiofitRunnerLabCapture.Now,AcquisitionSummary+" | "+FootSummary(1,true)+" | "+FootSummary(2,true),relay.ClassifierState);}
             wasReady=current;
@@ -866,7 +889,7 @@ namespace Biofit.Runner.Motion
         {
             paused=value;
             if(value&&Lab.Recording){if(native!=null&&native.Practice)EndPractice("APP_PAUSE",false);else _=FinishLabTask("APP_PAUSE");}
-            if(value){native?.SetSession(false);relay.SetValidatedMotionSession(false);editorAdvance=false;}
+            if(value){recovery.Reset();native?.SetSession(false);relay.SetValidatedMotionSession(false);editorAdvance=false;}
             // Do not cancel the permission dialog itself; no GATT is open then.
             if(value && (connected||links[0].Device!=null||links[1].Device!=null)) Stop("Aplicacion en pausa");
             if(!value&&!connected&&!busy&&reconnect.Armed)reconnect.Lost(Time.realtimeSinceStartupAsDouble);

@@ -18,6 +18,8 @@ class R071(unittest.TestCase):
         self.assertIn("if(!Wanted)return;EverReady=true",POL)
         self.assertIn("automatic&&!reconnect.Armed",BLE)
         self.assertIn("connected&&!busy&&!paused&&reconnect.Armed",BLE)
+        self.assertNotIn("WATCHDOG_GATE_STALE",BLE)
+        self.assertIn("session.TransportFault(now)",BLE)
         self.assertIn("reconnect.Take(now)",BLE)
     def test_initial_config_failure_keeps_gatt(self):
         self.assertIn("if(automatic&&!profilesConfirmed)throw",BLE)

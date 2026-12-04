@@ -1019,6 +1019,54 @@ internal static class Replay
         Check(primary==202&&refs==42,"R092 separate 100 Hz and 20 Hz reference routes");
         relay.SetValidatedMotionSession(false);Check(!input.Advancing,"R092 rate gate resets controller");
     }
+    private static void R0921Recovery()
+    {
+        var g=new BiofitRunnerBleRecovery();
+        Check(!g.Observe(0,true)&&!g.Observe(.49,true)&&g.Observe(.50,true),"R0921 stable startup .5s");
+        Check(!g.Observe(.51,false)&&!g.Observe(.52,true)&&!g.Observe(1.01,true)&&g.Observe(1.03,true),"R0921 immediate loss, stable rearm");
+        for(int i=0;i<300;i++){double t=2+i*.1;g.Observe(t,i%2==0);Check(!g.ShouldReconnect(t,""),"R0921 active RX never reconnects for gate flicker");}
+        Check(!g.ShouldReconnect(40,"DER AXES_SILENT")&&!g.ShouldReconnect(41.99,"DER AXES_SILENT")&&g.ShouldReconnect(42,"DER AXES_SILENT"),"R0921 sustained transport fault only");
+        Check(!g.ShouldReconnect(42.1,"")&&!g.ShouldReconnect(42.2,"DER AXES_SILENT"),"R0921 silence recovery cancels watchdog");
+        g.Reset();Check(!g.Ready&&!g.ShouldReconnect(99,"DER AXES_SILENT"),"R0921 new connection resets health");
+        var q=new BiofitRunnerReconnectPolicy();q.Request();q.ConfirmHealthy(0);q.Lost(1);
+        Check(q.Take(2),"R0921 authorized reconnect");
+        q.ConfirmHealthy(2.6);q.Interrupted();q.Lost(3);
+        Check(q.Attempts==1&&!q.Take(4)&&q.Take(5),"R0921 brief READY does not reset backoff");
+        q.ConfirmHealthy(6);q.ConfirmHealthy(16.01);Check(q.Attempts==0,"R0921 stable readiness resets backoff");
+        var s=new BiofitRunnerBleSession();s.ConfigureRate(20,true);
+        void Put16(byte[] b,int i,int v){b[i]=(byte)v;b[i+1]=(byte)(v>>8);}
+        void Put32(byte[] b,int i,uint v){for(int j=0;j<4;j++)b[i+j]=(byte)(v>>(8*j));}
+        byte[] Status(byte id,uint ms){var b=new byte[20];b[0]=2;b[1]=id;b[2]=0x2c;Put32(b,6,ms);return b;}
+        byte[] Ax(byte id,int seq,uint ms){var b=new byte[20];b[0]=2;b[1]=id;Put16(b,2,seq);Put32(b,4,ms);return b;}
+        for(byte id=1;id<=2;id++){
+            s.SetConnected(id,true);s.SetProfile(id,System.Text.Encoding.ASCII.GetBytes("P,7,7,1,0"));
+            var tx=new byte[20];tx[0]=2;tx[1]=id;tx[2]=3;Put16(tx,18,300);s.ObserveTransport(id,tx);
+            s.ConfirmRevision(id,1);s.ConfirmRate(id,20);s.SetStreaming(id,true);
+            for(int k=0;k<8;k++)Check(s.ObserveStatus(id,Status(id,(uint)(1000+100*k)),1.01+.1*k,1.012+.1*k),"R0921 anchors");
+            Check(s.ObserveAxes(id,Ax(id,1,1710),1.73,1.732,out _),"R0921 first valid AXES");
+        }
+        Check(s.Ready(1.74),"R0921 session ready");
+        // Callback during an Update: old frame clock rejects, dequeue clock accepts.
+        Check(!s.ObserveAxes(1,Ax(1,2,1730),1.75,1.73,out _),"R0921 old frame time would reject callback");
+        Check(s.ObserveAxes(1,Ax(1,2,1730),1.75,1.751,out _),"R0921 current dequeue time accepts");
+        // Preserve age limit even if raw samples keep arriving. Fresh STATUS
+        // and old sensor timestamps model a delayed stream, not an RF outage.
+        for(int k=0;k<20;k++){
+            double now=2.0+k*.1;uint ms=(uint)(2000+k*100);
+            for(byte id=1;id<=2;id++)Check(s.ObserveStatus(id,Status(id,ms),now+.01,now+.012),"R0921 current STATUS");
+            Check(!s.ObserveAxes(2,Ax(2,2+k,1711u+(uint)k),now+.012,now+.013,out _),"R0921 old sensor data not usable");
+            Check(s.TransportFault(now+.013)=="","R0921 alive RX not transport silence");
+        }
+        Check(!s.Ready(3.92)&&s.Get(2).TimingRejected>0&&s.Get(2).AxesRxAge(3.92)<.1&&s.Get(2).AxesValidAge(3.92)>2,"R0921 distinguish RX and validated data");
+        Check(s.TransportFault(12.0).Contains("STATUS_SILENT"),"R0921 silent STATUS eventually detected");
+        // A valid packet after a burst restores the underlying session, without
+        // altering BMD, revision, timestamps, or replaying old events.
+        for(byte id=1;id<=2;id++){
+            Check(s.ObserveStatus(id,Status(id,4000),4.01,4.012),"R0921 fresh anchors after gap");
+            Check(s.ObserveAxes(id,Ax(id,50,4010),4.02,4.022,out _),"R0921 fresh AXES after gap");
+        }
+        Check(s.Ready(4.023),"R0921 same GATT becomes eligible again");
+    }
     public static int Main(string[] args)
     {
         try
@@ -1050,6 +1098,7 @@ internal static class Replay
             R09Contracts();
             R091Contracts();
             R092Contracts();
+            R0921Recovery();
             Console.WriteLine("BIOFIT RUNNER motion replay OK: "+passed+" assertions");
             return 0;
         }

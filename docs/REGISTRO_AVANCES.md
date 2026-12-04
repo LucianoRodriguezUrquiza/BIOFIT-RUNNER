@@ -438,3 +438,20 @@ No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán ident
 - **RCA:** salto/slide tardíos y falsas marchas/laterales motivan variantes independientes. Alta frecuencia aporta información pero no valida umbrales nuevos; evitar mezclar grillas C86. GATT se reabre al cambiar configuración, sin reutilizar callbacks anteriores.
 - **Verificación:** pruebas históricas de replay C# y contratos aprobadas en revisión intermedia; nuevos escenarios FW300, revisión/tasa/AXREF/LIFT/100Hz añadidos, comprobar CI final. No se ejecutó Unity ni APK local; no se afirma rendimiento físico.
 - **Pendiente:** protocolo de pruebas en [CONTROL_R092.md](CONTROL_R092.md), instalación Android y resultados CSV, evaluación de tasa, filtros, latencia, estabilidad BLE; DASH pendiente aparte.
+
+
+## 2026-12-04 — R0.9.2.1 BLE
+
+# R0.9.2.1 — BLE: separar enlace, datos y control corporal
+
+04/12/2026. Usuario reporta FW300 AXREV1 instalado, CAL/XYZ OK, 20 Hz confirmado y READY intermitente (capturas: 20.1/19.5;17.9/21.3 READY;19.8/13.8 y19.4/14.5 AXES DER NO; reconexiones completas). No hay log de GATT ni CSV de la falla: no afirmar causa RF ni pérdida porcentual a partir de RX de una ventana.
+
+RCA: el watchdog previo reabre los dos GATT tras 3.5s de cualquier gate bloqueado, aunque se reciban notificaciones. Puede amplificar errores de frescura/clock/calibración. Además Update tomaba now antes de drenar cola; callback concurrente podía superar now. La lógica anterior también reiniciaba backoff con cualquier instante READY. No se demostró cuál fue el disparador físico del primer bloqueo.
+
+Corrección: misma base Stopwatch para recepción y validación; leer reloj después de desencolar cada paquete y nuevamente al final. No mover timestamps, ni aumentar MaxAge .25, AxesTimeout .75, STATUS 1s ni umbrales KH. Estado RX independiente de estado utilizable. Registro de descartes por tiempo/reloj/orden, edad RX/valid, contador válido y causa. Gate evaluado al final del drenaje, invalidación explícita de CAL/config inmediata, rearmado tras .5s de validez continua. No reutilizar muestras anteriores al rearmado. Sin GATT reopen por gate cerrado solamente; recuperar enlace por caída nativa, overflow existente o silencio de STATUS/AXES/AXREF esperado >8s + confirmación 2s, o pérdida de configuración verificada 2s. CAL/XYZ inválido no es fallo radio. Backoff de 1/2/4/8s conserva intentos hasta 10s de READY continuo; primera conexión manual y cancelación manual intactas. Mantener FW300 AXREV1 y KH/C86 sin cambios. Etiqueta LIFT TX ON; eliminar superposición ANTIALIAS y 100 Hz. FW rev desconocida se muestra ?.
+
+Criterios host: callback durante frame aceptado con reloj de desencolado; edad real >250ms no aceptada; RX activo con datos inválidos no genera reconnect; silencio sostenido sí; recuperación cancela watchdog; invalidación inmediata/rearmado .5s; backoff no reiniciado por READY breve; regresión previa. No es medición física.
+
+Criterios físicos (primero 20 Hz, EQ, KH original): 60s en reposo con ambos trackers montados y pantalla BLE, sin SIN ENLACE ni reconexión no solicitada; registrar edades, AX valid/total, tasa promedio, descartes, diagnóstico, y repetir 60s con marcha/saltos. Objetivo RX promedio >=19 por pie y sin huecos que cierren gate; si se bloquea, capturar DIAGNOSTICO antes de reintentar, incluir último motivo y tiempos. Después 50 y 100 Hz, >=95% tasa nominal. Prueba desconectar físicamente un tracker: movimiento debe detenerse y reconectar sólo con autorización existente; recuperar sin orden espuria. No relajar gate si la latencia real es excesiva.
+
+Instalación: Unity cerrado, rama biofit-runner-movimiento limpia, git pull --ff-only. Abrir Main y compilar APK desde menú BIOFIT RUNNER. No volver a flashear, borrar NVS, cambiar firmware ni DASH. CI host no compila Unity/Android. Si se requiere rollback usar un nuevo commit revert en rama (no reset/force), o APK anterior conservada. Fuente primaria Android distingue callback estado GATT de notificaciones; Unity realtimeSinceStartupAsDouble no es constante dentro de un frame. 
