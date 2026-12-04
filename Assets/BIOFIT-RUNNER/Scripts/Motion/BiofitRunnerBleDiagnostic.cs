@@ -72,7 +72,8 @@ namespace Biofit.Runner.Motion
         private string labMessage="",selectedArchive="";
         private string LabDirectory=>Path.Combine(Application.persistentDataPath,"RunnerLab");
         internal bool LabBusy=>Lab.Recording||Lab.Saving||labExport||labRecovery;
-        internal bool LabCanStart=>!LabBusy&&!busy&&Ready&&CanChangeMode&&!Application.isEditor;
+        internal bool LabCanStart=>!LabBusy&&!busy&&(Ready||TransportCaptureEligible)&&CanChangeMode&&!Application.isEditor;
+        private bool TransportCaptureEligible=>selectedRate==100&&connected&&profilesConfirmed&&!paused&&session.ConfigurationOk(1)&&session.ConfigurationOk(2);
         internal string LabMessage=>string.IsNullOrEmpty(labMessage)?Lab.Message:labMessage;
         internal string SelectedArchive=>string.IsNullOrEmpty(selectedArchive)?"Sin archivo seleccionado":Path.GetFileName(selectedArchive);
         internal bool HasArchive=>!string.IsNullOrEmpty(selectedArchive);
@@ -247,7 +248,7 @@ namespace Biofit.Runner.Motion
                 relay.SetParallel(true,false);
                 relay.Observation+=OnLabObservation;
                 Lab.Note("SESSION",BiofitRunnerLabCapture.Now,"START_READY="+Ready,relay.ClassifierState);
-                Lab.Note("CAPTURE_MODE",BiofitRunnerLabCapture.Now,"LABORATORY");
+                Lab.Note("CAPTURE_MODE",BiofitRunnerLabCapture.Now,Ready?"LABORATORY":"TRANSPORT_START_BLOCKED");
                 Lab.Note("CONFIG_SNAPSHOT",BiofitRunnerLabCapture.Now,"R0.9.2 MOTOR="+MotorName+" | FILTER="+FilterName+" | AXRATE="+selectedRate+" | AXFILTER="+(selectedRate>20&&axesFiltered)+" | AXREF="+(selectedRate>20)+" | C86="+BiofitRunnerC86.ModelHash+" | "+FootSummary(1,true)+" | "+FootSummary(2,true),relay.ClassifierState);
                 labReady=Ready;
             }
@@ -431,6 +432,17 @@ namespace Biofit.Runner.Motion
                 connectStage="GATT_DER";await ConnectOne(adapter,links[1],right.Trim(),epoch,token);
                 token.ThrowIfCancellationRequested();
                 connected=true; status="Enlaces abiertos; verificando sesion";
+                // Only 100 Hz requests higher BLE priority. Existing GATT links
+                // are used; no vendor package replacement or second connection.
+                if(selectedRate==100)
+                {
+                    connectStage="BLE_PRIORITY";
+                    foreach(var link in links)
+                    {
+                        token.ThrowIfCancellationRequested();
+                        RequestHighPriority(link);
+                    }
+                }
                 connectStage="CAL_BMD";await ConfigureProfiles(token);
                 token.ThrowIfCancellationRequested();
                 // Restore R0.6 manual recovery: keep GATT open if calibration/BMD fails.
@@ -451,6 +463,21 @@ namespace Biofit.Runner.Motion
                 connectCancel.Dispose(); connectCancel=null; busy=false;
                 if(!connected&&!destroying&&reconnect.Armed){reconnect.Lost(Time.realtimeSinceStartupAsDouble);Lab.Note("BLE_RECONNECT",BiofitRunnerLabCapture.Now,"RETRY_SCHEDULED|"+status);}
             }
+        }
+        private void RequestHighPriority(Link link)
+        {
+            if(selectedRate!=100||Application.isEditor||link.Device==null||
+                link.Device.ConnectionState!=BleConnectionState.Connected)return;
+            var f=session.Get(link.Id);
+            try
+            {
+                using(var helper=new AndroidJavaClass("com.biofit.runner.ble.BiofitRunnerBlePriority"))
+                    f.PriorityRequest=helper.CallStatic<string>("request",link.Device.Id,selectedRate);
+            }
+            catch(Exception e){f.PriorityRequest="NO_DISPONIBLE_"+e.GetType().Name;}
+            // This is only a request result, never evidence of link rate.
+            Debug.Log("[BIOFIT BLE R0.9.2.2] "+FootName(link)+" "+f.PriorityRequest);
+            Lab.Note("BLE_PRIORITY",BiofitRunnerLabCapture.Now,FootName(link)+"|"+f.PriorityRequest);
         }
         private string FootName(Link link)=>link.Id==1?"IZQ":"DER";
         private async Task WaitFoot(Link link,Func<BiofitRunnerBleSession.FootState,bool> condition,int seconds,CancellationToken token,string failure)
@@ -635,9 +662,14 @@ namespace Biofit.Runner.Motion
                 " | RX/valid ms "+Age(f.AxesRxAge(now))+"/"+Age(f.AxesValidAge(now))+
                 " | ST "+Age(f.StatusRxAge(now))+" | REF "+Age(f.RefRxAge(now))+"/"+Age(f.RefValidAge(now))+
                 "\nRECH t/reloj/orden "+f.TimingRejected+"/"+f.ClockRejected+"/"+f.OrderRejected+" | "+f.LastReject+
+                "\nPRIO "+f.PriorityRequest+" | edad AX/REF "+Ms(f.AxesSensorAgeMs)+"/"+Ms(f.RefSensorAgeMs)+
+                " | cola "+Ms(f.AxesQueueMs)+"/"+Ms(f.RefQueueMs)+" ms"+
+                "\nMAX edad AX/REF "+Ms(f.AxesSensorAgeMaxMs)+"/"+Ms(f.RefSensorAgeMaxMs)+
+                " | AGE NO "+f.AxesAgeRejected+"/"+f.RefAgeRejected+" | notify/gap "+f.FwNotifyMaxMs+"/"+f.FwTransportGapMs+" ms | err "+f.FwNotifyErrors+
                 "\nFW AX sel/int/skip "+f.FwSelected+"/"+f.FwAttempts+"/"+f.FwSkipped+" | edad max "+f.FwMaxAgeMs+" ms | IMU "+f.ImuHz+" Hz | clip "+f.NearClip+
                 string.Format("\nX {0:F2}g Y {1:F2}g Z {2:F2}g | G {3:F1} dps",a.ForwardG,a.LeftG,a.UpG,a.GyroDps);
         }
+        private static string Ms(double n)=>double.IsNaN(n)||double.IsInfinity(n)?"-":n.ToString("F0",System.Globalization.CultureInfo.InvariantCulture);
         private static string Age(double seconds)=>double.IsInfinity(seconds)?"-":Math.Max(0,seconds*1000).ToString("F0",System.Globalization.CultureInfo.InvariantCulture);
         private void Invalidate()
         {

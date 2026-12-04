@@ -60,4 +60,4 @@ jobs:
           test -f "$jar"
           mkdir -p /tmp/biofit-java/com/unity3d/player /tmp/biofit-java/classes
           printf '%s\n' 'package com.unity3d.player; public class UnityPlayer { public static void UnitySendMessage(String a,String b,String c){} }' > /tmp/biofit-java/com/unity3d/player/UnityPlayer.java
-          javac -encoding UTF-8 -cp "$jar" -d /tmp/biofit-java/classes /tmp/biofit-java/com/unity3d/player/UnityPlayer.java Assets/BIOFIT-RUNNER/AndroidPlugins/BiofitRunnerExportBridge.java
+          javac -encoding UTF-8 -cp "$jar" -d /tmp/biofit-java/classes /tmp/biofit-java/com/unity3d/player/UnityPlayer.java Assets/BIOFIT-RUNNER/AndroidPlugins/BiofitRunnerExportBridge.java Assets/BIOFIT-RUNNER/AndroidPlugins/BiofitRunnerBlePriority.java

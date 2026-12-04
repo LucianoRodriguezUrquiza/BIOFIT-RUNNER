@@ -1,3 +1,5 @@
+**04/12/2026 — R0.9.2.2:** [CONTROL_R0922_100HZ.md](CONTROL_R0922_100HZ.md). Solicitud de prioridad BLE HIGH sólo 100 Hz; captura diagnóstica aun si gate bloqueado. FW300 AXREV1 intacto. Pendiente validación Android física.
+
 **04/12/2026 — R0.9.2.1 BLE:** [CONTROL_R0921_BLE.md](CONTROL_R0921_BLE.md). Corrección experimental de reconexiones inducidas por gate y reloj de recepción. FW300 AXREV1, KH y frecuencia sin cambios. Validación física pendiente; confirmar CI antes de instalar. Se ajustan contratos estáticos históricos para mantener la exigencia bilateral con el nuevo watchdog.
 
 **04/12/2026 — R0.9.2 KH MultiRate:** ver [CONTROL_R092.md](CONTROL_R092.md), estado vigente y relevo. Usuario confirma carga de FW300; APK nueva aún no generada localmente. Se implementan KH original + cuatro variantes Astra y menú 20/50/100 con antialias, AXREF automático en alta tasa, negociación bilateral AXREV1/BMD7 y métricas. Conserva C86, núcleos históricos, mecánicas y recursos. Pruebas físicas pendientes; distinguir CI host de Unity y Android. No reflashear ni reinstalar vendor para este avance. Los estados R0.9.1 siguientes son históricos.

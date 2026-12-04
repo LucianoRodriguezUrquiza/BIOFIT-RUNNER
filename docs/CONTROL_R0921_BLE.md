@@ -1,3 +1,5 @@
+**Actualización:** [R0.9.2.2 100 Hz](CONTROL_R0922_100HZ.md) añade prioridad BLE y diagnóstico, sin relajar la recuperación ni la frescura.
+
 # R0.9.2.1 — BLE: separar enlace, datos y control corporal
 
 04/12/2026. Usuario reporta FW300 AXREV1 instalado, CAL/XYZ OK, 20 Hz confirmado y READY intermitente (capturas: 20.1/19.5;17.9/21.3 READY;19.8/13.8 y19.4/14.5 AXES DER NO; reconexiones completas). No hay log de GATT ni CSV de la falla: no afirmar causa RF ni pérdida porcentual a partir de RX de una ventana.

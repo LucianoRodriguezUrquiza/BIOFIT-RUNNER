@@ -32,6 +32,18 @@ namespace Biofit.Runner.Motion
             public int LiftCount {get;internal set;}
             public int AxesGaps {get;internal set;}
             public int AxesAccepted {get;internal set;}
+            public string PriorityRequest {get;internal set;}="NORMAL";
+            public double AxesSensorAgeMs {get;internal set;}=double.NaN;
+            public double RefSensorAgeMs {get;internal set;}=double.NaN;
+            public double AxesSensorAgeMaxMs {get;internal set;}
+            public double RefSensorAgeMaxMs {get;internal set;}
+            public double AxesQueueMs {get;internal set;}=double.NaN;
+            public double RefQueueMs {get;internal set;}=double.NaN;
+            public int AxesAgeRejected {get;internal set;}
+            public int RefAgeRejected {get;internal set;}
+            public int FwNotifyMaxMs {get;internal set;}
+            public int FwTransportGapMs {get;internal set;}
+            public int FwNotifyErrors {get;internal set;}
             public int RefAccepted {get;internal set;}
             public int TimingRejected {get;internal set;}
             public int ClockRejected {get;internal set;}
@@ -136,6 +148,7 @@ namespace Biofit.Runner.Motion
         {
             var f=Get(id);
             if(!f.Connected||b==null||b.Length!=20||b[1]!=id)return false;
+            if(b[0]==1){f.FwNotifyMaxMs=U16(b,14);f.FwTransportGapMs=U16(b,16);f.FwNotifyErrors=U16(b,18);return true;}
             if(b[0]==2&&b[2]==3){f.Firmware=U16(b,18);return true;}
             if(b[0]==4&&f.Firmware==300&&f.Streaming&&Rate>20)
             {
@@ -157,11 +170,16 @@ namespace Biofit.Runner.Motion
         {
             f.Rejected++;f.LastReject=reason;if(timing)f.TimingRejected++;if(clockError)f.ClockRejected++;return false;
         }
-        private bool Map(byte id,uint ms,double callback,double now,out double aligned)
+        private bool Map(byte id,uint ms,double callback,double now,out double aligned,int stream=0)
         {
             aligned=0;var f=Get(id);
             if(!Fresh(callback,now))return Reject(f,"CALLBACK_AGE",true);
             if(!clock.TryMapEvent(id,ms,callback,out aligned,out var reason))return Reject(f,reason,false,true);
+            // Keep the estimate even when rejected. No clock offset or gate
+            // correction is inferred from a slow packet.
+            double age=(now-aligned)*1000;
+            if(stream==1){f.AxesSensorAgeMs=age;f.AxesSensorAgeMaxMs=Math.Max(f.AxesSensorAgeMaxMs,age);if(now-aligned>MaxAge)f.AxesAgeRejected++;}
+            if(stream==2){f.RefSensorAgeMs=age;f.RefSensorAgeMaxMs=Math.Max(f.RefSensorAgeMaxMs,age);if(now-aligned>MaxAge)f.RefAgeRejected++;}
             if(now-aligned>MaxAge)return Reject(f,"SENSOR_AGE",true);
             if(aligned>now+.05)return Reject(f,"SENSOR_FUTURE",false,true);
             return true;
@@ -182,6 +200,7 @@ namespace Biofit.Runner.Motion
                 if(reference)f.refRx=Math.Max(f.refRx,callback);else f.axesRx=Math.Max(f.axesRx,callback);
             }
             if(!f.Streaming||(reference&&Rate==20))return Reject(f,"AX_STREAM_OFF");
+            if(Finite(callback)&&Finite(now)&&callback<=now){if(reference)f.RefQueueMs=(now-callback)*1000;else f.AxesQueueMs=(now-callback)*1000;}
             if(!Fresh(callback,now))return Reject(f,"AX_CALLBACK_AGE",true);
             if(reference)
             {
@@ -197,7 +216,7 @@ namespace Biofit.Runner.Motion
             }
             if(!f.StatusCurrent(now))return Reject(f,"STATUS_STALE");
             if(!f.CalibrationOk)return Reject(f,"CAL_XYZ");
-            if(!Map(id,ms,callback,now,out aligned))return false;
+            if(!Map(id,ms,callback,now,out aligned,reference?2:1))return false;
             if(reference){f.referenceAt=callback;f.RefAccepted++;}else{f.axesAt=callback;f.AxesAccepted++;}
             return true;
         }
