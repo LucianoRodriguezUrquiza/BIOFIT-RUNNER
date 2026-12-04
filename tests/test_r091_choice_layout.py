@@ -12,11 +12,11 @@ class ChoiceLayout(unittest.TestCase):
         self.assertIn("choiceTitles.Add(title)",helper)
         self.assertIn("filterButtons.Clear();choiceTitles.Clear()",UI)
         self.assertIn("RefreshChoices(owner.MotorIndex)",UI)
-        self.assertIn("RefreshChoices(owner.FilterIndex)",UI)
+        self.assertIn("RefreshChoices(owner.FilterIndex,rate)",UI)
         self.assertIn("choiceTitles[i].color=active?Color.white",UI)
     def test_five_rows_nonoverlap(self):
         m=UI.split("private void BuildMotors()")[1].split("private void RefreshMotors()")[0]
-        self.assertIn('{"REFERENCIA R0.8","K08","KJ","HIBRIDO H","KH ADAPTATIVO"}',m)
+        self.assertIn('{"KH ORIGINAL","KH-1 S_GUARD","KH-2 L_PASO","KH-3 AX_DIR","KH-4 LIFT_C"}',m)
         self.assertIn("0,-.20f,1,1.20f",m)
         top,step=map(float,re.search(r"float top=([.0-9]+)f-i\*([.0-9]+)f",m).groups())
         button=float(re.search(r"ChoiceButton\(names\[i\],.06f,top-([.0-9]+)f",m)[1])
