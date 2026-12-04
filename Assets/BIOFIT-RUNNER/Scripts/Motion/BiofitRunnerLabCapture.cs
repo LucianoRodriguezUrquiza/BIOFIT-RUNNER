@@ -234,7 +234,7 @@ namespace Biofit.Runner.Motion
                     SavedPath="";PartialPath=file.Partial;start=segmentStart=at;stop=at;segment=0;label="SIN_ETIQUETA";
                     timeline.Clear();timeline.Add(Tuple.Create(at,label,segment));
                     recording=true;message="Grabando";
-                    Write("REC_START",at,at,0,null,double.NaN,-1,"R0.8; FW231/BMD7; lateral ida y vuelta; estocada retorno","");
+                    Write("REC_START",at,at,0,null,double.NaN,-1,"R0.9.2; FW300 AXREV1/BMD7; KH family; AXES/AXREF independent; lateral ida y vuelta; estocada retorno","");
                     Write("LABEL_START",at,at,0,null,double.NaN,-1,label,"");
                     return true;
                 }
@@ -284,7 +284,7 @@ namespace Biofit.Runner.Motion
             if(b!=null)
             {
                 row[21]=BitConverter.ToString(b).Replace("-","");
-                if(kind.EndsWith("AXES",StringComparison.Ordinal)&&BiofitRunnerPacketDecoder.TryAxes(b,receipt,out var a,out var seq,out var ms))
+                if((kind.EndsWith("AXES",StringComparison.Ordinal)||kind.EndsWith("AXREF",StringComparison.Ordinal))&&BiofitRunnerPacketDecoder.TryAxes(b,receipt,out var a,out var seq,out var ms))
                 {
                     row[4]=ms.ToString(Inv);row[9]=seq.ToString(Inv);
                     row[10]=N(a.ForwardG);row[11]=N(a.LeftG);row[12]=N(a.UpG);
@@ -293,7 +293,7 @@ namespace Biofit.Runner.Motion
                 else if(kind.EndsWith("EVENT",StringComparison.Ordinal)&&b.Length==16&&b[0]==2)
                 {
                     row[4]=U32(b,6).ToString(Inv);row[9]=U16(b,4).ToString(Inv);
-                    if(b[2]==3)row[17]=N(I16(b,12)/1000d);
+                    if(b[2]==3||b[2]==4)row[17]=N(I16(b,12)/1000d);
                 }
                 else if(kind.EndsWith("STATUS",StringComparison.Ordinal)&&b.Length==20&&b[0]==2)
                     row[4]=U32(b,6).ToString(Inv);
