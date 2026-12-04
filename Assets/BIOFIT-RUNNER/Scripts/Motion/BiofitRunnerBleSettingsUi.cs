@@ -16,6 +16,8 @@ namespace Biofit.Runner.Motion
         private Text labState,labInfo,labFile;
         private bool labPage,filterPage,motorPage;
         private Text filterStatus;
+        private Button axesFilterButton;
+        private Text axesFilterLabel;
         private readonly List<Button> filterButtons=new List<Button>();
         private readonly List<Text> choiceTitles=new List<Text>();
         private Text aboutLabel, status, footL, footR, command;
@@ -228,7 +230,7 @@ namespace Biofit.Runner.Motion
         {
             if(page!=null) {page.SetActive(false);UnityEngine.Object.Destroy(page);}
             macL=null;macR=null;connect=null;apply=null;disconnect=null;mode=null;
-            filterButtons.Clear();choiceTitles.Clear();filterStatus=null;
+            filterButtons.Clear();choiceTitles.Clear();filterStatus=null;axesFilterButton=null;axesFilterLabel=null;
             labMoves.Clear();labStart=null;labStop=null;labExport=null;labArchive=null;labRecover=null;labSaf=null;labClose=null;labState=null;labInfo=null;labFile=null;
             page=new GameObject("BIOFIT BLE Settings",typeof(RectTransform),typeof(Image));
             page.transform.SetParent(panel,false);
@@ -286,11 +288,11 @@ namespace Biofit.Runner.Motion
             title.transform.SetAsLastSibling();
             filterButtons.Add(b);choiceTitles.Add(title);
         }
-        private void RefreshChoices(int selected)
+        private void RefreshChoices(int selected,int secondary=-1)
         {
             for(int i=0;i<filterButtons.Count;i++)
             {
-                var b=filterButtons[i];bool active=i==selected;
+                var b=filterButtons[i];bool active=i==selected||i==secondary;
                 b.interactable=owner.CanChangeFilter;
                 if(b.targetGraphic!=null)
                     b.targetGraphic.color=active?new Color32(105,105,105,255):about.targetGraphic.color;
@@ -299,25 +301,36 @@ namespace Biofit.Runner.Motion
         }
         private void BuildFilters()
         {
-            NativeButton("X",.035f,.86f,.16f,.97f,Close);
-            Label("FILTROS R0.9.1",.19f,.86f,.94f,.97f,40,true);
-            filterStatus=Label("",.06f,.74f,.94f,.85f,25);
-            NativeButton("ALGORITMOS",.06f,.60f,.94f,.73f,()=>{motorPage=true;BuildPage();});
+            Place((RectTransform)page.transform,0,-.20f,1,1.20f);
+            NativeButton("X",.035f,.88f,.16f,.98f,Close);
+            Label("FILTROS R0.9.2",.19f,.88f,.94f,.98f,38,true);
+            filterStatus=Label("",.06f,.76f,.94f,.875f,22);
+            NativeButton("ALGORITMOS",.06f,.65f,.94f,.75f,()=>{motorPage=true;BuildPage();});
+            Label("SENSIBILIDAD",.06f,.56f,.48f,.645f,22);
+            Label("FRECUENCIA AXES",.52f,.56f,.94f,.645f,22);
             string[] names={"EQUILIBRADO","SENSIBLE","ESTABLE"};
-            string[] desc={"Recomendado para comparar motores","Gestos mas suaves; puede aumentar falsos positivos","Mayor exigencia; puede perder gestos leves"};
-            for(int i=0;i<names.Length;i++)
-            {
-                int index=i;float top=.59f-i*.155f;
-                ChoiceButton(names[i],.06f,top-.075f,.94f,top,()=>owner.SelectFilter(index));
-                Label(desc[i],.06f,top-.145f,.94f,top-.075f,20);
+            int[] rates={20,50,100};
+            for(int i=0;i<3;i++){
+                int index=i;float top=.55f-i*.10f;
+                ChoiceButton(names[i],.06f,top-.085f,.48f,top,()=>owner.SelectFilter(index));
             }
+            for(int i=0;i<3;i++){
+                int hz=rates[i];float top=.55f-i*.10f;
+                ChoiceButton(hz+" Hz",.52f,top-.085f,.94f,top,()=>owner.SelectRate(hz));
+            }
+            axesFilterButton=NativeButton("ANTIALIAS",.06f,.205f,.94f,.29f,owner.ToggleAxesFilter);
+            axesFilterLabel=axesFilterButton.GetComponentInChildren<Text>(true);
+            Label("AXREF 20 Hz: automatico a 50/100 Hz (KH y C86)",.06f,.11f,.94f,.20f,19);
             NativeButton("VOLVER",.06f,.015f,.94f,.105f,()=>{filterPage=false;BuildPage();});
             RefreshFilters();
         }
         private void RefreshFilters()
         {
-            filterStatus.text="MOTOR: "+owner.MotorName+" | "+owner.FilterName+(owner.CanChangeFilter?"":" | bloqueado durante partida/grabacion");
-            RefreshChoices(owner.FilterIndex);
+            filterStatus.text="MOTOR: "+owner.MotorName+" | "+owner.FilterName+"\n"+owner.AcquisitionSummary+(owner.CanChangeFilter?"":" | BLOQUEADO");
+            int rate=owner.AxesRate==20?3:owner.AxesRate==50?4:5;
+            RefreshChoices(owner.FilterIndex,rate);
+            if(axesFilterButton!=null)axesFilterButton.interactable=owner.CanChangeFilter&&owner.AxesRate>20;
+            if(axesFilterLabel!=null)axesFilterLabel.text=owner.AxesRate==20?"ANTIALIAS: LEGACY 20 Hz":"ANTIALIAS: "+(owner.AxesFiltered?"ON":"OFF");
         }
         private void BuildMotors()
         {
@@ -326,8 +339,8 @@ namespace Biofit.Runner.Motion
             NativeButton("X",.035f,.88f,.16f,.98f,Close);
             Label("ALGORITMOS",.19f,.88f,.94f,.98f,38,true);
             filterStatus=Label("",.06f,.79f,.94f,.87f,25);
-            string[] names={"REFERENCIA R0.8","K08","KJ","HIBRIDO H","KH ADAPTATIVO"};
-            string[] descriptions={"Motor original","C86 selectivo + retorno","K08 + salto asimetrico","C86 + arbitraje temporal","KJ + arbitraje selectivo + AXES"};
+            string[] names={"KH ORIGINAL","KH-1 S_GUARD","KH-2 L_PASO","KH-3 AX_DIR","KH-4 LIFT_C"};
+            string[] descriptions={"Referencia KH R0.9.1 a 20 Hz","Estocada anticipada","Separacion marcha/lateral","Estocada direccional sin UP","Salto anticipado por LIFT + C86"};
             for(int i=0;i<names.Length;i++)
             {
                 int index=i;float top=.775f-i*.130f;
