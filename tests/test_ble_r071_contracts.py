@@ -8,7 +8,9 @@ UI=(D/"BiofitRunnerBleSettingsUi.cs").read_text()
 class R071(unittest.TestCase):
     def test_no_startup_connect(self):
         self.assertNotIn("private void Start()",BLE)
-        self.assertEqual(BLE.count("ConnectAttempt(false)"),1)
+        self.assertEqual(BLE.count("ConnectAttempt(false)"),2)
+        self.assertIn("if(reopen&&reconnect.Wanted&&!paused&&!destroying)ConnectAttempt(false)",BLE)
+        self.assertIn("bool reopen=connected&&reconnect.Wanted&&!Application.isEditor",BLE)
         self.assertEqual(BLE.count("reconnect.Request()"),1)
         self.assertIn("owner.Connect",UI)
     def test_auto_requires_manual_bilateral_ready(self):
