@@ -12,7 +12,13 @@ namespace Biofit.Runner.Motion
         public const string StatusUuid = "f9710000-6d68-4b7d-a742-6fae7b5f0003";
         public const string TransportUuid = "f9710000-6d68-4b7d-a742-6fae7b5f0007";
         public const string ProfileQuery = "D,GET";
-        public const int RequiredFirmware = 231;
+        public const int RequiredFirmware = 300;
+        public int Rate {get;private set;}=20;
+        public bool Filtered {get;private set;}=true;
+        public static bool Supported(int fw)=>fw==231||fw==300;
+        public void ConfigureRate(int rate,bool filtered){if(rate!=20&&rate!=50&&rate!=100)throw new ArgumentOutOfRangeException(nameof(rate));Rate=rate;Filtered=filtered;Reset(1);Reset(2);}
+        public void ConfirmRevision(byte id,int revision){Get(id).Revision=revision;}
+        public void ConfirmRate(byte id,int rate){Get(id).AppliedRate=rate;}
         public const int RequiredMask = BiofitRunnerBmdNegotiation.Mask;
         public const double MaxAge = 0.25d;
         public const double AxesTimeout = 0.75d;
@@ -20,6 +26,20 @@ namespace Biofit.Runner.Motion
         {
             public bool Connected { get; internal set; }
             public int Firmware { get; internal set; }
+            public int Revision {get;internal set;}
+            public int AppliedRate {get;internal set;}
+            public int ReferenceCount {get;internal set;}
+            public int LiftCount {get;internal set;}
+            public int AxesGaps {get;internal set;}
+            internal bool hasAxesTime,hasRefTime,hasRefSeq;
+            internal uint lastAxesMs,lastRefMs;
+            internal ushort refSeq;
+            internal double referenceAt=double.NegativeInfinity;
+            private double rateStart=double.NaN;
+            private int rateSamples;
+            public double EffectiveHz {get;private set;}
+            internal void SampleRate(double at){if(double.IsNaN(rateStart)){rateStart=at;rateSamples=0;}else if(at-rateStart>=1){EffectiveHz=rateSamples/(at-rateStart);rateStart=at;rateSamples=0;}rateSamples++;}
+            public bool ReferenceCurrent(double now)=>now>=referenceAt&&now-referenceAt<=AxesTimeout;
             public int Profile { get; internal set; } = -1;
             public bool Streaming { get; internal set; }
             public byte Flags { get; internal set; }
@@ -66,7 +86,7 @@ namespace Biofit.Runner.Motion
             int mask; bool applied;
             Get(id).Profile = TryProfile(b,out mask,out applied) && applied ? mask : -1;
         }
-        public void SetStreaming(byte id, bool enabled) { Get(id).Streaming = enabled; }
+        public void SetStreaming(byte id, bool enabled) { var f=Get(id);f.Streaming=enabled; if(!enabled){f.hasAxesSeq=f.hasRefSeq=f.hasAxesTime=f.hasRefTime=false;f.axesAt=f.referenceAt=double.NegativeInfinity;} }
         private static ushort U16(byte[] b,int p) => (ushort)(b[p] | b[p+1]<<8);
         private static uint U32(byte[] b,int p) => (uint)b[p] | (uint)b[p+1]<<8 | (uint)b[p+2]<<16 | (uint)b[p+3]<<24;
         private static bool Finite(double n) => !double.IsNaN(n) && !double.IsInfinity(n);
@@ -85,7 +105,7 @@ namespace Biofit.Runner.Motion
             }
             if (f.hasStatus && ms==f.lastStatus) return false;
             f.hasStatus=true; f.lastStatus=ms; f.statusAt=callback; f.Flags=b[2]; f.StatusCount++;
-            if (!f.CalibrationOk) f.axesAt=double.NegativeInfinity;
+            if (!f.CalibrationOk) f.axesAt=f.referenceAt=double.NegativeInfinity;
             clock.ObserveStatus(id,ms,callback);
             return true;
         }
@@ -109,35 +129,55 @@ namespace Biofit.Runner.Motion
             return Fresh(callback,now) && clock.TryMapEvent(id,ms,callback,out aligned) &&
                 now-aligned<=MaxAge && aligned<=now+0.05d;
         }
-        public bool ObserveAxes(byte id, byte[] b,double callback,double now,out double aligned)
+        public bool ObserveAxes(byte id,byte[] b,double callback,double now,out double aligned)
+        {return ObserveStream(id,b,callback,now,false,out aligned);}
+        public bool ObserveReference(byte id,byte[] b,double callback,double now,out double aligned)
+        {return ObserveStream(id,b,callback,now,true,out aligned);}
+        private bool ObserveStream(byte id,byte[] b,double callback,double now,bool reference,out double aligned)
         {
-            aligned=0; var f=Get(id);
-            AnkleAxes sample; ushort seq; uint ms;
-            if (!f.Connected || !Header(b,20,2,id) || !Fresh(callback,now) ||
-                !BiofitRunnerPacketDecoder.TryAxes(b,callback,out sample,out seq,out ms) ||
-                !NewSequence(ref f.hasAxesSeq,ref f.axesSeq,seq))
-            { f.Rejected++; return false; }
-            f.AxesCount++; f.LastAxes=sample; // telemetry even before clock is ready
-            if (!f.StatusCurrent(now) || !f.CalibrationOk || !Map(id,ms,callback,now,out aligned)) return false;
-            f.axesAt=callback; return true;
+            aligned=0;var f=Get(id);
+            if(!f.Connected||!f.Streaming||(reference&&Rate==20)||!Header(b,20,2,id)||!Fresh(callback,now)||
+               !BiofitRunnerPacketDecoder.TryAxes(b,callback,out var sample,out var seq,out var ms))
+            {f.Rejected++;return false;}
+            if(reference)
+            {
+                if((f.hasRefTime&&unchecked((int)(ms-f.lastRefMs))<=0)||!NewSequence(ref f.hasRefSeq,ref f.refSeq,seq)){f.Rejected++;return false;}
+                f.hasRefTime=true;f.lastRefMs=ms;f.ReferenceCount++;
+            }
+            else
+            {
+                int gap=f.hasAxesSeq?(ushort)(seq-f.axesSeq)-1:0;
+                if((f.hasAxesTime&&unchecked((int)(ms-f.lastAxesMs))<=0)||!NewSequence(ref f.hasAxesSeq,ref f.axesSeq,seq)){f.Rejected++;return false;}
+                f.AxesGaps+=Math.Max(0,gap);f.hasAxesTime=true;f.lastAxesMs=ms;
+                f.AxesCount++;f.LastAxes=sample;f.SampleRate(callback);
+            }
+            if(!f.StatusCurrent(now)||!f.CalibrationOk||!Map(id,ms,callback,now,out aligned))return false;
+            if(reference)f.referenceAt=callback;else f.axesAt=callback;
+            return true;
         }
         public bool ObserveUp(byte id,byte[] b,double callback,double now,out double aligned)
+        {return ObserveEvent(id,b,callback,now,false,out aligned);}
+        public bool ObserveLift(byte id,byte[] b,double callback,double now,out double aligned)
+        {return ObserveEvent(id,b,callback,now,true,out aligned);}
+        private bool ObserveEvent(byte id,byte[] b,double callback,double now,bool lift,out double aligned)
         {
-            aligned=0; var f=Get(id);
-            byte foot; uint ms; ushort seq; float g;
-            if (!f.Connected || !Fresh(callback,now) || !BiofitRunnerPacketDecoder.TryUp(b,out foot,out ms,out seq,out g) || foot!=id) return false;
-            if (!NewSequence(ref f.hasEventSeq,ref f.eventSeq,seq)) { f.Rejected++; return false; }
-            f.UpCount++;
-            int firmwareQueue=(b[3]&0x80)!=0 ? U16(b,14) : 0;
-            return firmwareQueue/1000d + now-callback<=MaxAge && Map(id,ms,callback,now,out aligned);
+            aligned=0;var f=Get(id);
+            byte foot;uint ms;ushort seq;float g;
+            if(!f.Connected||!Fresh(callback,now))return false;
+            bool valid=lift?BiofitRunnerPacketDecoder.TryLift(b,out foot,out ms,out seq,out g):BiofitRunnerPacketDecoder.TryUp(b,out foot,out ms,out seq,out g);
+            if(!valid||foot!=id)return false;
+            if(!NewSequence(ref f.hasEventSeq,ref f.eventSeq,seq)){f.Rejected++;return false;}
+            if(lift)f.LiftCount++;else f.UpCount++;
+            int firmwareQueue=(b[3]&0x80)!=0?U16(b,14):0;
+            return firmwareQueue/1000d+now-callback<=MaxAge&&Map(id,ms,callback,now,out aligned);
         }
         private bool ReadyFoot(byte id,double now)
         {
             var f=Get(id);
-            return f.Connected && f.Firmware==RequiredFirmware && f.Profile==RequiredMask &&
-                f.Streaming && f.CalibrationOk && f.StatusCurrent(now) && f.AxesCurrent(now);
+            return f.Connected && ((f.Firmware==231&&Rate==20)||(f.Firmware==300&&f.Revision==1&&f.AppliedRate==Rate)) && f.Profile==RequiredMask &&
+                f.Streaming && f.CalibrationOk && f.StatusCurrent(now) && f.AxesCurrent(now) && (Rate==20||f.ReferenceCurrent(now));
         }
-        public bool Ready(double now) => ReadyFoot(1,now) && ReadyFoot(2,now) && clock.IsReady(now);
+        public bool Ready(double now) => feet[0].Firmware==feet[1].Firmware && ReadyFoot(1,now) && ReadyFoot(2,now) && clock.IsReady(now);
         public int RecentClockSamples(byte id) => id==1 ? clock.LeftRecentSamples : clock.RightRecentSamples;
     }
 }
