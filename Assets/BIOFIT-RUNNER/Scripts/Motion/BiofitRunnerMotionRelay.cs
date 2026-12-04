@@ -43,8 +43,8 @@ namespace Biofit.Runner.Motion
         }
         public void SetParallel(bool enabled,bool compareLegacyProfiles=true){
             parallel=enabled;legacyParallel=enabled&&compareLegacyProfiles;
-            for(int i=0;i<shadows.Length;i++)shadows[i].SetProfile((BiofitRunnerMovementCoreR06.FilterProfile)i);
-            bool ready=validatedSession;SetValidatedMotionSession(false);SetValidatedMotionSession(ready);
+            resetting=true;for(int i=0;i<shadows.Length;i++)shadows[i].SetProfile((BiofitRunnerMovementCoreR06.FilterProfile)i);resetting=false;
+            if(enabled){bool ready=validatedSession;SetValidatedMotionSession(false);SetValidatedMotionSession(ready);}
         }
         static string Token(MotionAction a)=>a==MotionAction.AdvanceOn?"ADVANCE_ON":a==MotionAction.AdvanceOff?"ADVANCE_OFF":a.ToString().ToUpperInvariant();
         string Detail(int i)=>i==0?historical.DetailSnapshot:variants[i-1].DetailSnapshot;
