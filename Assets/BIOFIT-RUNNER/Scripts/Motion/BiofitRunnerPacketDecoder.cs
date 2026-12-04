@@ -10,6 +10,7 @@ namespace Biofit.Runner.Motion
     public static class BiofitRunnerPacketDecoder
     {
         public const string AxesUuid = "f9710000-6d68-4b7d-a742-6fae7b5f0006";
+        public const string ReferenceUuid = "f9710000-6d68-4b7d-a742-6fae7b5f0008";
         public const string EventUuid = "f9710000-6d68-4b7d-a742-6fae7b5f0002";
         public const string ConfigUuid = "f9710000-6d68-4b7d-a742-6fae7b5f0004";
         public const string EnableAxes = "AXSTREAM,1";
@@ -46,6 +47,13 @@ namespace Biofit.Runner.Motion
             sequence = U16(payload, 2);
             sensorMs = U32(payload, 4);
             return true;
+        }
+
+        public static bool TryLift(byte[] payload,out byte foot,out uint sensorMs,out ushort sequence,out float verticalG)
+        {
+            foot=0;sensorMs=0;sequence=0;verticalG=0;
+            if(payload==null||payload.Length!=16||payload[0]!=2||(payload[1]!=1&&payload[1]!=2)||payload[2]!=4||(payload[3]&32)==0)return false;
+            foot=payload[1];sensorMs=U32(payload,6);sequence=U16(payload,4);verticalG=I16(payload,12)/1000f;return true;
         }
 
         public static bool TryUp(byte[] payload, out byte foot,
