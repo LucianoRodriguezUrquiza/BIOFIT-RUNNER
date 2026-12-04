@@ -27,7 +27,11 @@ class LabR05Contracts(unittest.TestCase):
         self.assertIn('RELAY_QUEUE_OVERFLOW',BLE)
     def test_no_gameplay_outside_native_run_and_capture_continues(self):
         self.assertIn('if(native!=null&&native.Available&&native.RunExists&&!paused)',BLE)
-        self.assertIn('LabCanStart=>!LabBusy&&!busy&&Ready&&CanChangeMode',BLE)
+        self.assertIn('LabCanStart=>!LabBusy&&!busy&&(Ready||TransportCaptureEligible)&&CanChangeMode',BLE)
+        self.assertIn('TransportCaptureEligible=>selectedRate==100&&connected&&profilesConfirmed&&!paused&&session.ConfigurationOk(1)&&session.ConfigurationOk(2)',BLE)
+        self.assertIn('Lab.Recording&&Ready',BLE)
+        self.assertIn('if(eligible && ready && p.Kind>=3',BLE)
+        self.assertIn('Ready?"LABORATORY":"TRANSPORT_START_BLOCKED"',BLE)
         self.assertNotIn('_=FinishLabTask("GAME_STARTED")',BLE)
     def test_no_label_reset(self):
         self.assertIn('internal void LabelLab(string label){if(protocol==null)Lab.Select',BLE)
