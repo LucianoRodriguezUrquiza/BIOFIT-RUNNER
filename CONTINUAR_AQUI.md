@@ -1,0 +1,14 @@
+# BIOFIT GAME — Relevo de continuidad al 8 de diciembre de 2026
+
+**Leer primero.** Este es un archivo histórico y de continuidad, no una nueva especificación ni una release compilable R0.11.1. La rama de desarrollo publicada permanece en R0.9.2.3 (40b8012f407be68986471e2c3fc2b6a5689fa15f); la APK R0.11.1 se construyó y ensayó desde cambios locales aún no publicados al momento de este relevo. No confundir los archivos de este commit documental con la fuente local. Antes de editar, verificar HEAD y recuperar el checkpoint local o los paquetes exactos.
+
+1. [Contexto técnico vigente](docs/historial/2026-12-08/CONTEXTO_MAESTRO.md)
+2. [Historial de motores, variantes y decisiones](docs/historial/2026-12-08/MOTORES_Y_DECISIONES.md)
+3. [Resultados experimentales y limitaciones](docs/historial/2026-12-08/RESULTADOS.md)
+4. [Inventario de evidencia privada y recuperación](docs/historial/2026-12-08/INVENTARIO.md)
+5. [Plan de continuidad y criterios de aceptación](docs/historial/2026-12-08/CONTINUACION.md)
+
+La documentación histórica previa (docs/CONTROL_R*, docs/experimental, docs/REGISTRO_AVANCES.md, docs/RELEVO_PROYECTO.md) se preserva. Si contradice este corte en el estado vigente, prevalece la evidencia fechada y el código real. No se publicó ningún CSV crudo, datos de dispositivos, logs personales ni activos de terceros. El archivo privado se conserva aparte; pedirlo al desarrollador si no está disponible.
+
+## Para iniciar otra IA
+«Continuá BIOFIT GAME desde esta rama de historial. Leé CONTINUAR_AQUI.md y los cinco documentos enlazados, verificá las fuentes y versiones exactas, y no reconstruyas el proyecto desde cero. La prioridad de RUNNER es reconocimiento temprano de salto y discriminación estocada/lateral, no rehacer BLE. Separá observación, replay, sondeo, hipótesis y validación física. No hagas push ni compilaciones innecesarias; agrupá cambios y verificá regresiones y datos históricos antes de una sola APK. Esperá mi objetivo concreto.»

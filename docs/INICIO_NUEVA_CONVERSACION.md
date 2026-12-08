@@ -1,3 +1,9 @@
+# Actualización de continuidad — 2026-12-08
+
+**Leer [CONTINUAR_AQUI.md](../CONTINUAR_AQUI.md) antes de usar el historial anterior.** Esta rama es un relevo documental R0.11.1; verificar fuente local y no asumir que el código de esta rama está actualizado.
+
+---
+
 **04/12/2026 — R0.9.2 KH MultiRate:** ver [CONTROL_R092.md](CONTROL_R092.md), estado vigente y relevo. Usuario confirma carga de FW300; APK nueva aún no generada localmente. Se implementan KH original + cuatro variantes Astra y menú 20/50/100 con antialias, AXREF automático en alta tasa, negociación bilateral AXREV1/BMD7 y métricas. Conserva C86, núcleos históricos, mecánicas y recursos. Pruebas físicas pendientes; distinguir CI host de Unity y Android. No reflashear ni reinstalar vendor para este avance. Los estados R0.9.1 siguientes son históricos.
 
 **02/12/2026 — KH físico R0.9.1 validado experimentalmente:** usuario reporta laterales rápidos, salto/estocada lentos. Dos CSV 4.1 LAB/4.2 PRACTICE íntegros, 122004 filas, 22819 RAW_AXES, KH EQ. Cinco motores pareados 50 consignas: orden R08/K08/KJ/H/KH 45/43/44/41/46, exactas42/40/39/38/41, incompatibles discretos8/4/6/4/6, laterales completos12/10/10/7/12, salto5/5/6/6/6, estocada13 todos. KH activo39/50 exactas aceptadas. Latencia estimada lateral360ms, estocada848ms por ventana .22+.52s; despacho interno <3ms. Salto posiblemente tardío al impacto; pares débiles previos en15/26, mediana656ms, sin ground truth. Dos laterales falsos preceden JUMP ~200ms. Fallback KH AXES sólo un uso, falso lateral; LAB lateral derecho mantiene marcha falsa. Ver [auditoría R091](experimental/R091_20261202/README.md). Próximo investigar salto/estocada tempranos, no cambiar código sin autorización. APK R091 uso físico demostrado por CSV, hash APK y aspecto visual parche no confirmados. No nueva compilación necesaria por documentación.
