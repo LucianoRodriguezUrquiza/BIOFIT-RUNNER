@@ -1,3 +1,5 @@
+> **Corte más reciente: R0.12 física y R0.13 candidato (08/12/2026).** Leer primero [R012_R013_CONTINUIDAD.md](docs/historial/2026-12-08/R012_R013_CONTINUIDAD.md). R013 aún pendiente de replay C# y APK; R012 es la última prueba física. Los documentos R0111 siguientes son históricos. No confundir rama documental con fuente instalada.
+
 # BIOFIT GAME — Relevo de continuidad al 8 de diciembre de 2026
 
 **Leer primero.** Este es un archivo histórico y de continuidad, no una nueva especificación ni una release compilable R0.11.1. La rama de desarrollo publicada permanece en R0.9.2.3 (40b8012f407be68986471e2c3fc2b6a5689fa15f); la APK R0.11.1 se construyó y ensayó desde cambios locales aún no publicados al momento de este relevo. No confundir los archivos de este commit documental con la fuente local. Antes de editar, verificar HEAD y recuperar el checkpoint local o los paquetes exactos.
