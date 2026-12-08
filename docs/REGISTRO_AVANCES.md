@@ -1,3 +1,5 @@
+**08/12/2026 — Punto de continuidad vigente R0.13:** [Contexto maestro](CONTEXTO_MAESTRO_R013.md) · [Auditoría física](experimental/R013_20261208/README.md) · [Prompt](PROMPT_CONTINUIDAD_R013.md). R12_ARBITRO activo, 56/75 exactas; R13 sombras no superiores en esta captura. Fuente R013 local aún pendiente de checkpoint remoto verificado. No confundir consolidación documental y prueba física con publicación del runtime. Los apartados siguientes son históricos.
+
 # BIOFIT RUNNER — Registro continuo de avances (RCA)
 
 No se reemplaza esta bitácora por mensajes de chat. Las entregas deberán identificar claramente qué fue **verificado** y qué sigue **pendiente**.
