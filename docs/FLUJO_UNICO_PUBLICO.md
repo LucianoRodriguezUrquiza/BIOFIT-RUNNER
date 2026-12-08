@@ -1,3 +1,5 @@
+> **08/12/2026 — VIGENTE:** ver [contexto maestro R0.13](CONTEXTO_MAESTRO_R013.md) y [prompt](PROMPT_CONTINUIDAD_R013.md). Las instrucciones de ramas, migraciones y pull de este documento son históricas hasta publicar y verificar el checkpoint local R0.13. No hacer pull/checkout/reset/clean sobre trabajo local sin preservar. Main ya contiene la genealogía documental; la meta es una sola rama remota RUNNER después de verificar el código local y ausencia de commits exclusivos. No modificar DASH/Firmware.
+
 # BIOFIT RUNNER — Flujo Git/Unity definitivo, un solo repositorio público
 
 **Vigente desde 28/11/2026.** Aplicar la metodología probada de BIOFIT DASH. Para contexto completo leer [INICIO_NUEVA_CONVERSACION.md](INICIO_NUEVA_CONVERSACION.md).

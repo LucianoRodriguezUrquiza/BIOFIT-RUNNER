@@ -1,3 +1,5 @@
+> **08/12/2026 — VIGENTE:** ver [contexto maestro R0.13](CONTEXTO_MAESTRO_R013.md) y [prompt](PROMPT_CONTINUIDAD_R013.md). Las instrucciones de ramas, migraciones y pull de este documento son históricas hasta publicar y verificar el checkpoint local R0.13. No hacer pull/checkout/reset/clean sobre trabajo local sin preservar. Main ya contiene la genealogía documental; la meta es una sola rama remota RUNNER después de verificar el código local y ausencia de commits exclusivos. No modificar DASH/Firmware.
+
 # Actualización de continuidad — 2026-12-08
 
 **Leer [CONTINUAR_AQUI.md](../CONTINUAR_AQUI.md) antes de usar el historial anterior.** Esta rama es un relevo documental R0.11.1; verificar fuente local y no asumir que el código de esta rama está actualizado.
