@@ -1,3 +1,5 @@
+> **Actualización: R0.13 supera compilación y replay host, pendiente APK/práctica.** Leer [R013_VALIDACION_HOST.md](docs/historial/2026-12-08/R013_VALIDACION_HOST.md) antes del corte anterior. INTEGRAL candidato, no versión definitiva.
+
 > **Corte más reciente: R0.12 física y R0.13 candidato (08/12/2026).** Leer primero [R012_R013_CONTINUIDAD.md](docs/historial/2026-12-08/R012_R013_CONTINUIDAD.md). R013 aún pendiente de replay C# y APK; R012 es la última prueba física. Los documentos R0111 siguientes son históricos. No confundir rama documental con fuente instalada.
 
 # BIOFIT GAME — Relevo de continuidad al 8 de diciembre de 2026
