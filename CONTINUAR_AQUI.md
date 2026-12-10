@@ -1,3 +1,5 @@
+> **R0.14 supera pruebas host y replay integrado (10/12/2026).** Leer [R014_VALIDACION_HOST.md](docs/R014_VALIDACION_HOST.md). Compilar una APK; ASTRA HIBRIDO activo, seis motores paralelos. Validación Android pendiente.
+
 > **10/12/2026 — R0.14 candidato experimental agrupado.** Leer [CONTROL_R014.md](docs/CONTROL_R014.md) primero. Seis motores, adquisición avanzada y latencia inercial→comando→estado/pose interna; paquete local entregado, replay C# y APK pendientes. Última prueba física sigue siendo R013; no confundir documentación con fuente runtime publicada.
 
 > **Actualización: R0.13 supera compilación y replay host, pendiente APK/práctica.** Leer [R013_VALIDACION_HOST.md](docs/historial/2026-12-08/R013_VALIDACION_HOST.md) antes del corte anterior. INTEGRAL candidato, no versión definitiva.

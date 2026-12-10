@@ -1,0 +1,20 @@
+# R0.14 — validación host 10/12/2026
+
+Fuentes privadas: RESULTADOS_R014_CORREGIDO.txt (aplicación) y RESULTADOS_R014_FINAL.zip (log + 8 tablas de comandos; ZIP íntegro, log coincide con TXT). No publicar datos crudos. Preflight inicial falló por lectura UTF-8 con cp1252; PYTHONUTF8=1 y python -X utf8 resolvieron. Aplicación de 42 archivos y respaldo completados. git diff --check aprobado. Python 126 tests,125 OK,1 skip JDK. Primera ejecución C# compiló pero falló la antigua aserción de 8 etiquetas en Program.cs. Fix local restringido por hash: conserva 8 etiquetas en orden y exige 6 avanzadas, prueba registro de cada una, repetición, rechazo de CORRER y SHA/segmentos. Solo Program.cs modificado, respaldo adicional Program_R014_antes_fix.cs.bak. No cambios motores. Segunda ejecución exitosa: 866 contador de assertions principal, 158 líneas OK R014 (incluye tres del fix). No sumar contadores como independientes. CS0649 no fatal. VERIFICACIONES SUPERADAS.
+
+## Replay C# integrado
+7 sesiones originales,457 consignas puntuadas (397 activas,40 reposos,20 marcha/trote negativos),106860 paquetes. Octava traza pareada misma sesión 02,43825 paquetes adicionales, total 150685 pasadas por relay, no 507 consignas independientes. ARBITER_PARITY exacta 8/8 (540 comandos en 7 originales); ASTRA_PARITY EXACT_AT_1US 7/7 (535 comandos). Todos ENQ=DEQ, OLD_EPOCH 4 sesión04, demás contadores STALE/FUTURE/INVALID/CLEARED/OVERFLOW/CORE_REJECTED cero. CORE_READY final true. RX_TO_CORE_LAST_MS NaN replay: no inferir transporte real. Replay vs registros vivos 69/72 y72/75 secuencias iguales, última práctica física R013 sigue siendo56/75.
+
+|Motor|Exactas/457|Activas exactas/397|Presencia/397|Saltos/99|Limpios/99|Falsos JUMP|Lateral exacto/149|Dirección inicial/149|Slide exacto/149|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|R12 ARBITRO|396|342|370|99|94|5|116|134|132|
+|ASTRA HIBRIDO|400|346|371|99|94|0|116|134|136|
+|R14 FASES|406|347|366|99|96|0|123|138|128|
+|R14 INERCIAL|401|344|367|99|96|1|113|132|135|
+|R14 MULTIRATE|408|348|373|97|94|1|120|140|134|
+|R14 INTEGRAL|399|345|371|99|94|0|115|134|136|
+
+Todos 40/40 reposos, cero duplicados JUMP. Comparación pareada vs R12: ASTRA corrige 4 secuencias y ninguna regresión estricta; FASES44/34, INERCIAL17/12, MULTIRATE34/22, INTEGRAL7/4. No equivalen a validación prospectiva. FASES entrenado 01/03/05/06: 256/262 exactas, reservado ajuste 02/04/07 150/195 (ASTRA 167/195; MULTIRATE176/195); todas sesiones conocidas en desarrollo. No promover FASES por global. Última sesión07 R12/ASTRA/FASES/INERCIAL/MULTIRATE/INTEGRAL 59/60/46/58/63/62 de75. MULTIRATE pierde saltos 43 y71, falso JUMP en sesión06#22; INERCIAL falso JUMP sesión07#35. INTEGRAL rescata retornos en última, pero duplica comandos en otras sesiones. Latencia relativa JUMP vs R12: ASTRA/FASES/INTEGRAL mediana0ms, peor retraso304.8ms, mejor adelanto340.1ms,15/99 retrasos>=150ms y6/99 adelantos>=150ms; MULTIRATE mediana retraso133.4ms, máximo373.4ms,45/97 retrasos>=150ms,1/97 adelanto>=150ms. No usar prompt_ms como inicio físico. MULTIRATE sesión02 46/50 tanto con AXREF filtrada como AXES50 filtrada, secuencias distintas; no evidencia de beneficio neto por frecuencia en esa única grabación.
+
+## Siguiente paso
+No más cambios ni PowerShell antes de Unity. Compilar APK una vez; mantener todos los motores. Seleccionar ASTRA HIBRIDO como activo para primera PRACTICE avanzada EQ20Hz con CORE OK, 162 consignas/851s. Opcional 50Hz misma APK si estabilidad permite, mismo motor activo para comparación frecuencia. Registrar CSV completos, incluyendo onset y pose; evitar tensión de cables y fatiga. Latencia proxy común de los seis, pose solo activo. No afirmar latencia física absoluta. Si se quiere comparar respuesta interna de otro activo, otra sesión misma APK. Aún no hay prueba Android ni de rendimiento real seis motores; no se cumple objetivo definitivo 95%. FW300 intacto. Documentación GitHub no equivale a checkpoint runtime exacto publicado. Conservar ZIP candidato original y logs/fix privado; no re-aplicar sobre árbol instalado, rollback requiere restaurar Program.cs al estado candidato antes del rollback total.
