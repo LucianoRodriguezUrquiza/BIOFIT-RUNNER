@@ -1,3 +1,5 @@
+**10/12/2026 — R0.14 candidato experimental:** [CONTROL_R014.md](CONTROL_R014.md). Seis motores (referencia, Astra, Fases, Inercial, Multirate, Integral), 162 consignas/851s y telemetría de latencia. 10 pruebas de paquete y sondeo reproducidos; no compilación C# ni Android. Última práctica física R013. Código candidato privado; checkpoint fuente exacto local aún pendiente.
+
 **08/12/2026 — Punto de continuidad vigente R0.13:** [Contexto maestro](CONTEXTO_MAESTRO_R013.md) · [Auditoría física](experimental/R013_20261208/README.md) · [Prompt](PROMPT_CONTINUIDAD_R013.md). R12_ARBITRO activo, 56/75 exactas; R13 sombras no superiores en esta captura. Fuente R013 local aún pendiente de checkpoint remoto verificado. No confundir consolidación documental y prueba física con publicación del runtime. Los apartados siguientes son históricos.
 
 **04/12/2026 — R0.9.2.3 AXPAIR:** [CONTROL_R0923_AXPAIR.md](CONTROL_R0923_AXPAIR.md). 100 Hz exige FW300 AXREV2, MTU confirmado y par de muestras; 20/50 preservados. Validación física pendiente.

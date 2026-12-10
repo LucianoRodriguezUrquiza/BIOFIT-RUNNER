@@ -1,3 +1,5 @@
+> **10/12/2026 — R0.14 candidato experimental agrupado.** Leer [CONTROL_R014.md](docs/CONTROL_R014.md) primero. Seis motores, adquisición avanzada y latencia inercial→comando→estado/pose interna; paquete local entregado, replay C# y APK pendientes. Última prueba física sigue siendo R013; no confundir documentación con fuente runtime publicada.
+
 > **Actualización: R0.13 supera compilación y replay host, pendiente APK/práctica.** Leer [R013_VALIDACION_HOST.md](docs/historial/2026-12-08/R013_VALIDACION_HOST.md) antes del corte anterior. INTEGRAL candidato, no versión definitiva.
 
 > **Corte más reciente: R0.12 física y R0.13 candidato (08/12/2026).** Leer primero [R012_R013_CONTINUIDAD.md](docs/historial/2026-12-08/R012_R013_CONTINUIDAD.md). R013 aún pendiente de replay C# y APK; R012 es la última prueba física. Los documentos R0111 siguientes son históricos. No confundir rama documental con fuente instalada.
