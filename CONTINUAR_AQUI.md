@@ -1,3 +1,5 @@
+> **11/12/2026 — R0.15 instalado localmente y validado en host:** [R015_VALIDACION_HOST.md](docs/R015_VALIDACION_HOST.md). 128 pruebas Python aprobadas, una omitida; C# y replay 10 trazas superados. FUSION 652/731, FILTRO2 646/731, MULTIRATE 642/731. Próximo: una compilación APK, prueba corta de seguridad con ambos trackers y recuperación antes de práctica prospectiva EQ20Hz. No reinstalar ni reflashear. Código runtime exacto aún no publicado; los apartados previos son históricos.
+
 > **R0.14 supera pruebas host y replay integrado (10/12/2026).** Leer [R014_VALIDACION_HOST.md](docs/R014_VALIDACION_HOST.md). Compilar una APK; ASTRA HIBRIDO activo, seis motores paralelos. Validación Android pendiente.
 
 > **10/12/2026 — R0.14 candidato experimental agrupado.** Leer [CONTROL_R014.md](docs/CONTROL_R014.md) primero. Seis motores, adquisición avanzada y latencia inercial→comando→estado/pose interna; paquete local entregado, replay C# y APK pendientes. Última prueba física sigue siendo R013; no confundir documentación con fuente runtime publicada.

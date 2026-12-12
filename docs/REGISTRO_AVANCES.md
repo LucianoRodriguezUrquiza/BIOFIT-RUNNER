@@ -1,3 +1,5 @@
+**11/12/2026 — R0.15 instalado localmente y validado en host:** [R015_VALIDACION_HOST.md](R015_VALIDACION_HOST.md). 128 pruebas Python aprobadas, una omitida; C# y replay 10 trazas superados. FUSION 652/731, FILTRO2 646/731, MULTIRATE 642/731. Próximo: una compilación APK, prueba corta de seguridad con ambos trackers y recuperación antes de práctica prospectiva EQ20Hz. No reinstalar ni reflashear. Código runtime exacto aún no publicado; los apartados previos son históricos.
+
 **08/12/2026 — Punto de continuidad vigente R0.13:** [Contexto maestro](CONTEXTO_MAESTRO_R013.md) · [Auditoría física](experimental/R013_20261208/README.md) · [Prompt](PROMPT_CONTINUIDAD_R013.md). R12_ARBITRO activo, 56/75 exactas; R13 sombras no superiores en esta captura. Fuente R013 local aún pendiente de checkpoint remoto verificado. No confundir consolidación documental y prueba física con publicación del runtime. Los apartados siguientes son históricos.
 
 # BIOFIT RUNNER — Registro continuo de avances (RCA)
