@@ -1,3 +1,15 @@
+# BIOFIT GAME — continuar desde R0.15 (11/12/2026)
+
+**Este es el punto de entrada vigente.** Para continuar en una nueva conversación, leer en orden:
+
+1. [Contexto maestro R0.15](docs/CONTEXTO_MAESTRO_R015.md) — arquitectura, estado exacto, dependencias, decisiones, protocolo, seguridad, inventario y prompt.
+2. [Validación host R0.15](docs/R015_VALIDACION_HOST.md) — datos y resultados detallados, errores de instalación, pruebas y próximos pasos.
+3. [Validación host R0.14](docs/R014_VALIDACION_HOST.md) y [Control R0.14](docs/CONTROL_R014.md) — referencias técnicas anteriores.
+
+**Estado al corte:** R015 local instalado; Python 128 OK/1 omitida, C# y replay 10 trazas superados. FUSION 652/731, FILTRO2 646/731, MULTIRATE 642/731. Pendiente una APK R015 y prueba de seguridad Android antes de práctica prospectiva EQ20Hz. No reaplicar instalador ni firmware, no repetir 50Hz. GitHub documenta el desarrollo; no contiene el checkpoint completo verificable del runtime local. Los siguientes cortes se conservan como historial, NO como instrucciones actuales.
+
+---
+
 > **11/12/2026 — R0.15 instalado localmente y validado en host:** [R015_VALIDACION_HOST.md](docs/R015_VALIDACION_HOST.md). 128 pruebas Python aprobadas, una omitida; C# y replay 10 trazas superados. FUSION 652/731, FILTRO2 646/731, MULTIRATE 642/731. Próximo: una compilación APK, prueba corta de seguridad con ambos trackers y recuperación antes de práctica prospectiva EQ20Hz. No reinstalar ni reflashear. Código runtime exacto aún no publicado; los apartados previos son históricos.
 
 > **R0.14 supera pruebas host y replay integrado (10/12/2026).** Leer [R014_VALIDACION_HOST.md](docs/R014_VALIDACION_HOST.md). Compilar una APK; ASTRA HIBRIDO activo, seis motores paralelos. Validación Android pendiente.
